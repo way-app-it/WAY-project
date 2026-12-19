@@ -13,6 +13,7 @@ import '../models/app_data.dart';
 import '../models/sabus_scoring.dart';
 import '../models/wrapped.dart';
 import '../services/backup_file.dart';
+import '../services/share_origin.dart';
 import '../state/providers.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
@@ -304,20 +305,22 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         },
       ),
       const SizedBox(height: 8),
-      GhostButton(
+      Builder(builder: (btnCtx) => GhostButton(
         label: s.shareBackup,
         onPressed: () async {
+          final origin = shareOrigin(btnCtx);
           try {
             final json = ref.read(appProvider.notifier).exportState();
             final dir = await getTemporaryDirectory();
             final f = File('${dir.path}/${backupFileName(DateTime.now())}');
             await f.writeAsString(json);
-            await Share.shareXFiles([XFile(f.path)], subject: 'Backup WAY');
+            await Share.shareXFiles([XFile(f.path)],
+                subject: 'Backup WAY', sharePositionOrigin: origin);
           } catch (_) {
             if (mounted) showToast(context, context.s.shareFailed);
           }
         },
-      ),
+      )),
       const SizedBox(height: 8),
       GhostButton(
         label: s.importBackupFile,

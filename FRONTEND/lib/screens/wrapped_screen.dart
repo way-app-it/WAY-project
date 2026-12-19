@@ -14,6 +14,7 @@ import '../l10n/strings.dart';
 import '../models/goals.dart';
 import '../models/models.dart';
 import '../models/wrapped.dart';
+import '../services/share_origin.dart';
 import '../state/providers.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
@@ -2370,7 +2371,7 @@ class _TypeCardState extends State<_TypeCard> {
     };
   }
 
-  Future<void> _share() async {
+  Future<void> _share(Rect origin) async {
     if (_sharing) return;
     setState(() => _sharing = true);
     final x = widget.x;
@@ -2386,7 +2387,8 @@ class _TypeCardState extends State<_TypeCard> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/way_wrapped_${widget.x.period.key}.png');
       await f.writeAsBytes(png!.buffer.asUint8List());
-      await Share.shareXFiles([XFile(f.path)], text: text);
+      await Share.shareXFiles([XFile(f.path)],
+          text: text, sharePositionOrigin: origin);
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(failed)));
     } finally {
@@ -2501,17 +2503,17 @@ class _TypeCardState extends State<_TypeCard> {
           Expanded(
             child: SizedBox(
               height: 52,
-              child: FilledButton.icon(
+              child: Builder(builder: (btnCtx) => FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: _c.accent,
                   foregroundColor: _c.accentInk,
                   shape: const StadiumBorder(),
                   textStyle: WayFonts.ui(size: 16, weight: FontWeight.w800),
                 ),
-                onPressed: _sharing ? null : _share,
+                onPressed: _sharing ? null : () => _share(shareOrigin(btnCtx)),
                 icon: const Icon(Icons.ios_share_rounded, size: 19),
                 label: Text(x.t('Condividi', 'Share')),
-              ),
+              )),
             ),
           ),
           const SizedBox(width: 10),
