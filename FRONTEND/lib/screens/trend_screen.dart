@@ -11,6 +11,7 @@ import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/day_chart.dart';
+import '../widgets/env_marks.dart';
 import '../widgets/rust_bonus_card.dart';
 
 /// Trend: il monitoraggio lungo. Percentuale Sabus nel tempo, streak reali,
@@ -37,14 +38,29 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     setState(() => _win = (s, e));
   }
 
+  /// Indici [start, end] della finestra visibile (gli ultimi punti se non
+  /// ancora nota).
+  (int, int) _visibleRange(List<DayPoint> pts) {
+    final w = _win;
+    if (w == null || w.$2 >= pts.length) {
+      return (pts.length > kChartWindow ? pts.length - kChartWindow : 0,
+          pts.length - 1);
+    }
+    return w;
+  }
+
   /// I valori nella finestra visibile (tutti se non ancora nota).
   List<double> _visibleValues(List<DayPoint> pts) {
-    final w = _win;
     if (pts.isEmpty) return const [];
-    if (w == null || w.$2 >= pts.length) {
-      return [for (final p in pts.skip(pts.length > kChartWindow ? pts.length - kChartWindow : 0)) p.value];
-    }
-    return [for (var i = w.$1; i <= w.$2; i++) pts[i].value];
+    final (a, b) = _visibleRange(pts);
+    return [for (var i = a; i <= b; i++) pts[i].value];
+  }
+
+  /// I cambi d'ambiente nella finestra visibile, per la legenda.
+  Widget _envLegend(List<DayPoint> pts) {
+    if (pts.isEmpty) return const SizedBox.shrink();
+    final (a, b) = _visibleRange(pts);
+    return EnvChangeLegend(changes: envChangesIn(pts, a, b));
   }
 
   @override
@@ -229,6 +245,8 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     final present = _visibleValues(pts);
     final avg = present.isEmpty ? 0.0 : present.reduce((a, b) => a + b) / present.length;
     final peak = present.isEmpty ? 0.0 : present.reduce((a, b) => a > b ? a : b);
+    // Il numero nell'ambiente attuale: dall'ultimo cambio d'ambiente in poi.
+    final envAvg = avgSinceLastEnvChange(pts);
     return _panel(context, [
       ScrollDayChart(
         key: ValueKey('n${task.id}'),
@@ -238,8 +256,24 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
         format: (v) => _num(v),
         onWindowChanged: _onWindow,
       ),
+      _envLegend(pts),
       const SizedBox(height: 10),
       _footRow(context, context.s.avg, _num(avg), context.s.max, _num(peak)),
+      if (envAvg != null) ...[
+        const SizedBox(height: 6),
+        Row(children: [
+          Container(width: 2, height: 12, color: c.advice),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+                context.s.avgInEnv(
+                    envAvg.env, '${envAvg.since.day}/${envAvg.since.month}'),
+                style: WayFonts.mono(size: 9.5, color: c.inkSoft)),
+          ),
+          Text(_num(envAvg.avg),
+              style: WayFonts.display(size: 14, color: c.ink)),
+        ]),
+      ],
       const SizedBox(height: 4),
       Text('-- target ${_num(task.target)}',
           style: WayFonts.mono(size: 9, color: c.inkFaint)),
@@ -261,6 +295,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           color: c.easy,
           format: (v) => '+${v.round()}%',
           onWindowChanged: _onWindow),
+      _envLegend(pts),
       const SizedBox(height: 10),
       _footRow(context, context.s.today, _num(cur), context.s.peak, _num(peak)),
       const SizedBox(height: 4),
@@ -280,6 +315,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
         final st = DayStatCache.of(data, d);
         return st == null ? null : st.bonus * 100;
       },
+      env: envOfDay(context, data),
     );
     final present = _visibleValues(pts);
     final avg =
@@ -292,6 +328,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           color: c.media,
           format: (v) => '+${v.round()}%',
           onWindowChanged: _onWindow),
+      _envLegend(pts),
       const SizedBox(height: 10),
       _footRow(context, context.s.avg, '+${avg.round()}%', context.s.max, '+${peak.round()}%'),
       const SizedBox(height: 4),
@@ -307,6 +344,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
   /// presenza sono esclusi e segnati come taglio.
   List<DayPoint> _domainPoints(
       AppData data, Task task, double Function(DateTime) f) {
+    final context = this.context;
     final first = task.createdOn != null
         ? Dates.dayOf(task.createdOn!)
         : data.firstLoggedDay;
@@ -315,6 +353,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       first: first,
       last: today,
       expected: task.activeOn,
+      env: envOfDay(context, data),
       value: (d) => task.activeOn(d) &&
               (data.wasPresent(d) || Dates.key(d) == Dates.key(today))
           ? f(d)

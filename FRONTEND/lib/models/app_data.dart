@@ -70,6 +70,7 @@ class AppData {
     this.pausedPackIds = const {},
     this.scopeDays = const {},
     this.scopeLast = const {},
+    this.placeLast = const {},
     this.ledgerBonus = const {},
     this.goals = const [],
     this.pauses = const [],
@@ -157,6 +158,12 @@ class AppData {
   /// oggi non riscrive la storia.
   final Map<String, List<String>> scopeLast;
 
+  /// dataKey -> id dell'ambiente attivo all'ULTIMO salvataggio di quel giorno
+  /// ('' = nessun ambiente). Serve ai grafici: un cambio d'ambiente da un
+  /// giorno all'altro viene segnato, cosi' un salto nel trend ha un contesto.
+  /// I giorni senza registrazione (salvataggi vecchi) non segnano nulla.
+  final Map<String, String> placeLast;
+
   /// dataKey -> bonus effettivo SIGILLATO del giorno (frazione), come
   /// [ledgerPct]: un giorno passato non si ricalcola piu' (ambiente, livelli,
   /// ruggine di oggi). Solo per i giorni con punti previsti.
@@ -233,6 +240,7 @@ class AppData {
     Set<String>? pausedPackIds,
     Map<String, List<String>>? scopeDays,
     Map<String, List<String>>? scopeLast,
+    Map<String, String>? placeLast,
     Map<String, double>? ledgerBonus,
     List<Goal>? goals,
     List<AppPause>? pauses,
@@ -261,6 +269,7 @@ class AppData {
       pausedPackIds: pausedPackIds ?? this.pausedPackIds,
       scopeDays: scopeDays ?? this.scopeDays,
       scopeLast: scopeLast ?? this.scopeLast,
+      placeLast: placeLast ?? this.placeLast,
       ledgerBonus: ledgerBonus ?? this.ledgerBonus,
       goals: goals ?? this.goals,
       pauses: pauses ?? this.pauses,
@@ -295,6 +304,7 @@ class AppData {
         'pausedPackIds': pausedPackIds.toList(),
         'scopeDays': scopeDays,
         'scopeLast': scopeLast,
+        'placeLast': placeLast,
         'ledgerBonus': ledgerBonus,
         'goals': goals.map((g) => g.toJson()).toList(),
         'pauses': pauses.map((p) => p.toJson()).toList(),
@@ -395,6 +405,8 @@ class AppData {
         (day, ids) => MapEntry(
             day, (ids as List<dynamic>).map((e) => e as String).toList()),
       ),
+      placeLast: (j['placeLast'] as Map<String, dynamic>? ?? const {})
+          .map((k, v) => MapEntry(k, v as String)),
       ledgerBonus: (j['ledgerBonus'] as Map<String, dynamic>? ?? const {})
           .map((k, v) => MapEntry(k, (v as num).toDouble())),
       goals: rawGoals.map(Goal.fromJson).toList(),
@@ -496,9 +508,19 @@ extension AppStats on AppData {
 
   /// Registra lo scope attuale nel giorno di oggi (unione con quello gia'
   /// registrato). Tiene solo gli ultimi [keepDays] giorni.
-  /// Registra anche lo scope ATTUALE come ultimo del giorno ([scopeLast]).
+  /// Registra anche lo scope ATTUALE come ultimo del giorno ([scopeLast]) e
+  /// l'ambiente attivo ([placeLast], tenuto per tutto lo storico: e' una
+  /// stringa per giorno e serve ai grafici).
   AppData withScopeRecorded({int keepDays = 120}) {
     final k = Dates.key(Dates.today());
+    final placeNow = activePlaceId ?? '';
+    final withPlace = placeLast[k] == placeNow
+        ? this
+        : copyWith(placeLast: {...placeLast, k: placeNow});
+    return withPlace._withScopeOnly(k, keepDays);
+  }
+
+  AppData _withScopeOnly(String k, int keepDays) {
     final now = tasksInScope().map((t) => t.id).toList();
     final prev = scopeDays[k] ?? const <String>[];
     final merged = {...prev, ...now};
@@ -521,6 +543,27 @@ extension AppStats on AppData {
       k: now,
     };
     return copyWith(scopeDays: next, scopeLast: nextLast);
+  }
+
+  /// Id dell'ambiente in cui si e' chiuso [day] ('' = nessun ambiente);
+  /// null se quel giorno non e' registrato. Oggi: l'ambiente attivo.
+  String? placeIdOn(DateTime day) {
+    final k = Dates.key(day);
+    if (k == Dates.key(Dates.today())) return activePlaceId ?? '';
+    return placeLast[k];
+  }
+
+  /// Ambiente di [day] per i grafici: id ('' = nessuno) e nome (null se
+  /// nessun ambiente o se l'ambiente e' stato eliminato). Null se il giorno
+  /// non e' registrato.
+  ({String id, String? name})? placeMarkOn(DateTime day) {
+    final id = placeIdOn(day);
+    if (id == null) return null;
+    String? name;
+    for (final p in places) {
+      if (p.id == id) name = p.name;
+    }
+    return (id: id, name: name);
   }
 
   /// Le task in scope in [day], per lo SCORING (punti, attesi, bonus,

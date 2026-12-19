@@ -36,7 +36,7 @@ class DayStatCache {
   static int _signature(AppData d, String today) {
     final j = d.toJson();
     // Copie: toJson puo' restituire le mappe dello stato stesso.
-    for (final k in ['log', 'doneAt', 'scopeDays', 'scopeLast']) {
+    for (final k in ['log', 'doneAt', 'scopeDays', 'scopeLast', 'placeLast']) {
       j[k] = Map<String, dynamic>.of(j[k] as Map<String, dynamic>)
         ..remove(today);
     }
