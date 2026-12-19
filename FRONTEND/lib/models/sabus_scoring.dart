@@ -1326,4 +1326,37 @@ extension SabusScoring on AppData {
     out.sort((a, b) => derivedRust(b).compareTo(derivedRust(a)));
     return out;
   }
+
+  /// Distribuzione della ruggine dell'ambiente tra le task (grafico in
+  /// Andamento): per ogni task arrugginita in scope, la sua ruggine e il suo
+  /// peso sul bonus ([_rustWeight] x [rustPressure], la stessa somma di
+  /// [environmentRust]). [share] = quota di quel peso sul totale [0,1]; le
+  /// task con ruggine leggera (salute > 80%) hanno peso e quota 0. Ordinata
+  /// dalla task che pesa di piu' a quella che pesa di meno.
+  List<({Task task, double rust, double impact, double share})>
+      rustDistribution({double min = 0.05}) {
+    final rows = <({Task task, double rust, double impact})>[];
+    var total = 0.0;
+    for (final t in tasksInScope()) {
+      if (t.archived) continue;
+      final r = derivedRust(t).clamp(0.0, 1.0);
+      if (r <= min) continue;
+      final impact = _rustWeight(t) * rustPressure(r);
+      total += impact;
+      rows.add((task: t, rust: r, impact: impact));
+    }
+    rows.sort((a, b) {
+      final c = b.impact.compareTo(a.impact);
+      return c != 0 ? c : b.rust.compareTo(a.rust);
+    });
+    return [
+      for (final e in rows)
+        (
+          task: e.task,
+          rust: e.rust,
+          impact: e.impact,
+          share: total > 0 ? e.impact / total : 0.0,
+        ),
+    ];
+  }
 }

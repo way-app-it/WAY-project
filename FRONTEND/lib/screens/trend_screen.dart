@@ -12,6 +12,7 @@ import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/day_chart.dart';
 import '../widgets/rust_bonus_card.dart';
+import '../widgets/rust_distribution_card.dart';
 
 /// Trend: il monitoraggio lungo. Percentuale Sabus nel tempo, streak reali,
 /// e analisi separata di ogni task "number" con filtri (task + periodo).
@@ -156,6 +157,12 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
               SectionLabel(context.s.bonusRustTitle),
               const SizedBox(height: 8),
               const RustBonusCard(),
+              const SizedBox(height: 22),
+
+              // distribuzione: quali task pesano di piu' (e di meno) sulla ruggine
+              SectionLabel(context.s.rustDistTitle),
+              const SizedBox(height: 8),
+              const RustDistributionCard(),
               const SizedBox(height: 22),
 
               // analisi

@@ -278,6 +278,36 @@ class S {
       'Mostrar todas ($n)', 'Tout afficher ($n)');
   String get showLess =>
       _p('Mostra meno', 'Show less', 'Mostrar menos', 'Afficher moins');
+
+  // --- distribuzione della ruggine (Andamento) ---
+  String get rustDistTitle => _p('Distribuzione ruggine', 'Rust distribution',
+      'Distribución del óxido', 'Répartition de la rouille');
+  String get rustDistInfo => _p(
+      'Il grafico mostra quanto ogni task arrugginita pesa sulla ruggine dell\'ambiente, cioè sulla parte di bonus in pausa. In cima la task che pesa di più, in fondo quella che pesa di meno.\n\n'
+          'Il peso cresce in fretta quando la salute scende e una task difficile pesa più di una facile. Sopra l\'80% di salute la ruggine è leggera e non pesa ancora: la task compare in elenco con 0%.',
+      'The chart shows how much each rusty task weighs on the environment\'s rust, that is on the paused part of the bonus. The task with the most weight is at the top, the one with the least at the bottom.\n\n'
+          'The weight grows quickly as health drops, and a hard task weighs more than an easy one. Above 80% health the rust is light and does not weigh yet: the task is listed with 0%.',
+      'El gráfico muestra cuánto pesa cada tarea oxidada en el óxido del ambiente, es decir en la parte del bonus en pausa. Arriba la tarea que más pesa, abajo la que menos.\n\n'
+          'El peso crece rápido cuando la salud baja y una tarea difícil pesa más que una fácil. Por encima del 80% de salud el óxido es leve y aún no pesa: la tarea aparece con 0%.',
+      'Le graphique montre combien chaque tâche rouillée pèse sur la rouille du lieu, c\'est-à-dire sur la part du bonus en pause. En haut la tâche qui pèse le plus, en bas celle qui pèse le moins.\n\n'
+          'Le poids augmente vite quand la santé baisse et une tâche difficile pèse plus qu\'une facile. Au-dessus de 80 % de santé la rouille est légère et ne pèse pas encore : la tâche apparaît avec 0 %.');
+  String get rustDistCenter =>
+      _p('IN PAUSA', 'PAUSED', 'EN PAUSA', 'EN PAUSE');
+  String get rustDistLight => _p('Ruggine leggera: non pesa ancora sul bonus',
+      'Light rust: not weighing on the bonus yet',
+      'Óxido leve: aún no pesa en el bonus',
+      'Rouille légère : ne pèse pas encore sur le bonus');
+  String get rustDistOthers => _p('Altre', 'Others', 'Otras', 'Autres');
+  String rustDistRowLabel(String name, int share, int health) => _p(
+      '$name, $share% della ruggine, salute $health%',
+      '$name, $share% of the rust, health $health%',
+      '$name, $share% del óxido, salud $health%',
+      '$name, $share % de la rouille, santé $health %');
+  String rustDistChartLabel(int paused, int n) => _p(
+      'Grafico a ciambella: $n task arrugginite, bonus in pausa del $paused%',
+      'Donut chart: $n rusty tasks, $paused% of the bonus paused',
+      'Gráfico de anillo: $n tareas oxidadas, $paused% del bonus en pausa',
+      'Graphique en anneau : $n tâches rouillées, $paused % du bonus en pause');
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
   String get chartLegendBody => _p(
