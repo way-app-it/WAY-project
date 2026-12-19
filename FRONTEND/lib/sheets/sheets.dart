@@ -147,7 +147,7 @@ class SheetAction extends StatelessWidget {
 }
 
 /// Riga selezionabile usata per scegliere task dentro nucleo e ambienti.
-class PickRow extends StatelessWidget {
+class PickRow extends ConsumerWidget {
   const PickRow({
     super.key,
     required this.task,
@@ -164,9 +164,10 @@ class PickRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
-    final colors = difficultyColors(context, task.difficulty);
+    final colors = difficultyColors(
+        context, ref.watch(appProvider).difficultyOf(task));
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
       child: Opacity(
@@ -233,7 +234,7 @@ Future<void> showTaskContextSheet(
 ) async {
   final data = ref.read(appProvider);
   final inCore = data.isCore(task.id);
-  final colors = difficultyColors(context, task.difficulty);
+  final colors = difficultyColors(context, data.difficultyOf(task));
   final c = context.c;
 
   await showAppSheet<void>(
@@ -527,7 +528,7 @@ Future<void> showTaskDetailSheet(
 ) async {
   final c = context.c;
   final data = ref.read(appProvider);
-  final colors = difficultyColors(context, task.difficulty);
+  final colors = difficultyColors(context, data.difficultyOf(task));
   final places = data.places
       .where((p) => p.taskIds.contains(task.id) || (p.useCore && data.isCore(task.id)))
       .map((p) => p.name)
@@ -563,7 +564,7 @@ Future<void> showTaskDetailSheet(
                 ],
               ),
             ),
-            DifficultyPill(task.difficulty),
+            DifficultyPill(data.difficultyOf(task)),
           ],
         ),
         const SizedBox(height: 16),

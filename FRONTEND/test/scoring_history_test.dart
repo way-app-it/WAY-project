@@ -458,4 +458,42 @@ void main() {
       expect(d.derivedStreak(trig, asOf: yesterday), 1);
     });
   });
+
+  group('difficolta delle astinenze (issue 49)', () {
+    Task abs(int days) => _task('abs', sinceDays: 120).copyWith(
+          kind: TaskKind.abstinence,
+          tau: 14,
+          streakSince: Dates.addDays(Dates.today(), -days),
+        );
+    AppData data(Task t) => buildEmptyData().copyWith(
+          tasks: [t],
+          coreIds: [t.id],
+          presentDays: _present(120),
+        );
+
+    test('terzi della campana', () {
+      expect(SabusScoring.bellShare(0, 14), 0);
+      expect(SabusScoring.bellShare(14, 14), closeTo(1, 1e-9));
+      expect(SabusScoring.difficultyForBellShare(0.2), Difficulty.easy);
+      expect(SabusScoring.difficultyForBellShare(0.5), Difficulty.media);
+      expect(SabusScoring.difficultyForBellShare(0.9), Difficulty.hard);
+    });
+
+    test('il colore segue la campana: facile, media, difficile al picco',
+        () {
+      final start = abs(0);
+      expect(data(start).difficultyOf(start), Difficulty.easy);
+      final rising = abs(2);
+      expect(data(rising).difficultyOf(rising), Difficulty.media);
+      final peak = abs(14);
+      expect(data(peak).difficultyOf(peak), Difficulty.hard);
+      final late = abs(80);
+      expect(data(late).difficultyOf(late), Difficulty.easy);
+    });
+
+    test('le task normali restano legate al livello', () {
+      final t = _task('a', level: 5);
+      expect(data(t).difficultyOf(t), Difficulty.hard);
+    });
+  });
 }

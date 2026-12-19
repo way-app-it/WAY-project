@@ -597,7 +597,7 @@ class _MaintenanceRow extends ConsumerWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          _cardIcon(context, task, fg: compromised ? c.hard : null),
+          _cardIcon(context, data, task, fg: compromised ? c.hard : null),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -693,7 +693,7 @@ class _AbstinenceRow extends ConsumerWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(children: [
-        _cardIcon(context, task, fg: relapsed ? c.hard : null),
+        _cardIcon(context, data, task, fg: relapsed ? c.hard : null),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -821,7 +821,7 @@ class _ExecutionRow extends ConsumerWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(children: [
-        _cardIcon(context, task),
+        _cardIcon(context, data, task),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -1047,8 +1047,8 @@ Widget _lockedWrap(bool locked, Widget child) => locked
 /// Mostra il bonus attivo e, se la ruggine ne mette in pausa una parte,
 /// quanto e quale task curare per sbloccarlo.
 /// Icona quadrata arrotondata, stile unico per tutte le card.
-Widget _cardIcon(BuildContext context, Task task, {Color? fg}) {
-  final colors = difficultyColors(context, task.difficulty);
+Widget _cardIcon(BuildContext context, AppData data, Task task, {Color? fg}) {
+  final colors = difficultyColors(context, data.difficultyOf(task));
   return Container(
     width: 38,
     height: 38,

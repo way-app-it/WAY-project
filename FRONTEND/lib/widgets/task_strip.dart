@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/glyphs.dart';
 import '../models/models.dart';
+import '../models/sabus_scoring.dart';
+import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import 'common.dart';
 import 'rust_dot.dart';
@@ -9,7 +12,7 @@ import 'rust_dot.dart';
 /// Mini-card a striscia: icona, nome, livello, costanza verso il livello
 /// successivo e badge di difficolta'. E' la stessa in lista e sotto il dito
 /// mentre la si trascina.
-class TaskStrip extends StatelessWidget {
+class TaskStrip extends ConsumerWidget {
   const TaskStrip({
     super.key,
     required this.task,
@@ -35,9 +38,10 @@ class TaskStrip extends StatelessWidget {
   final bool faded;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final difficulty = ref.watch(appProvider).difficultyOf(task);
     final c = context.c;
-    final colors = difficultyColors(context, task.difficulty);
+    final colors = difficultyColors(context, difficulty);
 
     final content = Container(
       decoration: BoxDecoration(
@@ -147,7 +151,7 @@ class TaskStrip extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      DifficultyPill(task.difficulty),
+                      DifficultyPill(difficulty),
                     ],
                   ),
                 ),
