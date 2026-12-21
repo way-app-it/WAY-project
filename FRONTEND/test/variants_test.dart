@@ -161,4 +161,49 @@ void main() {
         AppStats.variantHintKey(c2.read(appProvider).taskById('a')!));
     expect(c2.read(appProvider).variantSuggestions(), isEmpty);
   });
+
+  test('trend number: il grafico unisce le varianti (issue #63)', () {
+    final today = Dates.today();
+    final y1 = Dates.addDays(today, -1);
+    final y2 = Dates.addDays(today, -2);
+    Task m(String id) => _task(id, name: 'Flessioni').copyWith(
+        kind: TaskKind.measure, target: 20);
+    final a = m('a');
+    final b = m('b').copyWith(variantOf: 'a');
+    final other = m('z').copyWith(name: 'Altro');
+    final d = _data([a, b, other]).copyWith(log: {
+      Dates.key(y2): {'a': 10},
+      Dates.key(y1): {'a': 5, 'b': 7},
+      Dates.key(today): {'b': 3, 'z': 99},
+    });
+    final group = d.measureVariantsOf(b);
+    expect(group.map((t) => t.id), ['a', 'b']);
+    expect(d.variantGroupValueOn(group, y2), 10);
+    expect(d.variantGroupValueOn(group, y1), 12);
+    expect(d.variantGroupValueOn(group, today), 3);
+    // una task senza varianti resta da sola
+    expect(d.measureVariantsOf(other).map((t) => t.id), ['z']);
+    expect(d.variantGroupValueOn([other], today), 99);
+  });
+
+  test('trend number: giorni non previsti e prima della creazione', () {
+    final today = Dates.today();
+    final tomorrowIdx = Dates.weekdayIndex(Dates.addDays(today, 1));
+    final a = _task('a').copyWith(
+        kind: TaskKind.measure,
+        days: [for (var i = 0; i < 7; i++) if (i != tomorrowIdx) i]);
+    final b = _task('b').copyWith(
+        kind: TaskKind.measure,
+        variantOf: 'a',
+        createdOn: today,
+        days: const [0, 1, 2, 3, 4, 5, 6]);
+    final d = _data([a, b]);
+    final group = d.measureVariantsOf(a);
+    // 6 giorni fa e' lo stesso giorno della settimana di domani: a non e'
+    // prevista e b non esisteva ancora
+    expect(d.variantGroupValueOn(group, Dates.addDays(today, -6)), isNull);
+    expect(d.variantGroupValueOn(group, today), 0);
+    expect(d.variantGroupFirstDay(group),
+        Dates.dayOf(Dates.addDays(today, -30)));
+  });
 }

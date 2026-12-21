@@ -638,6 +638,51 @@ extension AppStats on AppData {
     return group.first;
   }
 
+  /// Le varianti "number" del gruppo di [t] (issue #63): nel Trend il grafico
+  /// di un numero unisce lo storico di tutte le sue varianti, archiviate
+  /// comprese, perche' sono la stessa abitudine in ambienti diversi.
+  List<Task> measureVariantsOf(Task t) => [
+        for (final x in variantGroupOf(t))
+          if (x.kind == TaskKind.measure) x,
+      ];
+
+  /// Primo giorno dello storico di un gruppo di varianti: la creazione piu'
+  /// vecchia tra le varianti, o il primo giorno con dati se manca.
+  DateTime variantGroupFirstDay(List<Task> group) {
+    DateTime? first;
+    for (final t in group) {
+      final c = t.createdOn;
+      if (c == null) return firstLoggedDay;
+      final d = Dates.dayOf(c);
+      if (first == null || d.isBefore(first)) first = d;
+    }
+    return first ?? firstLoggedDay;
+  }
+
+  /// Una variante del gruppo era prevista in [day]: giorno della settimana
+  /// attivo e task gia' creata.
+  bool variantGroupExpectedOn(List<Task> group, DateTime day) {
+    final d = Dates.dayOf(day);
+    return group.any((t) =>
+        t.activeOn(d) &&
+        (t.createdOn == null || !Dates.dayOf(t.createdOn!).isAfter(d)));
+  }
+
+  /// Valore unito di un gruppo di varianti "number" in [day]: la somma dei
+  /// valori registrati dalle varianti previste quel giorno (0 se nessuna ha
+  /// registrato). null quando nessuna variante era prevista.
+  double? variantGroupValueOn(List<Task> group, DateTime day) {
+    if (!variantGroupExpectedOn(group, day)) return null;
+    final d = Dates.dayOf(day);
+    final l = log[Dates.key(d)];
+    var sum = 0.0;
+    for (final t in group) {
+      if (!t.activeOn(d)) continue;
+      sum += l?[t.id] ?? 0;
+    }
+    return sum;
+  }
+
   /// Il gruppo e' fuori dall'ambiente attivo: c'e' un ambiente attivo e
   /// nessuna sua variante e' in scope li'. Senza ambiente attivo niente e'
   /// "fuori ambiente" (resta la sola Core Session, che si gestisce a parte).

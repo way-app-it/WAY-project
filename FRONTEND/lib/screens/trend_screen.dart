@@ -68,11 +68,21 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     final maxStreak = streaks.isEmpty ? 1 : (streaks.first.streak == 0 ? 1 : streaks.first.streak);
 
     // ---- analisi number ----
-    final numberTasks = data.tasksInScope()
-        .where((t) => t.kind == TaskKind.measure && !t.archived)
-        .toList();
-    final sel = _numberTaskId != null
-        ? data.taskById(_numberTaskId!)
+    // Un chip per abitudine (issue #63): le varianti di un numero sono la
+    // stessa abitudine, quindi si mostra solo quella attiva qui e il grafico
+    // unisce lo storico di tutte.
+    final numberTasks = <Task>[];
+    final numberRoots = <String>{};
+    for (final t in data.tasksInScope()) {
+      if (t.kind != TaskKind.measure || t.archived) continue;
+      if (numberRoots.add(data.variantRootId(t))) numberTasks.add(t);
+    }
+    final selPicked =
+        _numberTaskId != null ? data.taskById(_numberTaskId!) : null;
+    final sel = selPicked != null &&
+            numberRoots.contains(data.variantRootId(selPicked))
+        ? numberTasks.firstWhere(
+            (t) => data.variantRootId(t) == data.variantRootId(selPicked))
         : (numberTasks.isNotEmpty ? numberTasks.first : null);
     final abstinenceTasks = data.tasksInScope()
         .where((t) => t.kind == TaskKind.abstinence && !t.archived)
@@ -225,13 +235,14 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
 
   Widget _numberPanel(BuildContext context, AppData data, Task task) {
     final c = context.c;
-    final pts = _domainPoints(data, task, (d) => data.valueOf(task, d));
+    final group = data.measureVariantsOf(task);
+    final pts = _groupPoints(data, group);
     final present = _visibleValues(pts);
     final avg = present.isEmpty ? 0.0 : present.reduce((a, b) => a + b) / present.length;
     final peak = present.isEmpty ? 0.0 : present.reduce((a, b) => a > b ? a : b);
     return _panel(context, [
       ScrollDayChart(
-        key: ValueKey('n${task.id}'),
+        key: ValueKey('n${data.variantRootId(task)}'),
         points: pts,
         guide: task.target,
         color: c.media,
@@ -243,6 +254,11 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       const SizedBox(height: 4),
       Text('-- target ${_num(task.target)}',
           style: WayFonts.mono(size: 9, color: c.inkFaint)),
+      if (group.length > 1) ...[
+        const SizedBox(height: 2),
+        Text(context.s.variantsMergedNote(group.length),
+            style: WayFonts.mono(size: 9, color: c.inkFaint)),
+      ],
     ]);
   }
 
@@ -318,6 +334,21 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       value: (d) => task.activeOn(d) &&
               (data.wasPresent(d) || Dates.key(d) == Dates.key(today))
           ? f(d)
+          : null,
+    );
+  }
+
+  /// Serie unita di un gruppo di varianti "number" (issue #63): un giorno
+  /// conta se almeno una variante era prevista e l'utente c'era; il valore
+  /// e' la somma di quanto registrato dalle varianti previste.
+  List<DayPoint> _groupPoints(AppData data, List<Task> group) {
+    final today = Dates.today();
+    return buildDayPoints(
+      first: data.variantGroupFirstDay(group),
+      last: today,
+      expected: (d) => data.variantGroupExpectedOn(group, d),
+      value: (d) => data.wasPresent(d) || Dates.key(d) == Dates.key(today)
+          ? data.variantGroupValueOn(group, d)
           : null,
     );
   }

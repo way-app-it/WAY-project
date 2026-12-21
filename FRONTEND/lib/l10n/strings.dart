@@ -629,6 +629,11 @@ class S {
       'Bell points: rise to the peak (τ=${tau}d) then fall.',
       'Puntos de campana: suben al pico (τ=${tau}d) y luego bajan.',
       'Points en cloche : montent vers le pic (τ=${tau}j) puis descendent.');
+  String variantsMergedNote(int n) => _p(
+      'Unisce le $n varianti di questa abitudine (somma per giorno).',
+      'Merges the $n variants of this habit (summed per day).',
+      'Une las $n variantes de este hábito (suma por día).',
+      'Regroupe les $n variantes de cette habitude (somme par jour).');
   String get bonusTimeNote => _p(
       'Bonus costanza effettivo ogni giorno, in % (si mette in pausa con la ruggine).',
       'Effective consistency bonus each day, in % (paused by rust).',
