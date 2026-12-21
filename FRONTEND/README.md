@@ -23,6 +23,22 @@ flutter pub get
 
 `flutter create` does not touch `lib/` or `pubspec.yaml` if they already exist.
 
+## Analytics (PostHog)
+
+Anonymous usage stats go to PostHog's EU cloud, and only after the user opts in
+(onboarding step or the switch in Account). Without a key the feature is off
+entirely: no SDK setup, no consent step, no switch. Pass the project key at
+build time:
+
+```bash
+flutter build appbundle --dart-define=POSTHOG_KEY=phc_xxx
+flutter build ipa --dart-define=POSTHOG_KEY=phc_xxx
+```
+
+`POSTHOG_HOST` overrides the default `https://eu.i.posthog.com`. Events are
+anonymous (no identify, no person profiles, no session replay) and never carry
+task, goal or place names. See `lib/services/analytics.dart`.
+
 ## Structure
 
 ```

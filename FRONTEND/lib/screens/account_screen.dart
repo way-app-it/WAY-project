@@ -12,6 +12,7 @@ import '../l10n/strings.dart';
 import '../models/app_data.dart';
 import '../models/sabus_scoring.dart';
 import '../models/wrapped.dart';
+import '../services/analytics.dart';
 import '../services/backup_file.dart';
 import '../services/share_origin.dart';
 import '../state/providers.dart';
@@ -146,6 +147,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   SectionLabel(s.feedbackSection),
                   const SizedBox(height: 10),
                   _feedbackToggles(c, s),
+                  if (Analytics.available) ...[
+                    const SizedBox(height: 22),
+                    SectionLabel(s.privacySection),
+                    const SizedBox(height: 10),
+                    _analyticsToggle(c, s),
+                  ],
                   const SizedBox(height: 22),
                   SectionLabel(s.backupAndData),
                   const SizedBox(height: 10),
@@ -262,6 +269,44 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
+  /// Statistiche d'uso anonime (PostHog): spente finche' l'utente non dice
+  /// si', qui si accendono e spengono in qualsiasi momento.
+  Widget _analyticsToggle(WayColors c, S s) {
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface2,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+          child: Row(children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.analyticsLabel,
+                      style: WayFonts.ui(
+                          size: 14, weight: FontWeight.w600, color: c.ink)),
+                  const SizedBox(height: 2),
+                  Text(s.analyticsSub,
+                      style: WayFonts.ui(size: 11.5, color: c.inkFaint)),
+                ],
+              ),
+            ),
+            Switch.adaptive(
+              value: ref.watch(analyticsConsentProvider) ?? false,
+              activeTrackColor: c.accent,
+              onChanged: (v) =>
+                  ref.read(analyticsConsentProvider.notifier).set(v),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _accountCard(WayColors c, S s) {
     return Container(
       padding: const EdgeInsets.all(15),
@@ -298,6 +343,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           try {
             final json = ref.read(appProvider.notifier).exportState();
             final saved = await saveBackupFile(json, DateTime.now());
+            if (saved) Analytics.track('backup exported', {'via': 'file'});
             if (saved && mounted) showToast(context, context.s.backupSaved);
           } catch (_) {
             if (mounted) showToast(context, context.s.backupSaveFailed);
@@ -316,6 +362,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             await f.writeAsString(json);
             await Share.shareXFiles([XFile(f.path)],
                 subject: 'Backup WAY', sharePositionOrigin: origin);
+            Analytics.track('backup exported', {'via': 'share'});
           } catch (_) {
             if (mounted) showToast(context, context.s.shareFailed);
           }

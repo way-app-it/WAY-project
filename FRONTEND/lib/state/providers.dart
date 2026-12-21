@@ -17,6 +17,7 @@ import '../models/goal_engine.dart';
 import '../models/app_data.dart';
 import '../models/sabus_scoring.dart';
 import '../theme/way_colors.dart';
+import '../services/analytics.dart';
 import '../services/notifications.dart';
 import '../fx/haptics.dart';
 import '../fx/progress_alerts.dart';
@@ -214,6 +215,7 @@ class AppController extends Notifier<AppData> {
       final data =
           _migrateImported(AppData.fromJson(j['data'] as Map<String, dynamic>));
       _write(data);
+      Analytics.track('backup imported');
       return true;
     } catch (_) {
       return false;
@@ -423,6 +425,12 @@ class AppController extends Notifier<AppData> {
     }
     updateTask(up);
     if (companion != null) _addCompanion(up, companion);
+    Analytics.track('task leveled up', {
+      'level': nextLevel,
+      'kind': newKind.name,
+      'from_pack': false,
+      'companion': companion != null,
+    });
   }
 
   /// Aggiunge la task compagna nata nel level up di [main]: legata al nuovo
@@ -538,6 +546,7 @@ class AppController extends Notifier<AppData> {
   /// (criteri, tipo, target, giorni, orario, periodo, finestra). Se non c'e'
   /// storico (task vecchie), scala solo il livello.
   void levelDown(Task t) {
+    Analytics.track('task leveled down', {'level': t.level});
     if (t.level <= 0) return;
     _releaseCompanions(t, t.level - 1);
     final hist = [...t.levelHistory];
@@ -685,10 +694,12 @@ class AppController extends Notifier<AppData> {
         ledgerPct: ledgerPct,
         ledgerBonus: ledgerBonus,
         reviewed: reviewed));
+    Analytics.track('review completed', {'corrections': proposed.length});
   }
 
   /// Salta la review: sigilla ieri com'era (nessuna correzione).
   void skipReview() {
+    Analytics.track('review skipped');
     final key = Dates.key(Dates.addDays(Dates.today(), -1));
     final b = _basePoints(state, key);
     final day = Dates.parse(key);
@@ -716,7 +727,12 @@ class AppController extends Notifier<AppData> {
 
   // --- Task -----------------------------------------------------------------
 
-  void addTask(Task task) => _write(state.copyWith(tasks: [
+  void addTask(Task task) {
+    _addTask(task);
+    Analytics.track('task created', {'kind': task.kind.name});
+  }
+
+  void _addTask(Task task) => _write(state.copyWith(tasks: [
         ...state.tasks,
         task.copyWith(
           streakSince: task.streakSince ?? Dates.today(),
@@ -814,7 +830,8 @@ class AppController extends Notifier<AppData> {
       windowMinutes: base.windowMinutes,
       variantOf: root,
     );
-    addTask(variant);
+    _addTask(variant);
+    Analytics.track('task variant created');
     addTaskToPlace(placeId, variant.id, alsoTrigger: trigger);
     return variant.id;
   }
@@ -874,8 +891,10 @@ class AppController extends Notifier<AppData> {
 
   // --- Ambienti -------------------------------------------------------------
 
-  void addPlace(Place place) =>
-      _write(state.copyWith(places: [...state.places, place]));
+  void addPlace(Place place) {
+    _write(state.copyWith(places: [...state.places, place]));
+    Analytics.track('place created', {'places': state.places.length});
+  }
 
   /// Aggiunge una task a un ambiente (dedup). Se e' codipendente, trascina
   /// anche il trigger, cosi' la dipendente puo' sbloccarsi davvero.
@@ -917,8 +936,11 @@ class AppController extends Notifier<AppData> {
         : next);
   }
 
-  void activatePlace(String placeId) =>
-      _write(state.copyWith(activePlaceId: placeId));
+  void activatePlace(String placeId) {
+    if (placeId == state.activePlaceId) return;
+    _write(state.copyWith(activePlaceId: placeId));
+    Analytics.track('place activated');
+  }
 
   void clearActivePlace() => _write(state.copyWith(clearActivePlace: true));
 
@@ -973,7 +995,7 @@ class AppController extends Notifier<AppData> {
     _write(state.copyWith(
       tasks: [...state.tasks, ...newTasks],
       pausedPackIds: state.pausedPackIds.where((id) => id != pack.id).toSet(),
-    ).linkAnchors());
+    ).linkAnchors());    Analytics.track('pack applied', {'pack': pack.id});
   }
 
   /// Rimuove un pack. Un'ancora che serve ancora a un altro pack non sparisce:
@@ -1042,7 +1064,12 @@ class AppController extends Notifier<AppData> {
     // Albero di task (docs/obiettivi.md, 7): il level up fa nascere i rami.
     for (final key in step.unlocks) {
       _unlockBranch(up, key);
-    }
+    }    Analytics.track('task leveled up', {
+      'level': up.level,
+      'kind': up.kind.name,
+      'from_pack': true,
+      'pack': t.packId ?? '',
+    });
   }
 
   /// Fa nascere (o rinascere, se ritirato) il ramo [key] come compagna di
@@ -1145,6 +1172,8 @@ class AppController extends Notifier<AppData> {
       fitWeek: Dates.key(Dates.mondayOf(Dates.today())),
     );
     _write(state.copyWith(goals: [...state.goals, goal]));
+    Analytics.track('goal created',
+        {'unit': unit.name, 'linked_tasks': taskIds.length});
     return goal.id;
   }
 
@@ -1276,6 +1305,7 @@ class AppController extends Notifier<AppData> {
   void markWrappedSeen(String key) {
     if (state.wrappedSeen.contains(key)) return;
     _write(state.copyWith(wrappedSeen: {...state.wrappedSeen, key}));
+    Analytics.track('wrapped viewed');
   }
 
   // --- Esecuzione giornaliera ----------------------------------------------
@@ -1322,6 +1352,11 @@ class AppController extends Notifier<AppData> {
       doneAt = map;
     }
     _write(state.copyWith(log: log, doneAt: doneAt));
+    // Solo la transizione "non fatto -> fatto", e solo per oggi: le
+    // correzioni sui giorni passati non sono uso quotidiano.
+    if (isTrig && isDone && !wasDone && key == Dates.key(Dates.today())) {
+      Analytics.track('task completed', {'kind': task.kind.name});
+    }
   }
 
   /// Mantenimento: accende/spegne il bit della condizione i (0 = intatta).
@@ -1379,8 +1414,12 @@ class AppController extends Notifier<AppData> {
   void setStage(OnboardingStage stage) => _write(
       state.copyWith(onboarding: state.onboarding.copyWith(stage: stage)));
 
-  void finishOnboarding() =>
-      _write(state.copyWith(onboarding: OnboardingState.finished));
+  void finishOnboarding() {
+    _write(state.copyWith(onboarding: OnboardingState.finished));
+    Analytics.track('onboarding completed', {
+      'packs': state.appliedPackIds.toList(),
+    });
+  }
 
   /// Debug: rigioca il tutorial da capo (richiede modalita' zero per comparire).
   void restartOnboarding() =>
@@ -1450,6 +1489,25 @@ class _PrefToggle extends Notifier<bool> {
     ref.read(prefsProvider).setBool(_key, v);
     onSet?.call(v);
     state = v;
+  }
+}
+
+/// Consenso alle statistiche d'uso anonime (PostHog). null = mai chiesto:
+/// vale come "no" finche' l'utente non risponde.
+const analyticsConsentKey = 'way.analytics.consent';
+
+final analyticsConsentProvider =
+    NotifierProvider<AnalyticsConsentController, bool?>(
+        AnalyticsConsentController.new);
+
+class AnalyticsConsentController extends Notifier<bool?> {
+  @override
+  bool? build() => ref.read(prefsProvider).getBool(analyticsConsentKey);
+
+  void set(bool v) {
+    ref.read(prefsProvider).setBool(analyticsConsentKey, v);
+    state = v;
+    Analytics.setEnabled(v);
   }
 }
 

@@ -1168,6 +1168,30 @@ class S {
   String get progressAlertsSub => _p('Ruggine, bonus e nuovi record',
       'Rust, bonus and new records', 'Óxido, bonus y nuevos récords',
       'Rouille, bonus et nouveaux records');
+  // --- statistiche anonime (PostHog, solo con consenso) ---
+  String get privacySection =>
+      _p('Privacy', 'Privacy', 'Privacidad', 'Confidentialité');
+  String get analyticsLabel => _p("Statistiche d'uso anonime",
+      'Anonymous usage stats', 'Estadísticas de uso anónimas',
+      "Statistiques d'utilisation anonymes");
+  String get analyticsSub => _p(
+      'Quali funzioni usi, mai cosa scrivi',
+      'Which features you use, never what you write',
+      'Qué funciones usas, nunca lo que escribes',
+      'Les fonctions que tu utilises, jamais ce que tu écris');
+  String get obStatsKicker => _p('Aiutaci', 'Help us', 'Ayúdanos', 'Aide-nous');
+  String get obStatsTitle => _p('Ci aiuti a migliorare WAY?',
+      'Help us improve WAY?', '¿Nos ayudas a mejorar WAY?',
+      'Tu nous aides à améliorer WAY ?');
+  String get obStatsBody => _p(
+      "Se vuoi, WAY invia statistiche d'uso anonime: quali funzioni usi, non cosa scrivi. Niente account, niente nomi di task o obiettivi. Puoi cambiare idea quando vuoi da Account.",
+      'If you like, WAY sends anonymous usage stats: which features you use, not what you write. No account, no task or goal names. You can change your mind anytime in Account.',
+      'Si quieres, WAY envía estadísticas de uso anónimas: qué funciones usas, no lo que escribes. Sin cuenta, sin nombres de tareas u objetivos. Puedes cambiar de idea cuando quieras en Cuenta.',
+      "Si tu veux, WAY envoie des statistiques d'utilisation anonymes : les fonctions que tu utilises, pas ce que tu écris. Pas de compte, pas de noms de tâches ni d'objectifs. Tu peux changer d'avis à tout moment dans Compte.");
+  String get obStatsYes =>
+      _p('Sì, condividi', 'Yes, share', 'Sí, compartir', 'Oui, partager');
+  String get obStatsNo =>
+      _p('No, grazie', 'No, thanks', 'No, gracias', 'Non merci');
   String get addTaskToEnv => _p('Aggiungi task', 'Add task', 'Añadir tarea',
       'Ajouter une tâche');
   String get noAddableTasks => _p('Nessuna task da aggiungere.',
