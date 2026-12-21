@@ -17,6 +17,13 @@ import 'rust_dot.dart';
 /// finiscono insieme nella fetta "Altre".
 const int kRustDistSlices = 5;
 
+/// Quota sotto cui una task non ha fetta ne' colore: in legenda farebbe 0%
+/// (arrotondato), quindi sta con quelle a ruggine leggera.
+const double kRustDistMinShare = 0.005;
+
+/// La task pesa abbastanza da avere una fetta (quota arrotondata >= 1%).
+bool rustDistWeighs(double share) => share >= kRustDistMinShare;
+
 /// Colori categorici delle fette, dalla task che pesa di piu'. Il corallo
 /// (ruggine) apre la scala; il grigio e' riservato alla fetta "Altre".
 List<Color> rustDistPalette(WayColors c) => [
@@ -40,7 +47,7 @@ class RustSlice {
 List<RustSlice> rustSlices(
     WayColors c, List<({Task task, double rust, double impact, double share})> dist) {
   final pal = rustDistPalette(c);
-  final weighing = dist.where((e) => e.share > 0).toList();
+  final weighing = dist.where((e) => rustDistWeighs(e.share)).toList();
   final out = <RustSlice>[];
   var rest = 0.0;
   for (var i = 0; i < weighing.length; i++) {
@@ -72,8 +79,8 @@ class RustDistributionCard extends ConsumerWidget {
       for (final sl in slices)
         if (sl.task != null) sl.task!.id: sl.color,
     };
-    final weighing = dist.where((e) => e.share > 0).toList();
-    final light = dist.where((e) => e.share <= 0).toList();
+    final weighing = dist.where((e) => rustDistWeighs(e.share)).toList();
+    final light = dist.where((e) => !rustDistWeighs(e.share)).toList();
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
@@ -118,7 +125,9 @@ class RustDistributionCard extends ConsumerWidget {
               ),
             ),
           ),
-          InfoButton(title: s.rustDistTitle, body: s.rustDistInfo),
+          InfoButton(
+              title: s.rustDistTitle,
+              body: '${s.bonusRustInfo}\n\n${s.rustDistInfo}'),
         ]),
         const SizedBox(height: 12),
         Padding(

@@ -12,7 +12,6 @@ import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/day_chart.dart';
 import '../widgets/env_marks.dart';
-import '../widgets/rust_bonus_card.dart';
 import '../widgets/rust_distribution_card.dart';
 
 /// Trend: il monitoraggio lungo. Percentuale Sabus nel tempo, streak reali,
@@ -177,12 +176,6 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
                       ),
                     ),
                 ]),
-              const SizedBox(height: 22),
-
-              // bonus + ruggine: quanto bonus e' attivo e cosa lo frena
-              SectionLabel(context.s.bonusRustTitle),
-              const SizedBox(height: 8),
-              const RustBonusCard(),
               const SizedBox(height: 22),
 
               // distribuzione: quali task pesano di piu' (e di meno) sulla ruggine

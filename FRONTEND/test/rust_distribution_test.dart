@@ -66,6 +66,20 @@ void main() {
     expect(s.last.share, closeTo(2 / (kRustDistSlices + 2), 1e-9));
   });
 
+  test('una quota che arrotonda a 0% non ha fetta e sta con le leggere', () {
+    const c = WayColors.dark;
+    final dist = [
+      (task: scope[0], rust: 0.9, impact: 1.0, share: 0.996),
+      (task: scope[1], rust: 0.25, impact: 0.004, share: 0.004),
+      (task: scope[2], rust: 0.1, impact: 0.0, share: 0.0),
+    ];
+    expect(rustDistWeighs(0.004), isFalse);
+    expect(rustDistWeighs(0.005), isTrue);
+    final s = rustSlices(c, dist);
+    expect(s.length, 1);
+    expect(s.single.task, scope[0]);
+  });
+
   testWidgets('la card si costruisce con e senza ruggine', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
