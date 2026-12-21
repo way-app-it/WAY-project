@@ -26,6 +26,7 @@ import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/progress_ring.dart';
 import '../widgets/day_chart.dart';
+import '../widgets/env_marks.dart';
 import '../widgets/rust_bonus_card.dart';
 import '../widgets/rust_dot.dart';
 
@@ -487,6 +488,8 @@ class _ChartGlanceState extends ConsumerState<_ChartGlance> {
       first: data.firstLoggedDay,
       last: today,
       value: (d) => DayStatCache.of(data, d)?.points,
+      // Cambi d'ambiente: segnati sul grafico per dare contesto ai salti.
+      env: envOfDay(context, data),
       // Colore per punto: quanto bonus effettivo aveva quel giorno.
       color: (d, v) {
         if (v <= 0) return null;
@@ -511,7 +514,8 @@ class _ChartGlanceState extends ConsumerState<_ChartGlance> {
           ),
           InfoButton(
             title: context.s.chartLegendTitle,
-            body: '${context.s.chartLegendBody}\n\n${context.s.chartScrollHint}',
+            body: '${context.s.chartLegendBody}\n\n${context.s.chartScrollHint}'
+                '\n\n${context.s.chartEnvHint}',
             extra: const ChartLegend(),
           ),
         ]),

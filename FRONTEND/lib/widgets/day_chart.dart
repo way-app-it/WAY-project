@@ -9,24 +9,35 @@ import '../theme/way_theme.dart';
 /// Un giorno CON dato nel grafico scorrevole. I giorni senza dato non ci
 /// sono proprio: [cutBefore] dice quanti ne sono stati tolti subito prima di
 /// questo punto, e il grafico lo segna con un taglio verticale.
+///
+/// [envChange] e' il nome dell'ambiente in cui si entra con questo punto,
+/// quando e' diverso da quello del punto precedente: il grafico lo segna con
+/// una linea verticale, cosi' un salto nel trend ha il suo contesto.
 class DayPoint {
-  const DayPoint(this.day, this.value, {this.color, this.cutBefore = 0});
+  const DayPoint(this.day, this.value,
+      {this.color, this.cutBefore = 0, this.envChange});
   final DateTime day;
   final double value;
   final Color? color;
   final int cutBefore;
+  final String? envChange;
 }
 
 /// Costruisce i punti da [first] a [last]: tiene solo i giorni per cui
 /// [value] da' un numero, e conta come taglio i giorni [expected] rimasti
 /// senza dato (quelli non previsti, es. fuori dai giorni della task, non
 /// sono un buco e non generano taglio). [last] (oggi) entra solo se ha dato.
+///
+/// [env] da' l'ambiente di un giorno (chiave + nome da mostrare; null se non
+/// noto): quando cambia fra due punti con dato consecutivi, il secondo porta
+/// [DayPoint.envChange]. Un giorno con ambiente non noto non segna nulla.
 List<DayPoint> buildDayPoints({
   required DateTime first,
   required DateTime last,
   required double? Function(DateTime) value,
   bool Function(DateTime)? expected,
   Color? Function(DateTime, double)? color,
+  ({String key, String label})? Function(DateTime)? env,
   int maxDays = 400,
 }) {
   var d = Dates.dayOf(first);
@@ -35,11 +46,18 @@ List<DayPoint> buildDayPoints({
   if (d.isBefore(floor)) d = floor;
   final out = <DayPoint>[];
   var cut = 0;
+  String? prevEnv;
   while (!d.isAfter(end)) {
     final v = value(d);
     if (v != null) {
+      final e = env?.call(d);
+      final changed =
+          e != null && prevEnv != null && out.isNotEmpty && e.key != prevEnv;
       out.add(DayPoint(d, v,
-          color: color?.call(d, v), cutBefore: out.isEmpty ? 0 : cut));
+          color: color?.call(d, v),
+          cutBefore: out.isEmpty ? 0 : cut,
+          envChange: changed ? e.label : null));
+      prevEnv = e?.key;
       cut = 0;
     } else if (expected == null || expected(d)) {
       cut++;
@@ -59,11 +77,15 @@ const List<int> kAggLevels = [1, 2, 3, 5, 7, 14, 30, 60, 90];
 /// con dato consecutivi. Gli offset contano i giorni con dato dall'ultimo
 /// (0 = il piu' recente), cosi' i giorni esclusi non occupano spazio.
 class _Bucket {
-  _Bucket(this.start, this.end, this.value, this.color, this.first, this.last);
+  _Bucket(this.start, this.end, this.value, this.color, this.first, this.last,
+      [this.envChange]);
   final int start, end; // offset inclusi (start <= end)
   final double value;
   final Color? color;
   final DateTime first, last;
+
+  /// Ultimo ambiente in cui si entra dentro il punto (null se nessun cambio).
+  final String? envChange;
   double get center => (start + end) / 2;
 }
 
@@ -176,17 +198,20 @@ class _ScrollDayChartState extends State<ScrollDayChart>
           var sum = 0.0;
           Color? col;
           var k = 0;
+          String? env;
           for (var o = start; o <= end; o++) {
             final p = pts[_n - 1 - o];
             sum += p.value;
             k++;
+            // Offset crescente = piu' vecchio: tiene il cambio piu' recente.
+            env ??= p.envChange;
             final pc = p.color;
             if (pc != null) {
               col = col == null ? pc : Color.lerp(col, pc, 1 / k);
             }
           }
           out.add(_Bucket(start, end, sum / k, col, pts[_n - 1 - end].day,
-              pts[_n - 1 - start].day));
+              pts[_n - 1 - start].day, env));
         }
         return out;
       });
@@ -376,6 +401,7 @@ class _ScrollDayChartState extends State<ScrollDayChart>
                             cutLabel: s.daysCut,
                             months: months,
                             line: line,
+                            env: c.advice,
                             grid: c.line,
                             surface: c.surface,
                             ink: c.ink,
@@ -452,6 +478,7 @@ class _DayChartPainter extends CustomPainter {
     required this.cutLabel,
     required this.months,
     required this.line,
+    required this.env,
     required this.grid,
     required this.surface,
     required this.ink,
@@ -473,7 +500,7 @@ class _DayChartPainter extends CustomPainter {
   final String Function(double) fmt;
   final String Function(int) cutLabel;
   final List<String> months;
-  final Color line, grid, surface, ink, faint;
+  final Color line, env, grid, surface, ink, faint;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -676,6 +703,31 @@ class _DayChartPainter extends CustomPainter {
       tp.paint(canvas, Offset(x - tp.width / 2, padTop - 1));
     }
 
+    // Cambi d'ambiente: linea continua fra i due giorni con dato e, in basso
+    // a destra della linea, il nome dell'ambiente in cui si entra.
+    final envPaint = Paint()
+      ..color = env.withValues(alpha: 0.75)
+      ..strokeWidth = 1.4;
+    var envLabelX = double.infinity;
+    for (var j = n - 1; j >= 1; j--) {
+      final name = points[j].envChange;
+      if (name == null) continue;
+      final x = xAt(n - 1 - j + 0.5);
+      if (x < -60 || x > size.width + 10) continue;
+      canvas.drawLine(Offset(x, padTop + 10), Offset(x, padTop + h), envPaint);
+      canvas.drawCircle(Offset(x, padTop + 10), 2.6, Paint()..color = env);
+      final label = name.length > 12 ? '${name.substring(0, 11)}…' : name;
+      final tp = _tp(label, env, 8, FontWeight.w700);
+      final lx = math.min(x + 3, size.width - tp.width - 2);
+      if (lx + tp.width + 4 > envLabelX) continue;
+      envLabelX = lx;
+      final ly = padTop + h - tp.height - 1;
+      canvas.drawRect(
+          Rect.fromLTWH(lx - 1, ly - 1, tp.width + 3, tp.height + 2),
+          Paint()..color = surface.withValues(alpha: 0.85));
+      tp.paint(canvas, Offset(lx, ly));
+    }
+
     // Etichetta della guida (dopo i tagli, cosi' resta leggibile).
     if (g != null && guideLabel != null) {
       final gy = yAt(g);
@@ -741,7 +793,9 @@ class _DayChartPainter extends CustomPainter {
       String dm(DateTime d) => '${d.day}/${d.month}';
       final when =
           b.first == b.last ? dm(b.last) : '${dm(b.first)}–${dm(b.last)}';
-      final tp = _tp('$when · ${fmt(b.value)}', surface, 11, FontWeight.w700);
+      final envTxt = b.envChange == null ? '' : '  ▸ ${b.envChange}';
+      final tp = _tp('$when · ${fmt(b.value)}$envTxt', surface, 11,
+          FontWeight.w700);
       final bw = tp.width + 12, bh = tp.height + 8;
       final bx = (px - bw / 2).clamp(0.0, size.width - bw).toDouble();
       final by = (py - bh - 8).clamp(0.0, chartH - bh).toDouble();

@@ -598,6 +598,19 @@ class S {
   String perPoint(int n) => _p('1 punto = $n g', '1 point = $n d',
       '1 punto = $n d', '1 point = $n j');
   String daysCut(int n) => _p('${n}g', '${n}d', '${n}d', '${n}j');
+  // Cambio d'ambiente segnato sui grafici.
+  String get envChangeCaps => _p('CAMBIO AMBIENTE', 'ENVIRONMENT CHANGE',
+      'CAMBIO DE ENTORNO', 'CHANGEMENT D\'ENVIRONNEMENT');
+  String get envRemoved => _p('ambiente eliminato', 'deleted environment',
+      'entorno eliminado', 'environnement supprimé');
+  String avgInEnv(String env, String since) => _p(
+      'media in $env (dal $since)', 'avg in $env (since $since)',
+      'media en $env (desde $since)', 'moyenne en $env (depuis $since)');
+  String get chartEnvHint => _p(
+      'La linea verticale azzurra segna un cambio d’ambiente da un giorno all’altro, con il nome dell’ambiente in cui sei entrato: aiuta a leggere salti e cali nel trend.',
+      'The blue vertical line marks an environment change from one day to the next, with the name of the environment you moved to: it helps explain jumps and drops in the trend.',
+      'La línea vertical azul marca un cambio de entorno de un día a otro, con el nombre del entorno al que pasaste: ayuda a entender subidas y bajadas en la tendencia.',
+      'La ligne verticale bleue marque un changement d’environnement d’un jour à l’autre, avec le nom de l’environnement rejoint : elle aide à lire les sauts et les baisses de la tendance.');
   String get chartScrollHint => _p(
       'Punti del giorno, bonus incluso: a differenza della % non si riscalano con gli upgrade, e la scala è la stessa per tutto lo storico, così vedi la crescita nel tempo. La linea tratteggiata è il tuo record. Trascina verso destra per tornare indietro nel tempo. Lo slider sotto il grafico comprime lo storico: ogni punto diventa la media di più giorni, per una visione d’insieme. I giorni senza dati sono esclusi: il tratteggio verticale segna il taglio e quanti giorni mancano.',
       'Daily points, bonus included: unlike the % they do not rescale with upgrades, and the scale is the same across your whole history, so you see growth over time. The dashed line is your best day. Drag right to go back in time. The slider below compresses the history: each point becomes the average of several days, for an overview. Days without data are left out: the dashed vertical line marks the cut and how many days are missing.',
