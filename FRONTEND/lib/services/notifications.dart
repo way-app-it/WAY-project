@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -310,15 +311,22 @@ class NotificationService {
     // tardi o non arrivava prima della scadenza.
     _exact = await canExact();
     await _plugin.cancelAll();
+    // iOS tiene al massimo 64 notifiche in coda e scarta in silenzio le
+    // altre: ne programmo al piu' 60 (le piu' vicine, la lista e' gia'
+    // ordinata) lasciando posto al promemoria backup e alle notifiche di
+    // test. La coda si riempie di nuovo a ogni scheduleFor.
+    final max = defaultTargetPlatform == TargetPlatform.iOS ? _iosMax : 400;
     var id = 1;
     for (final r in reminders(data)) {
-      if (id > 400) break;
+      if (id > max) break;
       await _one(id++, r);
     }
     await _scheduleBackupReminder();
   }
 
   bool _exact = false;
+
+  static const _iosMax = 60;
 
   /// Promemoria settimanale: ricordati di salvare un backup esterno.
   /// Ricorre ogni domenica alle 20:00 (reinserito a ogni scheduleFor).
