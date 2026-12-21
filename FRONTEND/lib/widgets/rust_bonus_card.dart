@@ -67,20 +67,42 @@ class InfoButton extends StatelessWidget {
 /// Bonus effettivo sotto cui il grafico resta neon puro.
 const double kBonusColorStart = 0.05;
 
-/// Bonus effettivo a cui il grafico e' tutto lilla. Prima la scala andava da
-/// 0 a +30% con un'interpolazione RGB: neon e lilla sono quasi complementari,
-/// quindi a meta' strada usciva un kaki che l'occhio leggeva ancora giallo e
-/// il passaggio si notava solo alla fine. Ora la scala va da +5% a +50%.
+/// Bonus effettivo a cui il grafico e' tutto lilla.
 const double kBonusColorFull = 0.5;
 
+/// Tappe intermedie della scala, tra il neon ([WayColors.accent]) e il lilla
+/// ([WayColors.media]): lime, acqua, azzurro cielo.
+///
+/// Prima la scala andava dritta dal neon al lilla in OKLab. I due colori
+/// sono complementari, quindi la retta passa per il grigio: tra +5% e +25%,
+/// dove cade la gran parte dei giorni reali (mediana dello storico di prova
+/// ~3%, 3 giorni su 4 sotto il 13%), usciva un giallo slavato che
+/// sembrava ancora neon. Ora la scala gira sulla ruota dei colori (neon ->
+/// lime -> acqua -> cielo -> lilla), resta satura per tutto il tragitto e
+/// ogni 5% di bonus cambia tinta in modo leggibile.
+const List<Color> kBonusColorStops = [
+  Color(0xFF9BF04A), // lime
+  Color(0xFF5FE3C0), // acqua
+  Color(0xFF7FB8FF), // cielo
+];
+
+/// Esponente della curva (<1): i primi punti di bonus spostano il colore piu'
+/// degli ultimi, perche' i bonus bassi sono i piu' frequenti.
+const double kBonusColorEase = 0.75;
+
 /// Colore di un punto del grafico in base al bonus effettivo del giorno
-/// (frazione): neon fino a +5%, poi graduale fino al lilla a +50% o piu'.
-/// L'interpolazione e' in OKLab (spazio percettivamente uniforme): ogni punto
-/// di bonus sposta il colore di una quantita' visibile e simile.
+/// (frazione): neon fino a +5%, poi graduale fino al lilla a +50% o piu',
+/// passando per lime, acqua e cielo. Fra una tappa e l'altra si interpola in
+/// OKLab (spazio percettivamente uniforme).
 Color bonusColor(WayColors c, double bonus) {
-  final t = ((bonus - kBonusColorStart) / (kBonusColorFull - kBonusColorStart))
+  final x = ((bonus - kBonusColorStart) / (kBonusColorFull - kBonusColorStart))
       .clamp(0.0, 1.0);
-  return lerpOklab(c.accent, c.media, t);
+  if (x <= 0) return c.accent;
+  if (x >= 1) return c.media;
+  final stops = [c.accent, ...kBonusColorStops, c.media];
+  final t = math.pow(x, kBonusColorEase).toDouble() * (stops.length - 1);
+  final i = math.min(t.floor(), stops.length - 2);
+  return lerpOklab(stops[i], stops[i + 1], t - i);
 }
 
 /// Interpola due colori in OKLab (Bjorn Ottosson). A differenza di
@@ -161,13 +183,14 @@ class ChartLegend extends StatelessWidget {
         height: 8,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(4),
-          // Piu' tappe: l'interpolazione OKLab non e' una retta in sRGB.
+          // Molte tappe: la scala gira sulla ruota dei colori e non e' una
+          // retta in sRGB.
           gradient: LinearGradient(colors: [
-            for (var i = 0; i <= 8; i++)
+            for (var i = 0; i <= 24; i++)
               bonusColor(
                   c,
                   kBonusColorStart +
-                      (kBonusColorFull - kBonusColorStart) * i / 8),
+                      (kBonusColorFull - kBonusColorStart) * i / 24),
           ]),
         ),
       ),

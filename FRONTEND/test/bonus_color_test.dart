@@ -22,12 +22,25 @@ void main() {
     expect(hex(x), isNot(hex(c.accent)));
   });
 
-  test('passaggio monotono: il blu cresce con il bonus', () {
-    var prev = -1.0;
-    for (var b = 0.05; b <= 0.5; b += 0.05) {
-      final blue = bonusColor(c, b).b;
-      expect(blue, greaterThanOrEqualTo(prev));
-      prev = blue;
+  test('ogni 5% di bonus cambia colore in modo visibile', () {
+    double dist(Color a, Color b) {
+      final dr = (a.r - b.r) * 255, dg = (a.g - b.g) * 255, db = (a.b - b.b) * 255;
+      return dr * dr + dg * dg + db * db;
+    }
+
+    for (var b = 0.05; b < 0.45; b += 0.05) {
+      final d = dist(bonusColor(c, b), bonusColor(c, b + 0.05));
+      // Almeno ~17 livelli sRGB di distanza fra due tappe consecutive.
+      expect(d, greaterThan(300), reason: 'da ${b * 100}% a ${(b + 0.05) * 100}%');
+    }
+  });
+
+  test('a meta\' scala il colore e\' saturo, non grigio', () {
+    for (final b in [0.1, 0.15, 0.2, 0.25, 0.3]) {
+      final x = bonusColor(c, b);
+      final hi = [x.r, x.g, x.b].reduce((a, b) => a > b ? a : b);
+      final lo = [x.r, x.g, x.b].reduce((a, b) => a < b ? a : b);
+      expect(hi - lo, greaterThan(0.3), reason: '+${b * 100}%');
     }
   });
 }
