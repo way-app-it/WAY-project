@@ -42,24 +42,32 @@ class RustSlice {
   final Color color;
 }
 
-/// Fette dalla distribuzione: le prime [kRustDistSlices] task che pesano,
-/// poi il resto raggruppato. Le task senza peso non hanno fetta.
-List<RustSlice> rustSlices(
-    WayColors c, List<({Task task, double rust, double impact, double share})> dist) {
-  final pal = rustDistPalette(c);
+/// Fette di una distribuzione generica: le prime [kRustDistSlices] task con
+/// quota che conta ([rustDistWeighs]), colori da [palette], poi il resto
+/// raggruppato in una fetta [restColor]. Le task senza quota non hanno fetta.
+List<RustSlice> distSlices(List<Color> palette, Color restColor,
+    Iterable<({Task task, double share})> dist) {
   final weighing = dist.where((e) => rustDistWeighs(e.share)).toList();
   final out = <RustSlice>[];
   var rest = 0.0;
   for (var i = 0; i < weighing.length; i++) {
     if (i < kRustDistSlices) {
-      out.add(RustSlice(weighing[i].task, weighing[i].share, pal[i % pal.length]));
+      out.add(RustSlice(
+          weighing[i].task, weighing[i].share, palette[i % palette.length]));
     } else {
       rest += weighing[i].share;
     }
   }
-  if (rest > 0) out.add(RustSlice(null, rest, c.inkFaint));
+  if (rest > 0) out.add(RustSlice(null, rest, restColor));
   return out;
 }
+
+/// Fette della distribuzione della ruggine.
+List<RustSlice> rustSlices(
+        WayColors c,
+        List<({Task task, double rust, double impact, double share})> dist) =>
+    distSlices(rustDistPalette(c), c.inkFaint,
+        [for (final e in dist) (task: e.task, share: e.share)]);
 
 /// Card "Distribuzione ruggine" (in Andamento): ciambella con il peso di ogni
 /// task arrugginita sulla ruggine dell'ambiente e legenda ordinata dalla task
@@ -102,7 +110,7 @@ class RustDistributionCard extends ConsumerWidget {
                     width: 150,
                     height: 150,
                     child: CustomPaint(
-                      painter: _DonutPainter(
+                      painter: DistDonutPainter(
                         slices: slices,
                         track: c.surface3,
                       ),
@@ -250,10 +258,10 @@ class _DistRow extends ConsumerWidget {
   }
 }
 
-/// Ciambella: un anello pieno [track] se non ci sono fette, altrimenti le
+/// Ciambella (anche per la distribuzione del bonus): un anello pieno [track] se non ci sono fette, altrimenti le
 /// fette in senso orario da ore 12, separate da un taglio sottile.
-class _DonutPainter extends CustomPainter {
-  _DonutPainter({required this.slices, required this.track});
+class DistDonutPainter extends CustomPainter {
+  DistDonutPainter({required this.slices, required this.track});
 
   final List<RustSlice> slices;
   final Color track;
@@ -283,7 +291,7 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) =>
+  bool shouldRepaint(DistDonutPainter old) =>
       old.track != track ||
       old.slices.length != slices.length ||
       [

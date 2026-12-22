@@ -9,6 +9,8 @@ import 'package:way/data/seed.dart';
 import 'package:way/models/app_data.dart';
 import 'package:way/models/sabus_scoring.dart';
 import 'package:way/theme/way_colors.dart';
+import 'package:way/data/dates.dart';
+import 'package:way/widgets/bonus_distribution_card.dart';
 import 'package:way/widgets/rust_distribution_card.dart';
 
 void main() {
@@ -80,6 +82,20 @@ void main() {
     expect(s.single.task, scope[0]);
   });
 
+  test('bonus: quote che sommano a 1, coerenti con il grezzo del giorno', () {
+    final day = Dates.today();
+    final d = seed.bonusDistribution(day);
+    final raw = seed.dayConsistencyRaw(day) + seed.daySurplusFraction(day);
+    final sum = d.fold(0.0, (a, e) => a + e.consistency + e.surplus);
+    expect(sum, closeTo(raw, 1e-9));
+    if (d.isNotEmpty) {
+      expect(d.fold(0.0, (a, e) => a + e.share), closeTo(1.0, 1e-9));
+      for (var i = 1; i < d.length; i++) {
+        expect(d[i - 1].share, greaterThanOrEqualTo(d[i].share));
+      }
+    }
+  });
+
   testWidgets('la card si costruisce con e senza ruggine', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
@@ -108,13 +124,18 @@ void main() {
             home: const Scaffold(
                 body: SingleChildScrollView(
                     padding: EdgeInsets.all(18),
-                    child: RepaintBoundary(child: RustDistributionCard()))),
+                    child: RepaintBoundary(
+                        child: Column(children: [
+                      BonusDistributionCard(),
+                      RustDistributionCard(),
+                    ])))),
           ),
         ),
       ));
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(find.byType(RustDistributionCard), findsOneWidget);
+      expect(find.byType(BonusDistributionCard), findsOneWidget);
     }
     await tester.pump(const Duration(seconds: 3));
   });

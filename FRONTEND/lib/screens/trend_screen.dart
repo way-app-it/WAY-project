@@ -11,6 +11,7 @@ import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/day_chart.dart';
+import '../widgets/bonus_distribution_card.dart';
 import '../widgets/env_marks.dart';
 import '../widgets/rust_distribution_card.dart';
 
@@ -176,6 +177,12 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
                       ),
                     ),
                 ]),
+              const SizedBox(height: 22),
+
+              // distribuzione: quali task portano piu' (e meno) bonus oggi
+              SectionLabel(context.s.bonusDistTitle),
+              const SizedBox(height: 8),
+              const BonusDistributionCard(),
               const SizedBox(height: 22),
 
               // distribuzione: quali task pesano di piu' (e di meno) sulla ruggine

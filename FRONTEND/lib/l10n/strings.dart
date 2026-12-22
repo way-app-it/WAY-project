@@ -268,6 +268,30 @@ class S {
       'Bonus +$active%${paused > 0 ? ', +$paused% en pausa' : ''}',
       'Bonus +$active %${paused > 0 ? ', +$paused % en pause' : ''}');
 
+  // --- distribuzione del bonus (Andamento) ---
+  String get bonusDistTitle => _p('Distribuzione bonus', 'Bonus distribution',
+      'Distribución del bonus', 'Répartition du bonus');
+  String get bonusDistInfo => _p(
+      'Il grafico mostra quanto ogni task porta al bonus di oggi. In cima la task che porta di più, in fondo quella che porta di meno.\n\n'
+          'Una task porta bonus con la sua serie (da 3 di fila): conta la lunghezza, fino a 30 giorni, e il livello. Le number portano anche quello che fanno oltre il target (fulmine). Il bonus attivo al centro è già al netto della ruggine, che pesa su tutte le task nella stessa misura.',
+      'The chart shows how much each task brings to today\'s bonus. The task bringing the most is at the top, the one bringing the least at the bottom.\n\n'
+          'A task brings bonus with its streak (from 3 in a row): its length counts, up to 30 days, and so does its level. Number tasks also bring what they do beyond the target (bolt). The active bonus in the middle is already net of rust, which weighs on every task alike.',
+      'El gráfico muestra cuánto aporta cada tarea al bonus de hoy. Arriba la que más aporta, abajo la que menos.\n\n'
+          'Una tarea aporta bonus con su racha (desde 3 seguidas): cuenta la duración, hasta 30 días, y el nivel. Las numéricas aportan también lo que hacen más allá del objetivo (rayo). El bonus activo del centro ya descuenta el óxido, que pesa igual en todas las tareas.',
+      'Le graphique montre combien chaque tâche apporte au bonus du jour. En haut celle qui apporte le plus, en bas celle qui apporte le moins.\n\n'
+          'Une tâche apporte du bonus avec sa série (dès 3 d’affilée) : sa durée compte, jusqu’à 30 jours, ainsi que son niveau. Les tâches chiffrées apportent aussi ce qu’elles font au-delà de l’objectif (éclair). Le bonus actif au centre tient déjà compte de la rouille, qui pèse pareil sur toutes les tâches.');
+  String get bonusDistCenter => _p('ATTIVO', 'ACTIVE', 'ACTIVO', 'ACTIF');
+  String bonusDistRowLabel(String name, int share, int streak, bool over) => _p(
+      '$name, $share% del bonus, serie di $streak${over ? ', oltre il target' : ''}',
+      '$name, $share% of the bonus, streak of $streak${over ? ', beyond target' : ''}',
+      '$name, $share% del bonus, racha de $streak${over ? ', sobre el objetivo' : ''}',
+      '$name, $share % du bonus, série de $streak${over ? ', au-delà de l’objectif' : ''}');
+  String bonusDistChartLabel(int active, int n) => _p(
+      'Grafico a ciambella: $n task portano bonus, bonus attivo +$active%',
+      'Donut chart: $n tasks bring bonus, active bonus +$active%',
+      'Gráfico de anillo: $n tareas aportan bonus, bonus activo +$active%',
+      'Graphique en anneau : $n tâches apportent du bonus, bonus actif +$active %');
+
   // --- distribuzione della ruggine (Andamento) ---
   String get rustDistTitle => _p('Distribuzione ruggine', 'Rust distribution',
       'Distribución del óxido', 'Répartition de la rouille');

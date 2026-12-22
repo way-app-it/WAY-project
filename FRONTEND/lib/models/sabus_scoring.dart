@@ -1002,6 +1002,45 @@ extension SabusScoring on AppData {
     return dayBonusFraction(day) * bonusHealthOn(day);
   }
 
+  /// Distribuzione del bonus di [day] tra le task (grafico in Andamento):
+  /// per ogni task che porta bonus, la sua costanza ([taskConsistencyOn]) e
+  /// l'eccedenza oltre il target delle number (come frazione dei punti
+  /// previsti, come in [daySurplusFraction]). [share] = quota del grezzo
+  /// totale [0,1]: la curva e la ruggine agiscono sul totale, quindi il bonus
+  /// effettivo si divide tra le task nella stessa proporzione. Ordinata dalla
+  /// task che porta di piu' a quella che porta di meno.
+  List<({Task task, int streak, double consistency, double surplus, double share})>
+      bonusDistribution(DateTime day) {
+    final exp = expectedPointsFor(day);
+    final rows =
+        <({Task task, int streak, double consistency, double surplus})>[];
+    var total = 0.0;
+    // Stessi insiemi di [dayConsistencyRaw] e [daySurplusFraction].
+    final cons0 = {for (final t in tasksFor(day)) t.id: t};
+    final all = {...cons0, for (final t in tasksInScopeOn(day)) t.id: t};
+    for (final t in all.values) {
+      final s = derivedStreak(t, asOf: day);
+      final cons =
+          cons0.containsKey(t.id) ? taskConsistencyOn(t, day, streak: s) : 0.0;
+      final sur = exp > 0 ? taskDaySurplus(t, day) / exp : 0.0;
+      if (cons + sur <= 0) continue;
+      total += cons + sur;
+      rows.add((task: t, streak: s, consistency: cons, surplus: sur));
+    }
+    rows.sort((a, b) =>
+        (b.consistency + b.surplus).compareTo(a.consistency + a.surplus));
+    return [
+      for (final e in rows)
+        (
+          task: e.task,
+          streak: e.streak,
+          consistency: e.consistency,
+          surplus: e.surplus,
+          share: total > 0 ? (e.consistency + e.surplus) / total : 0.0,
+        ),
+    ];
+  }
+
   /// Parte del bonus in pausa per la ruggine (frazione, 0 = nessuna).
   double dayBonusPaused(DateTime day) =>
       dayBonusFraction(day) * (1 - bonusHealthOn(day));
