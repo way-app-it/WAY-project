@@ -189,9 +189,11 @@ class _DistRow extends ConsumerWidget {
     final pct = (share * 100).round();
     final health = ((1 - rust) * 100).round();
     final healthCol = RustDot.colorFor(context, rust);
+    // Completamenti di fila che mancano per ripulirla (come nella vecchia card).
+    final left = ref.watch(appProvider).rustRepairsLeft(task);
     return Semantics(
       button: true,
-      label: context.s.rustDistRowLabel(task.name, pct, health),
+      label: context.s.rustDistRowLabel(task.name, pct, health, left),
       excludeSemantics: true,
       onTap: () => showTaskDetailSheet(context, ref, task),
       child: GestureDetector(
@@ -221,6 +223,14 @@ class _DistRow extends ConsumerWidget {
               width: 34,
               child: Text('$health%',
                   style: WayFonts.mono(size: 10.5, color: c.inkSoft)),
+            ),
+            Icon(Icons.replay_rounded, size: 12, color: c.inkFaint),
+            const SizedBox(width: 2),
+            SizedBox(
+              width: 22,
+              child: Text('$left',
+                  style: WayFonts.mono(
+                      size: 10.5, weight: FontWeight.w700, color: c.inkSoft)),
             ),
             SizedBox(
               width: 40,
