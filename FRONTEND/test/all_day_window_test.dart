@@ -11,25 +11,8 @@ import 'package:way/l10n/strings.dart';
 import 'package:way/models/app_data.dart';
 import 'package:way/models/models.dart';
 import 'package:way/screens/task_wizard.dart';
-import 'package:way/services/notifications.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
-
-Task _task({required int startMin, required int endMin}) => Task(
-      id: 'a',
-      name: 'a',
-      iconKey: 'check',
-      description: '',
-      days: const [0, 1, 2, 3, 4, 5, 6],
-      criteria: const [],
-      kind: TaskKind.complete,
-      reward: RewardCurve.linear,
-      target: 1,
-      level: 0,
-      startMin: startMin,
-      endMin: endMin,
-      createdOn: Dates.addDays(Dates.today(), -30),
-    );
 
 // Font veri: con quello di test (caratteri larghi quanto alti) le caselle
 // dell'orario sbordano.
@@ -96,9 +79,24 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Bere acqua');
     await tester.pump();
     await next(); // identita'
+    const l = S(AppLang.it);
+    final allDay = find.byKey(const ValueKey('time-all-day'));
+
+    // Completa e Numero: orario si', pulsante no.
+    for (final kind in [l.kindComplete, l.kindMeasure]) {
+      await tester.tap(find.text(kind));
+      await tester.pumpAndSettle();
+      await next();
+      expect(find.byKey(const ValueKey('time-start')), findsOneWidget);
+      expect(allDay, findsNothing);
+      await tester.tap(find.byIcon(Icons.chevron_left));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text(l.kindMaintain));
+    await tester.pumpAndSettle();
     await next(); // tipo
 
-    final allDay = find.byKey(const ValueKey('time-all-day'));
     await tester.ensureVisible(allDay);
     expect(find.text('06:00'), findsOneWidget);
     expect(find.text('23:00'), findsOneWidget);
@@ -120,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
     await next(); // durata
     await next(); // criteri
-    await tester.tap(find.text(const S(AppLang.it).createTask));
+    await tester.tap(find.text(l.createTask));
     await tester.pump();
 
     final t = c.read(appProvider).tasks.singleWhere((t) => t.name == 'Bere acqua');
@@ -130,11 +128,15 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  test('tutto il giorno: niente "è il momento" a mezzanotte', () {
-    bool hasStart(Task t) => NotificationService()
-        .reminders(buildEmptyData().copyWith(tasks: [t], coreIds: const ['a']))
-        .any((r) => r.text.contains('è il momento'));
-    expect(hasStart(_task(startMin: 0, endMin: dayEndMin)), isFalse);
-    expect(hasStart(_task(startMin: 6 * 60, endMin: 23 * 60)), isTrue);
+  test('cambio di tipo: "tutto il giorno" resta solo al mantenimento', () {
+    const m = TaskKind.maintenance;
+    for (final k in [TaskKind.complete, TaskKind.measure]) {
+      expect(windowOnKindChange(m, k, 0, dayEndMin),
+          (start: 6 * 60, end: 23 * 60));
+      // Gli altri orari non si toccano, nemmeno 00-24 messo a mano.
+      expect(windowOnKindChange(m, k, 480, 600), (start: 480, end: 600));
+      expect(windowOnKindChange(k, k, 0, dayEndMin),
+          (start: 0, end: dayEndMin));
+    }
   });
 }

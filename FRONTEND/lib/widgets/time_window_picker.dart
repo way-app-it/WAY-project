@@ -45,7 +45,7 @@ String windowLength(int minutes) {
 
 /// Editor della finestra oraria a passi di 5 minuti: due caselle (dalle /
 /// alle). Tocco sull'orario = rotella ore + minuti; +/- = 15 minuti.
-/// Il pulsante "Tutto il giorno" imposta 00:00-24:00; ritoccarlo riporta
+/// Con [allowAllDay] il pulsante "Tutto il giorno" imposta 00:00-24:00; ritoccarlo riporta
 /// all'orario di prima.
 class TimeWindowEditor extends StatefulWidget {
   const TimeWindowEditor({
@@ -53,8 +53,10 @@ class TimeWindowEditor extends StatefulWidget {
     required this.startMin,
     required this.endMin,
     required this.onChanged,
+    this.allowAllDay = false,
   });
 
+  final bool allowAllDay;
   final int startMin;
   final int endMin;
   final void Function(int startMin, int endMin) onChanged;
@@ -100,8 +102,10 @@ class _TimeWindowEditorState extends State<TimeWindowEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _AllDayButton(selected: _allDay, onTap: _toggleAllDay),
-        const SizedBox(height: 10),
+        if (widget.allowAllDay) ...[
+          _AllDayButton(selected: _allDay, onTap: _toggleAllDay),
+          const SizedBox(height: 10),
+        ],
         Row(
           children: [
             Expanded(
