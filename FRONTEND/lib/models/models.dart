@@ -75,6 +75,13 @@ int? windowMinuteFromJson(Map<String, dynamic> j, String key) {
   return null;
 }
 
+/// Fine giornata: la finestra puo' chiudere a mezzanotte (24:00).
+const int dayEndMin = 24 * 60;
+
+/// La finestra copre tutta la giornata (00:00-24:00)?
+bool isAllDayWindow(int startMin, int endMin) =>
+    startMin <= 0 && endMin >= dayEndMin;
+
 /// "HH:MM" di un minuto del giorno (24*60 -> "24:00").
 String hhmm(int minute) {
   final h = minute ~/ 60, m = minute % 60;

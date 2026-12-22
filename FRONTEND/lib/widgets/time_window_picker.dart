@@ -14,9 +14,6 @@ const int windowStepMin = 5;
 /// dettaglio a 5 minuti si sceglie dalla rotella.
 const int windowQuickStepMin = 15;
 
-/// Fine giornata: la finestra puo' chiudere a mezzanotte (24:00).
-const int dayEndMin = 24 * 60;
-
 /// Arrotonda [m] al passo di [windowStepMin] e lo tiene nella giornata.
 int snapMinute(int m) {
   final s = (m / windowStepMin).round() * windowStepMin;
@@ -48,7 +45,9 @@ String windowLength(int minutes) {
 
 /// Editor della finestra oraria a passi di 5 minuti: due caselle (dalle /
 /// alle). Tocco sull'orario = rotella ore + minuti; +/- = 15 minuti.
-class TimeWindowEditor extends StatelessWidget {
+/// Il pulsante "Tutto il giorno" imposta 00:00-24:00; ritoccarlo riporta
+/// all'orario di prima.
+class TimeWindowEditor extends StatefulWidget {
   const TimeWindowEditor({
     super.key,
     required this.startMin,
@@ -59,6 +58,30 @@ class TimeWindowEditor extends StatelessWidget {
   final int startMin;
   final int endMin;
   final void Function(int startMin, int endMin) onChanged;
+
+  @override
+  State<TimeWindowEditor> createState() => _TimeWindowEditorState();
+}
+
+class _TimeWindowEditorState extends State<TimeWindowEditor> {
+  // Orario da ripristinare quando si spegne "Tutto il giorno" (di partenza
+  // quello di default di una task nuova).
+  ({int start, int end}) _previous = (start: 6 * 60, end: 23 * 60);
+
+  int get startMin => widget.startMin;
+  int get endMin => widget.endMin;
+  bool get _allDay => isAllDayWindow(startMin, endMin);
+
+  void onChanged(int start, int end) => widget.onChanged(start, end);
+
+  void _toggleAllDay() {
+    if (_allDay) {
+      onChanged(_previous.start, _previous.end);
+    } else {
+      _previous = (start: startMin, end: endMin);
+      onChanged(0, dayEndMin);
+    }
+  }
 
   void _setStart(int v) {
     final w = withStart(v, endMin);
@@ -77,6 +100,8 @@ class TimeWindowEditor extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _AllDayButton(selected: _allDay, onTap: _toggleAllDay),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -126,6 +151,50 @@ class TimeWindowEditor extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _AllDayButton extends StatelessWidget {
+  const _AllDayButton({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        key: const ValueKey('time-all-day'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+          decoration: BoxDecoration(
+            color: selected ? c.accentTint : c.surface2,
+            border: Border.all(color: selected ? c.accent : c.line),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.s.allDay,
+                  style: WayFonts.ui(
+                      size: 13.5,
+                      weight: FontWeight.w600,
+                      color: selected ? c.accent : c.ink),
+                ),
+              ),
+              Icon(selected ? Icons.check_circle : Icons.radio_button_off,
+                  size: 20, color: selected ? c.accent : c.inkFaint),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

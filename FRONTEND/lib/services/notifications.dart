@@ -188,8 +188,11 @@ class NotificationService {
             // Niente promemoria se la task e' gia' completata oggi.
             if (isToday && data.percentOf(t, day) >= 100) continue;
             // Codipendente: la finestra si apre quando checki il trigger,
-            // niente "è il momento" (lo sai gia').
-            if (codepWindow == null && a.isAfter(now)) {
+            // niente "è il momento" (lo sai gia'). Idem per tutto il giorno:
+            // l'avviso d'inizio arriverebbe a mezzanotte.
+            if (codepWindow == null &&
+                !isAllDayWindow(t.startMin, t.endMin) &&
+                a.isAfter(now)) {
               (startMsgs[a] ??= <String>[]).add('${t.name}: è il momento');
             }
             // Scadenza = ora di fine finestra. Due avvisi: 30 e 10 minuti
