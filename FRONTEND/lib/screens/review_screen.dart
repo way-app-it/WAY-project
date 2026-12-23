@@ -65,7 +65,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('IERI · ${Dates.dayShort[Dates.weekdayIndex(y)]} ${y.day}/${y.month}',
+                        Text('${context.s.yesterdayCaps} · ${context.s.dayShort[Dates.weekdayIndex(y)]} ${y.day}/${y.month}',
                             style: WayFonts.label(color: c.inkFaint, size: 9.5)),
                         const SizedBox(height: 2),
                         Text(context.s.reviewTitle,

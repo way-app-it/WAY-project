@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/dates.dart';
 import '../models/models.dart';
 import '../l10n/strings.dart';
 import '../theme/way_theme.dart';
@@ -81,7 +80,7 @@ class DomainEditor extends StatelessWidget {
                         borderRadius: BorderRadius.circular(11),
                       ),
                       child: Text(
-                        Dates.dayShort[i],
+                        context.s.dayShort[i],
                         style: WayFonts.mono(
                           size: 12,
                           weight: FontWeight.w700,

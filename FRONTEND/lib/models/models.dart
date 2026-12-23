@@ -2,14 +2,6 @@ import '../data/dates.dart';
 
 enum Difficulty { easy, media, hard }
 
-extension DifficultyLabel on Difficulty {
-  String get label => switch (this) {
-        Difficulty.easy => 'Facile',
-        Difficulty.media => 'Media',
-        Difficulty.hard => 'Difficile',
-      };
-}
-
 /// Regola del prodotto: LV0-1 facile, LV2-4 media, LV5+ difficile.
 /// La difficolta' non si sceglie, si ottiene.
 Difficulty difficultyForLevel(int level) {
@@ -49,11 +41,6 @@ enum DomainPeriod { daily, weekly }
 
 /// Filtro della Home: cosa mostrare tra le task di oggi.
 enum HomeFilter { disponibili, tutte }
-
-extension DomainPeriodLabel on DomainPeriod {
-  String get label =>
-      this == DomainPeriod.daily ? 'Giornaliera' : 'Settimanale';
-}
 
 /// Finestra oraria nel JSON: i minuti ('startMin'/'endMin') piu' le ore
 /// arrotondate ('start'/'end') per chi legge un salvataggio con una versione

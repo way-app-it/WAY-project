@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:path_provider/path_provider.dart';
 
@@ -1458,26 +1459,29 @@ final expandedCardsProvider = StateProvider<Set<String>>((ref) => <String>{});
 final homeFilterProvider =
     StateProvider<HomeFilter>((ref) => HomeFilter.disponibili);
 
+const _localeKey = 'way.locale';
+
+/// Lingua dell'app: quella scelta in Account, altrimenti quella del telefono.
+AppLang startLang(SharedPreferences prefs, {List<Locale>? device}) {
+  final saved = prefs.getString(_localeKey);
+  for (final l in AppLang.values) {
+    if (l.name == saved) return l;
+  }
+  return AppLang.fromDevice(device ?? PlatformDispatcher.instance.locales);
+}
+
 final localeProvider =
     NotifierProvider<LocaleController, AppLang>(LocaleController.new);
 
 class LocaleController extends Notifier<AppLang> {
-  static const _key = 'way.locale';
-
   @override
-  AppLang build() {
-    final v = ref.read(prefsProvider).getString(_key);
-    return AppLang.values.firstWhere(
-      (l) => l.name == v,
-      orElse: () => AppLang.it,
-    );
-  }
+  AppLang build() => startLang(ref.read(prefsProvider));
 
   void set(AppLang lang) {
-    if (lang == state) return;
-    ref.read(prefsProvider).setString(_key, lang.name);
+    final changed = lang != state;
+    ref.read(prefsProvider).setString(_localeKey, lang.name);
     state = lang;
-    Analytics.track('language changed', {'language': lang.name});
+    if (changed) Analytics.track('language changed', {'language': lang.name});
   }
 }
 

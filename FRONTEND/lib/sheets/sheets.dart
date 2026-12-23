@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/dates.dart';
 import '../l10n/strings.dart';
 import '../models/sabus_scoring.dart';
 import '../data/glyphs.dart';
@@ -583,7 +582,7 @@ Future<void> showTaskDetailSheet(
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    Dates.dayShort[i],
+                    context.s.dayShort[i],
                     style: WayFonts.mono(
                       size: 11,
                       weight: FontWeight.w600,
@@ -617,7 +616,7 @@ Future<void> showTaskDetailSheet(
           Text(context.s.hoursCaps, style: WayFonts.label(color: c.inkFaint, size: 9.5)),
           const SizedBox(height: 6),
           Text(
-            '${isAllDayWindow(task.startMin, task.endMin) ? context.s.allDay : '${hhmm(task.startMin)} – ${hhmm(task.endMin)}'} · ${task.period.label}',
+            '${isAllDayWindow(task.startMin, task.endMin) ? context.s.allDay : '${hhmm(task.startMin)} – ${hhmm(task.endMin)}'} · ${task.period == DomainPeriod.daily ? context.s.periodDaily : context.s.periodWeekly}',
             style: WayFonts.ui(size: 12.5, color: c.inkSoft),
           ),
         ],
