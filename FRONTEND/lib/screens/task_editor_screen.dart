@@ -777,8 +777,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
       kind: _compKind,
       reward: RewardCurve.linear,
       target: target <= 0 ? 1 : target,
-      startMin: main.isCodependent ? 6 * 60 : window.start,
-      endMin: main.isCodependent ? 23 * 60 : window.end,
+      startMin: main.isCodependent ? defaultStartMin : window.start,
+      endMin: main.isCodependent ? defaultEndMin : window.end,
       period: main.period,
       level: 0,
     );

@@ -99,7 +99,7 @@ void main() {
 
     await tester.ensureVisible(allDay);
     expect(find.text('06:00'), findsOneWidget);
-    expect(find.text('23:00'), findsOneWidget);
+    expect(find.text('24:00'), findsOneWidget);
 
     await tester.tap(allDay);
     await tester.pump();
@@ -110,7 +110,7 @@ void main() {
     await tester.tap(allDay);
     await tester.pump();
     expect(find.text('06:00'), findsOneWidget);
-    expect(find.text('23:00'), findsOneWidget);
+    expect(find.text('24:00'), findsOneWidget);
 
     await tester.tap(allDay);
     await tester.ensureVisible(find.text(Dates.dayShort[0]).first);
@@ -132,7 +132,7 @@ void main() {
     const m = TaskKind.maintenance;
     for (final k in [TaskKind.complete, TaskKind.measure]) {
       expect(windowOnKindChange(m, k, 0, dayEndMin),
-          (start: 6 * 60, end: 23 * 60));
+          (start: 6 * 60, end: dayEndMin));
       // Gli altri orari non si toccano, nemmeno 00-24 messo a mano.
       expect(windowOnKindChange(m, k, 480, 600), (start: 480, end: 600));
       expect(windowOnKindChange(k, k, 0, dayEndMin),

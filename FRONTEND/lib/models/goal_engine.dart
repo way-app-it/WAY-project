@@ -399,10 +399,13 @@ extension GoalEngine on AppData {
     return true;
   }
 
+  /// Riepilogo dell'ultima settimana chiusa gia' aperto: resta riapribile, ma
+  /// senza l'annuncio.
+  bool get recapSeen => recapSeenWeek == Dates.key(lastClosedMonday);
+
   bool get recapAvailable {
     if (tasks.isEmpty) return false;
     final m = lastClosedMonday;
-    if (recapSeenWeek == Dates.key(m)) return false;
     if (weekPaused(m)) return false;
     for (var i = 0; i < 7; i++) {
       if (wasPresent(Dates.addDays(m, i))) return true;

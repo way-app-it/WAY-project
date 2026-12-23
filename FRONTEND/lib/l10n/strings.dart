@@ -192,6 +192,8 @@ class S {
   String get dayPctCaps => _p('% GIORNO', '% DAY', '% DÍA', '% JOUR');
   String get allDaysCaps => _p('TUTTI\nI GIORNI', 'EVERY\nDAY',
       'TODOS\nLOS DÍAS', 'TOUS\nLES JOURS');
+  String get everyDay => _p('Tutti i giorni', 'Every day', 'Todos los días',
+      'Tous les jours');
   String get selectAllCaps => _p('SELEZIONA\nTUTTI', 'SELECT\nALL',
       'SELECCIONAR\nTODOS', 'TOUT\nSÉLECTIONNER');
   String rewardGoal(String name) => _p('Obiettivo: $name', 'Goal: $name',
@@ -586,18 +588,43 @@ class S {
       : (hour < 18
           ? _p('Buon pomeriggio', 'Good afternoon', 'Buenas tardes', 'Bon après-midi')
           : _p('Buonasera', 'Good evening', 'Buenas noches', 'Bonsoir'));
-  String get nothingHere => _p('Niente in questa vista', 'Nothing in this view',
-      'Nada en esta vista', 'Rien dans cette vue');
   String get emptyEnvBody => _p(
       'Oggi non è previsto nulla in questo ambiente.',
       'Nothing scheduled in this environment today.',
       'Hoy no hay nada previsto en este entorno.',
       'Rien de prévu dans cet environnement aujourd’hui.');
-  String get emptyFilterBody => _p(
-      'Cambia filtro in alto per vedere le altre task di oggi.',
-      "Switch the filter above to see today's other tasks.",
-      'Cambia el filtro de arriba para ver las demás tareas de hoy.',
-      'Change le filtre en haut pour voir les autres tâches du jour.');
+
+  String get emptyAllDoneTitle => _p('Tutto fatto per oggi',
+      'All done for today', 'Todo hecho por hoy', 'Tout est fait pour aujourd’hui');
+  String get emptyAllDoneBody => _p(
+      'Trovi le task completate in «Tutte».',
+      'You can find your completed tasks under “All”.',
+      'Encuentras las tareas completadas en «Todas».',
+      'Retrouve les tâches terminées dans « Toutes ».');
+  String get emptyLaterTitle => _p('Niente da fare in questo momento',
+      'Nothing to do right now', 'Nada que hacer ahora mismo',
+      'Rien à faire pour le moment');
+  String emptyLaterBody(String time) => _p(
+      'La prossima task si apre alle $time. In «Tutte» vedi l\'intera giornata.',
+      'Your next task opens at $time. See the whole day under “All”.',
+      'La próxima tarea se abre a las $time. En «Todas» ves todo el día.',
+      'La prochaine tâche s’ouvre à $time. Vois toute la journée dans « Toutes ».');
+  String get emptyHiddenTitle => _p('Hai nascosto le task rimaste',
+      'You hid the remaining tasks', 'Has ocultado las tareas restantes',
+      'Tu as masqué les tâches restantes');
+  String get emptyHiddenBody => _p(
+      'Tocca l\'occhio in alto per rivederle.',
+      'Tap the eye above to show them again.',
+      'Toca el ojo de arriba para volver a verlas.',
+      'Touche l’œil en haut pour les revoir.');
+  String get emptyClosedTitle => _p('Orario finito per oggi',
+      'Time is up for today', 'Se acabó el horario de hoy',
+      'L’horaire du jour est terminé');
+  String get emptyClosedBody => _p(
+      'Le task rimaste oggi non si possono più completare. Le vedi in «Tutte».',
+      'The remaining tasks can no longer be completed today. See them under “All”.',
+      'Las tareas restantes ya no se pueden completar hoy. Las ves en «Todas».',
+      'Les tâches restantes ne peuvent plus être faites aujourd’hui. Vois-les dans « Toutes ».');
 
   // --- trend ---
   String get monitoring =>

@@ -49,8 +49,8 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
   final _targetCtrl = TextEditingController(text: '3');
   double get _target =>
       double.tryParse(_targetCtrl.text.replaceAll(',', '.')) ?? 1;
-  int _start = 6 * 60; // minuti dal mezzanotte
-  int _end = 23 * 60;
+  int _start = defaultStartMin; // minuti dal mezzanotte
+  int _end = defaultEndMin;
   DomainPeriod _period = DomainPeriod.daily;
   int _tau = 7;
 
