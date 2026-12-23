@@ -27,13 +27,22 @@ flutter pub get
 
 Anonymous usage stats go to PostHog's EU cloud, and only after the user opts in
 (onboarding step or the switch in Account). Without a key the feature is off
-entirely: no SDK setup, no consent step, no switch. Pass the project key at
-build time:
+entirely: no SDK setup, no consent step, no switch. Put the project API key
+(PostHog → Settings → Project → Project API key, starts with `phc_`) in
+`FRONTEND/posthog.json`, which is git-ignored:
+
+```json
+{ "POSTHOG_KEY": "phc_xxx" }
+```
+
+and pass it only to release builds:
 
 ```bash
-flutter build appbundle --dart-define=POSTHOG_KEY=phc_xxx
-flutter build ipa --dart-define=POSTHOG_KEY=phc_xxx
+flutter build appbundle --release --dart-define-from-file=posthog.json
+flutter build ipa --release --dart-define-from-file=posthog.json
 ```
+
+Plain `flutter run` stays without a key, so development never sends events.
 
 `POSTHOG_HOST` overrides the default `https://eu.i.posthog.com`. Events are
 anonymous (no identify, no person profiles, no session replay) and never carry
