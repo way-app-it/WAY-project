@@ -227,10 +227,14 @@ class HomeScreen extends ConsumerWidget {
                   : context.s.account,
               excludeSemantics: true,
               onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AccountScreen())),
+                  MaterialPageRoute(
+                      settings: const RouteSettings(name: 'account'),
+                      builder: (_) => const AccountScreen())),
               child: GestureDetector(
               onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AccountScreen())),
+                  MaterialPageRoute(
+                      settings: const RouteSettings(name: 'account'),
+                      builder: (_) => const AccountScreen())),
               child: Stack(clipBehavior: Clip.none, children: [
                 Container(
                   width: 44,
@@ -286,7 +290,9 @@ class HomeScreen extends ConsumerWidget {
         if (data.reviewAvailable) ...[
           _ReviewBanner(
             onOpen: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ReviewScreen()),
+              MaterialPageRoute(
+              settings: const RouteSettings(name: 'review'),
+              builder: (_) => const ReviewScreen()),
             ),
           ),
           const SizedBox(height: 16),
@@ -963,6 +969,7 @@ Widget? evolveControl(
       icon: Icons.build_outlined,
       color: c.hard,
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          settings: const RouteSettings(name: 'task_reconfig'),
           builder: (_) =>
               TaskEditorScreen(taskId: task.id, mode: TaskEditMode.reconfig))),
     );
@@ -991,6 +998,7 @@ Widget? evolveControl(
 /// Apre il level up giusto per la task (pack: passo pre-scriptato).
 void openLevelUp(BuildContext context, Task task) {
   Navigator.of(context).push(MaterialPageRoute(
+      settings: const RouteSettings(name: 'task_level_up'),
       builder: (_) => task.isPackTask
           ? PackUpgradeScreen(taskId: task.id)
           : TaskEditorScreen(taskId: task.id, mode: TaskEditMode.upgrade)));

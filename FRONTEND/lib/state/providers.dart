@@ -18,6 +18,7 @@ import '../models/app_data.dart';
 import '../models/sabus_scoring.dart';
 import '../theme/way_colors.dart';
 import '../services/notifications.dart';
+import '../services/posthog.dart';
 import '../fx/haptics.dart';
 import '../fx/progress_alerts.dart';
 import '../models/models.dart';
@@ -214,8 +215,11 @@ class AppController extends Notifier<AppData> {
       final data =
           _migrateImported(AppData.fromJson(j['data'] as Map<String, dynamic>));
       _write(data);
+      trackEvent('backup_imported', {'task_count': data.tasks.length});
+      PosthogLog.info('backup import succeeded', {'task_count': data.tasks.length});
       return true;
-    } catch (_) {
+    } catch (e) {
+      PosthogLog.warn('backup import failed', {'error_type': e.runtimeType.toString()});
       return false;
     }
   }
@@ -422,6 +426,12 @@ class AppController extends Notifier<AppData> {
       up = up.copyWith(days: clamped.isEmpty ? allowed : clamped);
     }
     updateTask(up);
+    trackEvent('task_leveled_up', {
+      'new_level': nextLevel,
+      'task_kind': newKind.name,
+      'source': 'custom',
+      'has_companion': companion != null,
+    });
     if (companion != null) _addCompanion(up, companion);
   }
 
@@ -622,7 +632,10 @@ class AppController extends Notifier<AppData> {
   void convertToDaily(Task t) =>
       updateTask(t.copyWith(period: DomainPeriod.daily));
 
-  void archiveTask(Task t) => updateTask(t.copyWith(archived: true));
+  void archiveTask(Task t) {
+    updateTask(t.copyWith(archived: true));
+    trackEvent('task_archived', {'task_kind': t.kind.name, 'level': t.level});
+  }
 
   /// Riabilita una task archiviata, ripartendo da zero (streak fresco e foglio
   /// pulito sulla ruggine: il fold riparte da oggi).
@@ -674,6 +687,10 @@ class AppController extends Notifier<AppData> {
     }
     finalLog[key] = finalDay;
 
+    trackEvent('review_applied', {
+      'corrected_task_count': proposed.length,
+      'task_count': tasks.length,
+    });
     final ledger = Map<String, double>.from(state.ledger)..[key] = sealedPts;
     final ledgerPct = Map<String, int>.from(state.ledgerPct);
     ledgerPct[key] = proposedData.sealPct(y, sealedPts);
@@ -689,6 +706,7 @@ class AppController extends Notifier<AppData> {
 
   /// Salta la review: sigilla ieri com'era (nessuna correzione).
   void skipReview() {
+    trackEvent('review_skipped');
     final key = Dates.key(Dates.addDays(Dates.today(), -1));
     final b = _basePoints(state, key);
     final day = Dates.parse(key);
@@ -716,15 +734,22 @@ class AppController extends Notifier<AppData> {
 
   // --- Task -----------------------------------------------------------------
 
-  void addTask(Task task) => _write(state.copyWith(tasks: [
-        ...state.tasks,
-        task.copyWith(
-          streakSince: task.streakSince ?? Dates.today(),
-          createdOn: task.createdOn ?? Dates.today(),
-          editableUntil: task.editableUntil ??
-              DateTime.now().add(const Duration(hours: 12)),
-        ),
-      ]));
+  void addTask(Task task) {
+    _write(state.copyWith(tasks: [
+      ...state.tasks,
+      task.copyWith(
+        streakSince: task.streakSince ?? Dates.today(),
+        createdOn: task.createdOn ?? Dates.today(),
+        editableUntil:
+            task.editableUntil ?? DateTime.now().add(const Duration(hours: 12)),
+      ),
+    ]));
+    trackEvent('task_created', {
+      'task_kind': task.kind.name,
+      'period': task.period.name,
+      'pack_id': task.packId,
+    });
+  }
 
   /// Nome e icona si cambiano SEMPRE, anche fuori dalla finestra di edit
   /// (non toccano condizioni/finestra, quindi non vanno gatati da editable).
@@ -740,7 +765,12 @@ class AppController extends Notifier<AppData> {
         ),
       );
 
-  void deleteTask(String taskId) => _write(
+  void deleteTask(String taskId) {
+    trackEvent('task_deleted');
+    _deleteTask(taskId);
+  }
+
+  void _deleteTask(String taskId) => _write(
         state.copyWith(
           tasks: _promoteVariants(taskId)
               .where((t) => t.id != taskId)
@@ -874,8 +904,10 @@ class AppController extends Notifier<AppData> {
 
   // --- Ambienti -------------------------------------------------------------
 
-  void addPlace(Place place) =>
-      _write(state.copyWith(places: [...state.places, place]));
+  void addPlace(Place place) {
+    _write(state.copyWith(places: [...state.places, place]));
+    trackEvent('place_created');
+  }
 
   /// Aggiunge una task a un ambiente (dedup). Se e' codipendente, trascina
   /// anche il trigger, cosi' la dipendente puo' sbloccarsi davvero.
@@ -974,11 +1006,20 @@ class AppController extends Notifier<AppData> {
       tasks: [...state.tasks, ...newTasks],
       pausedPackIds: state.pausedPackIds.where((id) => id != pack.id).toSet(),
     ).linkAnchors());
+    trackEvent('pack_installed', {
+      'pack_id': pack.id,
+      'task_count': newTasks.length,
+    });
+    PosthogLog.info('pack installed', {
+      'pack_id': pack.id,
+      'task_count': newTasks.length,
+    });
   }
 
   /// Rimuove un pack. Un'ancora che serve ancora a un altro pack non sparisce:
   /// passa a quel pack, cosi' le sue dipendenti restano agganciate.
   void removePack(String packId) {
+    trackEvent('pack_removed', {'pack_id': packId});
     final heir = <String, String>{}; // id ancora -> pack che la eredita
     for (final t in state.tasks) {
       if (t.packId == null || t.packId == packId || t.triggerId == null)
@@ -1039,6 +1080,12 @@ class AppController extends Notifier<AppData> {
       up = up.copyWith(target: step.target);
     }
     updateTask(up);
+    trackEvent('task_leveled_up', {
+      'new_level': nextLevel,
+      'task_kind': up.kind.name,
+      'source': 'pack',
+      'pack_id': t.packId,
+    });
     // Albero di task (docs/obiettivi.md, 7): il level up fa nascere i rami.
     for (final key in step.unlocks) {
       _unlockBranch(up, key);
@@ -1145,6 +1192,10 @@ class AppController extends Notifier<AppData> {
       fitWeek: Dates.key(Dates.mondayOf(Dates.today())),
     );
     _write(state.copyWith(goals: [...state.goals, goal]));
+    trackEvent('goal_created', {
+      'unit': unit.name,
+      'linked_task_count': taskIds.length,
+    });
     return goal.id;
   }
 
@@ -1185,11 +1236,15 @@ class AppController extends Notifier<AppData> {
     final after = state.goalById(goalId)!;
     final v = state.goalValue(after);
     final dir = g.descending ? -1 : 1;
-    return (
+    final result = (
       progress: (v - before) * dir > 0,
       milestone: after.reached.length > steps,
       reached: after.awaitingChoice && !g.awaitingChoice,
     );
+    if (result.reached) {
+      trackEvent('goal_reached', {'unit': g.unit.name});
+    }
+    return result;
   }
 
   /// Obiettivo raggiunto: va nella collezione degli obiettivi raggiunti.
@@ -1297,6 +1352,14 @@ class AppController extends Notifier<AppData> {
         task.kind == TaskKind.complete ? x > 0 : x >= task.target;
     final wasDone = isTrig && trigDone(old);
     final isDone = isTrig && trigDone(v);
+    if (!wasDone && isDone) {
+      trackEvent('task_completed', {
+        'task_kind': task.kind.name,
+        'level': task.level,
+        'pack_id': task.packId,
+        'is_backfill': key != Dates.key(Dates.today()),
+      });
+    }
 
     // Fix: se un trigger passa da fatto -> non fatto, decheck a CASCATA le
     // dipendenti (prima restavano "spuntate ma spente", ambiguo).
@@ -1384,8 +1447,10 @@ class AppController extends Notifier<AppData> {
   void setStage(OnboardingStage stage) => _write(
       state.copyWith(onboarding: state.onboarding.copyWith(stage: stage)));
 
-  void finishOnboarding() =>
-      _write(state.copyWith(onboarding: OnboardingState.finished));
+  void finishOnboarding() {
+    _write(state.copyWith(onboarding: OnboardingState.finished));
+    trackEvent('onboarding_completed');
+  }
 
   /// Debug: rigioca il tutorial da capo (richiede modalita' zero per comparire).
   void restartOnboarding() =>
@@ -1426,6 +1491,7 @@ class LocaleController extends Notifier<AppLang> {
   void set(AppLang lang) {
     ref.read(prefsProvider).setString(_key, lang.name);
     state = lang;
+    trackEvent('language_changed', {'language': lang.name});
   }
 }
 

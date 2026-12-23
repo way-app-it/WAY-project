@@ -9,3 +9,4 @@ android/key.properties
 *.jks
 *.keystore
 pubspec.lock
+.env

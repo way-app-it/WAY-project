@@ -5,10 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'models/models.dart';
 import 'services/notifications.dart';
+import 'services/posthog.dart';
 import 'state/providers.dart' ;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await setupPostHog();
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
