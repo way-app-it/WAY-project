@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/strings.dart';
 import 'screens/shell.dart';
+import 'services/analytics.dart';
 import 'state/providers.dart';
 import 'theme/way_theme.dart';
 
@@ -27,6 +28,7 @@ class WayApp extends ConsumerWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        navigatorObservers: [AnalyticsRouteObserver()],
         home: Shell(key: shellKey),
       ),
     );

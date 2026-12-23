@@ -54,6 +54,7 @@ class PlacesScreen extends ConsumerWidget {
                 icon: Icons.add_rounded,
                 onPressed: () {
                   Navigator.of(context).push(MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: 'place_wizard'),
                     builder: (_) => const PlaceWizard(),
                   ));
                 },

@@ -1201,6 +1201,7 @@ String _num(double v) =>
 void showEditTaskSheet(BuildContext context, WidgetRef ref, Task task) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'task_edit'),
       builder: (_) => TaskEditorScreen(taskId: task.id, mode: TaskEditMode.edit),
     ),
   );

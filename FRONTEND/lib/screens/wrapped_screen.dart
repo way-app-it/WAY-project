@@ -64,6 +64,7 @@ String wrappedTypeName(BuildContext context, WayType t) {
 Future<void> openWrapped(BuildContext context, WrappedPeriod p,
     {bool preview = false}) {
   return Navigator.of(context).push(PageRouteBuilder<void>(
+    settings: const RouteSettings(name: 'wrapped'),
     opaque: true,
     transitionDuration: const Duration(milliseconds: 350),
     pageBuilder: (_, __, ___) => WrappedScreen(period: p, preview: preview),

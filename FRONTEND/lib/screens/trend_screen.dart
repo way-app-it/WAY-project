@@ -36,6 +36,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
   _Metric _metric = _Metric.points;
 
   void _open(Task task) => Navigator.of(context).push(MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'task_trend'),
       builder: (_) => HabitTrendScreen(taskId: task.id, period: _period)));
 
   @override

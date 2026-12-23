@@ -250,6 +250,7 @@ class GoalsScreen extends ConsumerWidget {
                 label: tr(context, 'Nuovo obiettivo', 'New goal'),
                 icon: Icons.flag_outlined,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: 'goal_wizard'),
                     builder: (_) => const GoalWizardScreen())),
               ),
               if (reached.isNotEmpty) ...[
@@ -334,7 +335,9 @@ class _RecapCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const WeeklyRecapScreen())),
+            MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'weekly_recap'),
+                builder: (_) => const WeeklyRecapScreen())),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: seen
@@ -463,7 +466,9 @@ class GoalCard extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => GoalPage(goalId: g.id))),
+            MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'goal'),
+                builder: (_) => GoalPage(goalId: g.id))),
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
           decoration: _glow(context, col),
@@ -545,6 +550,7 @@ class _Collection extends ConsumerWidget {
           final col = unitColor(g.unit);
           return GestureDetector(
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'goal'),
                 builder: (_) => GoalPage(goalId: g.id))),
             child: Container(
               width: 116,
@@ -624,6 +630,7 @@ class GoalChoiceCard extends ConsumerWidget {
         onTap: onPage
             ? null
             : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'goal'),
                 builder: (_) => GoalPage(goalId: g.id))),
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -907,7 +914,9 @@ class TrackingCard extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const TrackerScreen())),
+            MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'tracker'),
+                builder: (_) => const TrackerScreen())),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: _glow(context, col, radius: 18),
@@ -1202,6 +1211,7 @@ class _GoalWizardScreenState extends ConsumerState<GoalWizardScreen> {
           customUnit: _unit == GoalUnit.custom ? _custom.text : '',
         );
     Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'goal'),
         builder: (_) => GoalPage(goalId: id, fresh: true)));
   }
 
@@ -1990,7 +2000,9 @@ class _SeedsPanel extends ConsumerWidget {
                 'Create the abstinence task from the task wizard, then drag it into the tracker: clean days count themselves.'),
             action: tr(context, 'Crea', 'Create'),
             onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const TaskWizard())),
+                MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: 'task_wizard'),
+                    builder: (_) => const TaskWizard())),
           ),
         for (final p in packs)
           _SeedRow(

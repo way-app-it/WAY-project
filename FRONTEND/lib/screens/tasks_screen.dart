@@ -39,7 +39,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 icon: Icons.add_rounded,
                 onPressed: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const TaskWizard()),
+                    MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: 'task_wizard'),
+                      builder: (_) => const TaskWizard()),
                   );
                 },
               ),
