@@ -91,6 +91,9 @@ enum UpgradeHint {
 /// modifica crea un'istanza nuova, quindi il memo non invecchia mai).
 final _rustMemo = Expando<Map<(Task, String), double>>('rustMemo');
 
+/// Motivo per cui il filtro "Disponibili" della Home non mostra nulla.
+enum EmptyAvailable { allDone, later, hidden, closed }
+
 extension SabusScoring on AppData {
   /// Giorno di PRESENZA: l'utente ha interagito (ha un log non vuoto, lo ha
   /// rivisto, o ha confermato la presenza). I giorni assenti sono neutri.
@@ -584,11 +587,14 @@ extension SabusScoring on AppData {
     if (t.isCodependent) {
       final trig = t.triggerId;
       if (trig == null) return false;
-      if (doneMinute(trig, today) != null) return !windowNow(t).open;
-      // Trigger non fatto: la finestra non si aprira' piu' quando e' passata
-      // la finestra del trigger stesso (se ne ha una). Altrimenti si chiude a
-      // fine giornata e la mancata entra col fold di domani.
       final tt = taskById(trig);
+      if (doneMinute(trig, today) != null &&
+          (tt == null || taskCounts(tt, today))) {
+        return !windowNow(t).open;
+      }
+      // Trigger non fatto (o annullato): la finestra non si aprira' piu' quando
+      // e' passata la finestra del trigger stesso (se ne ha una). Altrimenti si
+      // chiude a fine giornata e la mancata entra col fold di domani.
       return tt != null && depth < 8 && windowPassedToday(tt, depth + 1);
     }
     final now = DateTime.now();
@@ -651,6 +657,30 @@ extension SabusScoring on AppData {
           return true;
       }
     }).toList(growable: false);
+  }
+
+  /// Perche' "Disponibili" e' vuota adesso, a partire dalle task di oggi non
+  /// ancora fatte. [opensAt] = minuto della prossima apertura, solo per
+  /// [EmptyAvailable.later].
+  ({EmptyAvailable reason, int? opensAt}) emptyAvailableReason() {
+    final today = Dates.today();
+    final now = DateTime.now();
+    final nowM = now.hour * 60 + now.minute;
+    final pending = tasksFor(today).where((t) =>
+        percentOf(t, today) < 100 &&
+        !(isWeekly(t) && weekCounted(t, Dates.mondayOf(today), upTo: today)));
+    if (pending.isEmpty) return (reason: EmptyAvailable.allDone, opensAt: null);
+    int? next;
+    for (final t in pending) {
+      if (t.isCodependent || t.startMin <= nowM) continue;
+      if (next == null || t.startMin < next) next = t.startMin;
+    }
+    if (next != null) return (reason: EmptyAvailable.later, opensAt: next);
+    // La lista e' vuota: una task non fatta ma in orario e' per forza nascosta.
+    if (pending.any(inWindowNow)) {
+      return (reason: EmptyAvailable.hidden, opensAt: null);
+    }
+    return (reason: EmptyAvailable.closed, opensAt: null);
   }
 
   bool abstinenceConcluded(Task t) =>
@@ -742,8 +772,13 @@ extension SabusScoring on AppData {
     if (trig == null) return (open: true, closesAt: null);
     final tt = taskById(trig);
     if (tt == null) return (open: true, closesAt: null);
-    final m = doneMinute(trig, Dates.today());
-    if (m == null) return (open: false, closesAt: null);
+    final today = Dates.today();
+    final m = doneMinute(trig, today);
+    // L'orario del primo check resta anche dopo un uncheck (la finestra non si
+    // allunga con uncheck/recheck): serve che il trigger sia fatto ADESSO.
+    if (m == null || !taskCounts(tt, today)) {
+      return (open: false, closesAt: null);
+    }
     // Nessun limite: aperta fino a fine giornata (nessuna scadenza mostrata).
     if (t.windowMinutes <= 0) return (open: true, closesAt: null);
     final close = m + t.windowMinutes;

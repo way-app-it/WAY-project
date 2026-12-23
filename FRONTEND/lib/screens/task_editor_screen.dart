@@ -461,6 +461,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
         period: _period,
         startMin: _start,
         endMin: _end,
+        allowAllDay: kindAllowsAllDay(_kind),
         onToggleDay: (i) => setState(
             () => _days.contains(i) ? _days.remove(i) : _days.add(i)),
         onPeriod: (p) => setState(() => _period = p),
@@ -762,6 +763,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     final target = _compKind == TaskKind.measure
         ? (double.tryParse(_compTarget.text.replaceAll(',', '.')) ?? 1)
         : 1.0;
+    final window =
+        windowOnKindChange(main.kind, _compKind, main.startMin, main.endMin);
     return Task(
       id: newId(),
       name: name,
@@ -774,8 +777,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
       kind: _compKind,
       reward: RewardCurve.linear,
       target: target <= 0 ? 1 : target,
-      startMin: main.isCodependent ? 6 * 60 : main.startMin,
-      endMin: main.isCodependent ? 23 * 60 : main.endMin,
+      startMin: main.isCodependent ? defaultStartMin : window.start,
+      endMin: main.isCodependent ? defaultEndMin : window.end,
       period: main.period,
       level: 0,
     );
@@ -786,6 +789,9 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
       final sel = _kind == k;
       return GestureDetector(
         onTap: () => setState(() {
+          final w = windowOnKindChange(_kind, k, _start, _end);
+          _start = w.start;
+          _end = w.end;
           _kind = k;
           if (!_canCodep) _codependent = false; // mant/astinenza non codip.
         }),

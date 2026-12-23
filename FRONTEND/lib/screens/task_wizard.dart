@@ -49,8 +49,8 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
   final _targetCtrl = TextEditingController(text: '3');
   double get _target =>
       double.tryParse(_targetCtrl.text.replaceAll(',', '.')) ?? 1;
-  int _start = 6 * 60; // minuti dal mezzanotte
-  int _end = 23 * 60;
+  int _start = defaultStartMin; // minuti dal mezzanotte
+  int _end = defaultEndMin;
   DomainPeriod _period = DomainPeriod.daily;
   int _tau = 7;
 
@@ -281,6 +281,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
       period: _period,
       startMin: _start,
       endMin: _end,
+      allowAllDay: kindAllowsAllDay(_kind),
       onToggleDay: (i) => setState(() {
         _days.contains(i) ? _days.remove(i) : _days.add(i);
       }),
@@ -555,6 +556,13 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
     });
   }
 
+  void _setKind(TaskKind kind) => setState(() {
+        final w = windowOnKindChange(_kind, kind, _start, _end);
+        _start = w.start;
+        _end = w.end;
+        _kind = kind;
+      });
+
   Widget _stepKind() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -563,25 +571,25 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
           title: context.s.kindComplete,
           caption: context.s.kindCompleteSub,
           selected: _kind == TaskKind.complete,
-          onTap: () => setState(() => _kind = TaskKind.complete),
+          onTap: () => _setKind(TaskKind.complete),
         ),
         _KindOption(
           title: context.s.kindMeasure,
           caption: context.s.kindMeasureSub,
           selected: _kind == TaskKind.measure,
-          onTap: () => setState(() => _kind = TaskKind.measure),
+          onTap: () => _setKind(TaskKind.measure),
         ),
         _KindOption(
           title: context.s.kindMaintain,
           caption: context.s.kindMaintainSub,
           selected: _kind == TaskKind.maintenance,
-          onTap: () => setState(() => _kind = TaskKind.maintenance),
+          onTap: () => _setKind(TaskKind.maintenance),
         ),
         _KindOption(
           title: context.s.kindAbstinence,
           caption: context.s.kindAbstinenceSub,
           selected: _kind == TaskKind.abstinence,
-          onTap: () => setState(() => _kind = TaskKind.abstinence),
+          onTap: () => _setKind(TaskKind.abstinence),
         ),
         const SizedBox(height: 12),
         ExplainBox(

@@ -326,15 +326,13 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         if (tasks.isEmpty)
-          EmptyStateBox(
-            icon: Icons.checklist_outlined,
-            title: scheduled.isEmpty
-                ? context.s.freeDay
-                : context.s.nothingHere,
-            body: scheduled.isEmpty
-                ? context.s.emptyEnvBody
-                : context.s.emptyFilterBody,
-          )
+          scheduled.isEmpty
+              ? EmptyStateBox(
+                  icon: Icons.checklist_outlined,
+                  title: context.s.freeDay,
+                  body: context.s.emptyEnvBody,
+                )
+              : _emptyAvailable(context, data)
         else if (filter == HomeFilter.disponibili)
           for (final task in tasks)
             Dismissible(
@@ -354,6 +352,35 @@ class HomeScreen extends ConsumerWidget {
     ),
     );
   }
+}
+
+/// "Disponibili" vuota: dice il motivo e, se c'e', quando si riparte.
+Widget _emptyAvailable(BuildContext context, AppData data) {
+  final s = context.s;
+  final why = data.emptyAvailableReason();
+  final (icon, title, body) = switch (why.reason) {
+    EmptyAvailable.allDone => (
+        Icons.check_rounded,
+        s.emptyAllDoneTitle,
+        s.emptyAllDoneBody
+      ),
+    EmptyAvailable.later => (
+        Icons.schedule_rounded,
+        s.emptyLaterTitle,
+        s.emptyLaterBody(hhmm(why.opensAt!))
+      ),
+    EmptyAvailable.hidden => (
+        Icons.visibility_outlined,
+        s.emptyHiddenTitle,
+        s.emptyHiddenBody
+      ),
+    EmptyAvailable.closed => (
+        Icons.bedtime_outlined,
+        s.emptyClosedTitle,
+        s.emptyClosedBody
+      ),
+  };
+  return EmptyStateBox(icon: icon, title: title, body: body);
 }
 
 class _TodayCard extends StatelessWidget {

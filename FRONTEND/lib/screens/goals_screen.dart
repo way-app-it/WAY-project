@@ -234,7 +234,7 @@ class GoalsScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
               ],
               if (data.recapAvailable) ...[
-                _RecapCard(),
+                _RecapCard(seen: data.recapSeen),
                 const SizedBox(height: 12),
               ],
               for (final g in choosing) ...[
@@ -320,7 +320,12 @@ class _EmptyGoals extends StatelessWidget {
   }
 }
 
+/// Riepilogo dell'ultima settimana chiusa: in evidenza finche' non lo apri,
+/// poi resta qui piu' discreto per riaprirlo quando vuoi.
 class _RecapCard extends StatelessWidget {
+  const _RecapCard({required this.seen});
+  final bool seen;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -332,14 +337,23 @@ class _RecapCard extends StatelessWidget {
             MaterialPageRoute<void>(builder: (_) => const WeeklyRecapScreen())),
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: _glow(context, c.accent, radius: 18),
+          decoration: seen
+              ? BoxDecoration(
+                  color: c.surface,
+                  border: Border.all(color: c.line),
+                  borderRadius: BorderRadius.circular(18),
+                )
+              : _glow(context, c.accent, radius: 18),
           child: Row(children: [
-            Icon(Icons.insights_rounded, color: c.accent),
+            Icon(Icons.insights_rounded, color: seen ? c.inkSoft : c.accent),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                  tr(context, 'Il riepilogo della settimana è pronto',
-                      'Your weekly recap is ready'),
+                  seen
+                      ? tr(context, 'Riepilogo della scorsa settimana',
+                          'Last week’s recap')
+                      : tr(context, 'Il riepilogo della settimana è pronto',
+                          'Your weekly recap is ready'),
                   style: WayFonts.ui(
                       size: 14, weight: FontWeight.w600, color: c.ink)),
             ),
