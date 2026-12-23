@@ -178,6 +178,8 @@ class S {
       'Une fois suffit, l’un des jours sélectionnés.');
   String get fromHour => _p('Dalle', 'From', 'Desde', 'De');
   String get toHour => _p('Alle', 'To', 'Hasta', 'À');
+  String get allDay =>
+      _p('Tutto il giorno', 'All day', 'Todo el día', 'Toute la journée');
   String windowLengthNote(String len) => _p('Finestra di $len',
       '$len window', 'Ventana de $len', 'Fenêtre de $len');
   String get timeStepNote => _p('Passi di 5 minuti', '5-minute steps',
