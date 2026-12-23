@@ -1038,6 +1038,18 @@ class S {
       'You need at least one existing Complete or Number task to use as a trigger.',
       'Necesitas al menos una tarea Completa o Número ya existente como disparador.',
       'Il faut au moins une tâche Complète ou Nombre déjà existante comme déclencheur.');
+  String get codepNoTriggersYet => _p(
+      'Non hai ancora una task da cui farla dipendere: creala qui, poi torni a questa.',
+      'You don’t have a task for it to depend on yet: create it here, then come back to this one.',
+      'Aún no tienes una tarea de la que dependa: créala aquí y luego vuelves a esta.',
+      'Tu n’as pas encore de tâche dont la faire dépendre : crée-la ici, puis reviens à celle-ci.');
+  String get codepCreateTrigger => _p('Crea una nuova task', 'Create a new task',
+      'Crear una tarea nueva', 'Créer une nouvelle tâche');
+  String codepCreatingTrigger(String dependent) => _p(
+      'Stai creando la task che sbloccherà "$dependent". Starà negli stessi posti; quando hai finito torni lì.',
+      'You’re creating the task that will unlock “$dependent”. It will live in the same places; you’ll go back there when you’re done.',
+      'Estás creando la tarea que desbloqueará «$dependent». Estará en los mismos lugares; al terminar vuelves allí.',
+      'Tu crées la tâche qui débloquera « $dependent ». Elle sera aux mêmes endroits ; à la fin, tu y reviens.');
   String codepDesc(String trigger, String window) => _p(
       'Dopo aver completato "$trigger" hai $window per completare questa task. Fuori dalla finestra non vale, e nei giorni senza "$trigger" la task e\' neutra.',
       'After you complete "$trigger" you have $window to complete this task. Outside the window it doesn\'t count, and on days without "$trigger" the task is neutral.',
@@ -1212,14 +1224,14 @@ class S {
       'Sin entorno activo: solo queda la core session',
       'Aucun environnement actif : seule la core session reste');
   String get hubNote => _p(
-      "Un solo ambiente per volta può stare nell'hub. Le statistiche si "
-          "adattano al carico dell'ambiente attivo, non a un carico fisso.",
-      "Only one environment at a time can be in the hub. Stats adapt to the "
-          "active environment's load, not a fixed load.",
-      'Solo un entorno a la vez puede estar en el hub. Las estadísticas se '
-          'adaptan a la carga del entorno activo, no a una carga fija.',
-      'Un seul environnement à la fois peut être dans le hub. Les stats '
-          's’adaptent à la charge de l’environnement actif, pas à une charge fixe.');
+      "Un solo ambiente per volta può essere attivo: accenderne uno spegne l'altro. "
+          "Le statistiche si adattano al carico dell'ambiente attivo.",
+      'Only one environment at a time can be active: turning one on turns the '
+          "other off. Stats adapt to the active environment's load.",
+      'Solo un entorno a la vez puede estar activo: al activar uno se apaga el '
+          'otro. Las estadísticas se adaptan a la carga del entorno activo.',
+      'Un seul environnement à la fois peut être actif : en activer un éteint '
+          'l’autre. Les stats s’adaptent à la charge de l’environnement actif.');
   String get active => _p('Attivo', 'Active', 'Activo', 'Actif');
   String placeLoad(int load, bool core) => _p(
       '$load task · core session ${core ? "attiva" : "disattivata"}',
@@ -1687,12 +1699,15 @@ class S {
   String get habitsPlaces => _p('Ambienti', 'Places', 'Entornos', 'Lieux');
 
   String get signLabel => _p('SEGNO', 'SIGN', 'SIGNO', 'SIGNE');
-  String get dragHereEnv => _p('TRASCINA QUI UN AMBIENTE',
-      'DRAG AN ENVIRONMENT HERE', 'ARRASTRA UN ENTORNO AQUÍ',
-      'FAIS GLISSER UN ENVIRONNEMENT ICI');
+  String get turnOnEnvBelow => _p('ACCENDI UN AMBIENTE QUI SOTTO',
+      'TURN ON AN ENVIRONMENT BELOW', 'ACTIVA UN ENTORNO AQUÍ ABAJO',
+      'ACTIVE UN ENVIRONNEMENT CI-DESSOUS');
   String get activeEnvCaps => _p('AMBIENTE ATTIVO', 'ACTIVE ENVIRONMENT',
       'ENTORNO ACTIVO', 'ENVIRONNEMENT ACTIF');
 
+  String get removeFromEnv => _p("Togli dall'ambiente",
+      'Remove from environment', 'Quitar del entorno',
+      'Retirer de l’environnement');
   String get editTask =>
       _p('Modifica task', 'Edit task', 'Editar tarea', 'Modifier la tâche');
   String get conditionsLocked => _p(
