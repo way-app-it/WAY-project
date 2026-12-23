@@ -86,10 +86,10 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
   /// "Parto da zero": il wizard vero, con i consigli per la prima task.
   /// Chi annulla torna qui e puo' riprovare o rimandare.
   Future<void> _createFirst() async {
-    final created = await Navigator.of(context).push<bool>(
+    final created = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const TaskWizard(first: true)),
     );
-    if (created == true && mounted) {
+    if (created != null && mounted) {
       setState(() => _step = _FlowStep.places);
     }
   }
