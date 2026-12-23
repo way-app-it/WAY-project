@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/dates.dart';
+import '../l10n/strings.dart';
 import '../models/app_data.dart';
 import '../models/models.dart';
 import '../models/sabus_scoring.dart';
@@ -19,19 +20,24 @@ class Reminder {
 /// Notifiche locali per-task ricavate dai domini (giorni + finestra oraria):
 /// "è il momento" all'ora di inizio, "scade tra 30/10 minuti" prima della fine.
 class NotificationService {
+  NotificationService([AppLang lang = AppLang.it]) : _s = S(lang);
+
+  /// Testi nella lingua dell'app: li cambia [setLanguage].
+  S _s;
+
   final _plugin = FlutterLocalNotificationsPlugin();
 
-  static const _details = NotificationDetails(
+  NotificationDetails get _details => NotificationDetails(
     android: AndroidNotificationDetails(
       'way_reminders',
-      'Promemoria WAY',
-      channelDescription: 'Disponibilità e scadenze delle task',
+      _s.notifChannel,
+      channelDescription: _s.notifChannelDesc,
       importance: Importance.high,
       priority: Priority.high,
       icon: 'ic_stat_image',
     ),
     // iOS/macOS: senza questo blocco su iOS non viene mostrato NULLA.
-    iOS: DarwinNotificationDetails(
+    iOS: const DarwinNotificationDetails(
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
@@ -40,20 +46,20 @@ class NotificationService {
 
   // Dettagli per le notifiche AZIONABILI (pulsante "Fatto"): usate per la
   // scadenza delle complete/measure e il check serale del mantenimento.
-  static const _actionDetails = NotificationDetails(
+  NotificationDetails get _actionDetails => NotificationDetails(
     android: AndroidNotificationDetails(
       'way_reminders',
-      'Promemoria WAY',
-      channelDescription: 'Disponibilità e scadenze delle task',
+      _s.notifChannel,
+      channelDescription: _s.notifChannelDesc,
       importance: Importance.high,
       priority: Priority.high,
       icon: 'ic_stat_image',
       actions: <AndroidNotificationAction>[
-        AndroidNotificationAction('check_done', 'Fatto',
+        AndroidNotificationAction('check_done', _s.notifDone,
             showsUserInterface: true, cancelNotification: true),
       ],
     ),
-    iOS: DarwinNotificationDetails(
+    iOS: const DarwinNotificationDetails(
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
@@ -90,6 +96,27 @@ class NotificationService {
     } catch (_) {
       tz.setLocalLocation(tz.getLocation('UTC'));
     }
+    await _initPlugin();
+
+    // Android: canale + permesso notifiche (Android 13+).
+    final a = _plugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await a?.requestNotificationsPermission();
+    await _createChannel();
+
+    // iOS: richiesta esplicita (ridondante con le init settings ma robusta se
+    // il permesso era stato negato e poi riconcesso dalle impostazioni).
+    final i = _plugin.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    await i?.requestPermissions(alert: true, badge: true, sound: true);
+    final m = _plugin.resolvePlatformSpecificImplementation<
+        MacOSFlutterLocalNotificationsPlugin>();
+    await m?.requestPermissions(alert: true, badge: true, sound: true);
+  }
+
+  /// Impostazioni del plugin. Si ripete al cambio di lingua: su iOS il testo
+  /// del pulsante "Fatto" si registra qui.
+  Future<void> _initPlugin() async {
     const android = AndroidInitializationSettings('@drawable/ic_stat_image');
     // iOS: chiedo i permessi al primo avvio (alert/badge/suono). Senza le
     // DarwinInitializationSettings il plugin su iOS non chiede nulla e non
@@ -100,7 +127,7 @@ class NotificationService {
       requestSoundPermission: true,
       notificationCategories: [
         DarwinNotificationCategory('way_check', actions: [
-          DarwinNotificationAction.plain('check_done', 'Fatto',
+          DarwinNotificationAction.plain('check_done', _s.notifDone,
               options: {DarwinNotificationActionOption.foreground}),
         ]),
       ],
@@ -109,26 +136,32 @@ class NotificationService {
       InitializationSettings(android: android, iOS: darwin, macOS: darwin),
       onDidReceiveNotificationResponse: _onResponse,
     );
+  }
 
-    // Android: canale + permesso notifiche (Android 13+).
+  /// Ricreare un canale che esiste gia' ne aggiorna solo nome e descrizione.
+  Future<void> _createChannel() async {
     final a = _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await a?.requestNotificationsPermission();
-    await a?.createNotificationChannel(const AndroidNotificationChannel(
+    await a?.createNotificationChannel(AndroidNotificationChannel(
       'way_reminders',
-      'Promemoria WAY',
-      description: 'Disponibilità e scadenze delle task',
+      _s.notifChannel,
+      description: _s.notifChannelDesc,
       importance: Importance.high,
     ));
+  }
 
-    // iOS: richiesta esplicita (ridondante con le init settings ma robusta se
-    // il permesso era stato negato e poi riconcesso dalle impostazioni).
-    final i = _plugin.resolvePlatformSpecificImplementation<
-        IOSFlutterLocalNotificationsPlugin>();
-    await i?.requestPermissions(alert: true, badge: true, sound: true);
-    final m = _plugin.resolvePlatformSpecificImplementation<
-        MacOSFlutterLocalNotificationsPlugin>();
-    await m?.requestPermissions(alert: true, badge: true, sound: true);
+  /// Cambio di lingua: aggiorna canale e pulsanti e riscrive i promemoria in
+  /// coda.
+  Future<void> setLanguage(AppLang lang, AppData data) async {
+    if (lang == _s.lang) return;
+    _s = S(lang);
+    try {
+      await _initPlugin();
+      await _createChannel();
+      await scheduleFor(data);
+    } catch (_) {
+      // best-effort: i nuovi testi valgono comunque dal prossimo giro.
+    }
   }
 
   /// Ri-richiede il permesso notifiche su richiesta esplicita dell'utente
@@ -190,20 +223,20 @@ class NotificationService {
             // Codipendente: la finestra si apre quando checki il trigger,
             // niente "è il momento" (lo sai gia').
             if (codepWindow == null && a.isAfter(now)) {
-              (startMsgs[a] ??= <String>[]).add('${t.name}: è il momento');
+              (startMsgs[a] ??= <String>[]).add(_s.notifStart(t.name));
             }
             // Scadenza = ora di fine finestra. Due avvisi: 30 e 10 minuti
             // prima (prima esisteva solo quello dei 30, e quello dei 10 no).
             final deadline = codepWindow?.close ??
                 DateTime(day.year, day.month, day.day, 0, t.endMin);
             final st = data.derivedStreak(t);
-            final streak = st >= 3 ? ' · non perdere la streak di $st giorni' : '';
+            final streak = st >= 3 ? _s.notifStreak(st) : '';
             for (final m in const [30, 10]) {
               final w = deadline.subtract(Duration(minutes: m));
               // Avviso solo se cade dentro la finestra e nel futuro.
               if (w.isAfter(now) && !w.isBefore(a)) {
                 actionable.add(Reminder(
-                    w, '${t.name}: scade tra $m minuti$streak',
+                    w, '${_s.notifDeadline(t.name, m)}$streak',
                     taskId: t.id));
               }
             }
@@ -223,13 +256,13 @@ class NotificationService {
               final e = DateTime(day.year, day.month, day.day, 20, 0);
               if (!alreadyDone && !brokenToday && e.isAfter(now)) {
                 actionable.add(
-                    Reminder(e, '${t.name}: l\'hai fatto oggi?', taskId: t.id));
+                    Reminder(e, _s.notifEvening(t.name), taskId: t.id));
               }
             }
           case TaskKind.abstinence:
             if (a.isAfter(now)) {
               (startMsgs[a] ??= <String>[])
-                  .add('${t.name}: un altro giorno pulito');
+                  .add(_s.notifCleanDay(t.name));
             }
         }
       }
@@ -248,7 +281,7 @@ class NotificationService {
       });
     }
 
-    emit(startMsgs, (c) => 'Hai $c task da seguire oggi');
+    emit(startMsgs, _s.notifMany);
     out.addAll(actionable);
 
     out.sort((a, b) => a.when.compareTo(b.when));
@@ -339,8 +372,8 @@ class NotificationService {
     try {
       await _plugin.zonedSchedule(
         500,
-        'WAY — backup',
-        'Salva un backup esterno: Profilo, Condividi backup, Drive.',
+        _s.notifBackupTitle,
+        _s.notifBackupBody,
         when,
         _details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

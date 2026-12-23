@@ -56,7 +56,13 @@ class DifficultyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = difficultyColors(context, difficulty);
-    return Pill(difficulty.label, fg: colors.fg, bg: colors.bg);
+    final s = context.s;
+    final label = switch (difficulty) {
+      Difficulty.easy => s.difficultyEasy,
+      Difficulty.media => s.difficultyMedium,
+      Difficulty.hard => s.difficultyHard,
+    };
+    return Pill(label, fg: colors.fg, bg: colors.bg);
   }
 }
 

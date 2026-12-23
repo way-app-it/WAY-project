@@ -14,6 +14,17 @@ enum AppLang {
 
   /// Codice locale (per MaterialApp).
   final String code;
+
+  /// La prima lingua supportata tra quelle del telefono, in ordine di
+  /// preferenza. Nessuna: inglese.
+  static AppLang fromDevice(List<Locale> locales) {
+    for (final locale in locales) {
+      for (final l in values) {
+        if (l.code == locale.languageCode) return l;
+      }
+    }
+    return en;
+  }
 }
 
 /// Stringhe localizzate. Sistema "a mano" (niente code-gen): ogni stringa e'
@@ -37,6 +48,62 @@ class S {
         return fr ?? en;
     }
   }
+
+  // --- promemoria (notifiche) ---
+  String get notifChannel => _p('Promemoria WAY', 'WAY reminders',
+      'Recordatorios de WAY', 'Rappels WAY');
+  String get notifChannelDesc => _p('Disponibilità e scadenze delle task',
+      'Task availability and deadlines', 'Disponibilidad y plazos de las tareas',
+      'Disponibilité et échéances des tâches');
+  String get notifDone => _p('Fatto', 'Done', 'Hecho', 'Fait');
+  String notifStart(String task) => _p('$task: è il momento',
+      '$task: it’s time', '$task: es el momento', '$task : c’est le moment');
+  String notifDeadline(String task, int minutes) => _p(
+      '$task: scade tra $minutes minuti',
+      '$task: $minutes minutes left',
+      '$task: quedan $minutes minutos',
+      '$task : plus que $minutes minutes');
+  String notifStreak(int days) => _p(
+      ' · non perdere la streak di $days giorni',
+      ' · keep your $days-day streak',
+      ' · no pierdas tu racha de $days días',
+      ' · garde ta série de $days jours');
+  String notifEvening(String task) => _p(
+      '$task: l\'hai fatto oggi?',
+      '$task: did you do it today?',
+      '$task: ¿lo has hecho hoy?',
+      '$task : tu l’as fait aujourd’hui ?');
+  String notifCleanDay(String task) => _p(
+      '$task: un altro giorno pulito',
+      '$task: another clean day',
+      '$task: otro día limpio',
+      '$task : encore un jour sans craquer');
+  String notifMany(int n) => _p(
+      'Hai $n task da seguire oggi',
+      'You have $n tasks to follow today',
+      'Tienes $n tareas para hoy',
+      'Tu as $n tâches à suivre aujourd’hui');
+  String get notifBackupTitle => _p('WAY — backup', 'WAY — backup',
+      'WAY — copia de seguridad', 'WAY — sauvegarde');
+  String get notifBackupBody => _p(
+      'Salva un backup esterno: Profilo, Condividi backup, Drive.',
+      'Save an external backup: Profile, Share backup, Drive.',
+      'Guarda una copia externa: Perfil, Compartir copia, Drive.',
+      'Enregistre une sauvegarde externe : Profil, Partager, Drive.');
+
+  // --- giorni e difficolta' ---
+  /// Iniziali dei giorni, da lunedi'.
+  List<String> get dayShort => switch (lang) {
+        AppLang.it => const ['L', 'M', 'M', 'G', 'V', 'S', 'D'],
+        AppLang.en => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+        AppLang.es => const ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+        AppLang.fr => const ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
+      };
+  String get yesterdayCaps => _p('IERI', 'YESTERDAY', 'AYER', 'HIER');
+  String daysAbbr(int n) => _p('${n}gg', '${n}d', '${n}d', '${n}j');
+  String get difficultyEasy => _p('Facile', 'Easy', 'Fácil', 'Facile');
+  String get difficultyMedium => _p('Media', 'Medium', 'Media', 'Moyenne');
+  String get difficultyHard => _p('Difficile', 'Hard', 'Difícil', 'Difficile');
 
   // --- Wrapped ---
   String get wrappedReady => _p('nuovo Wrapped disponibile',
@@ -1493,14 +1560,75 @@ class S {
       'Pas une liste à cocher.');
   String get obWelcomeBody => _p(
       'WAY ti dà sistemi di abitudini che lavorano insieme e crescono con te, un passo alla volta.',
-      'WAY gives you habit systems that work together and grow with you, one step at a time.');
+      'WAY gives you habit systems that work together and grow with you, one step at a time.',
+      'WAY te da sistemas de hábitos que funcionan juntos y crecen contigo, paso a paso.',
+      'WAY te donne des systèmes d’habitudes qui fonctionnent ensemble et grandissent avec toi, pas à pas.');
   String get obStart => _p('Inizia', 'Start', 'Empezar', 'Commencer');
   String get obPickTitle => _p('Cosa vuoi costruire per primo?',
       'What do you want to build first?', '¿Qué quieres construir primero?',
       'Que veux-tu construire en premier ?');
   String get obPickBody => _p(
-      'Scegli un sistema già pronto. Puoi cambiarlo o aggiungerne altri quando vuoi.',
-      'Pick a ready-made system. You can change it or add more anytime.');
+      'Parti da un sistema già pronto, oppure crea tu la prima task. Puoi cambiare quando vuoi.',
+      'Start from a ready-made system, or create your first task yourself. You can change anytime.',
+      'Empieza con un sistema ya listo o crea tú la primera tarea. Puedes cambiar cuando quieras.',
+      'Pars d’un système tout prêt ou crée toi-même ta première tâche. Tu peux changer quand tu veux.');
+  String get obPickOwn => _p('Parto da zero', 'Start from scratch',
+      'Empiezo de cero', 'Je pars de zéro');
+  String get obPickOwnSub => _p('Crei tu la prima task, passo per passo',
+      'Create your own first task, step by step',
+      'Creas tu primera tarea, paso a paso',
+      'Tu crées ta première tâche, pas à pas');
+  String get obOwnKicker => _p('La tua prima task', 'Your first task',
+      'Tu primera tarea', 'Ta première tâche');
+  String get obOwnTitle => _p('Una cosa sola, piccola.', 'Just one small thing.',
+      'Una sola cosa, pequeña.', 'Une seule chose, petite.');
+  String get obOwnBody => _p(
+      'Pensa a qualcosa che vuoi fare con costanza, come leggere 10 minuti. Le dai un nome, scegli come segnarla e in quali giorni.',
+      'Think of something you want to do consistently, like reading for 10 minutes. Name it, choose how to log it and on which days.',
+      'Piensa en algo que quieras hacer con constancia, como leer 10 minutos. Le pones nombre, eliges cómo registrarla y qué días.',
+      'Pense à quelque chose que tu veux faire régulièrement, comme lire 10 minutes. Donne-lui un nom, choisis comment la noter et quels jours.');
+  String get obOwnCreate => _p('Crea la prima task', 'Create your first task',
+      'Crear la primera tarea', 'Créer ma première tâche');
+  String get obOwnLater => _p('Lo faccio dopo', 'I’ll do it later',
+      'Lo haré luego', 'Plus tard');
+  String get obPlacesKicker => _p('Core e ambienti', 'Core and environments',
+      'Core y entornos', 'Core et environnements');
+  String get obPlacesTitle => _p('Ogni task ha il suo posto.',
+      'Every task has its place.', 'Cada tarea tiene su lugar.',
+      'Chaque tâche a sa place.');
+  String get obPlacesBody => _p(
+      'Le task nella Core session valgono sempre. Per quelle che fai solo in certi posti o periodi, come casa o vacanza, crea un ambiente in Abitudini e attivalo quando ti serve.',
+      'Tasks in the Core session always count. For the ones you only do in certain places or periods, like home or holidays, create an environment under Habits and activate it when you need it.',
+      'Las tareas de la Core session valen siempre. Para las que solo haces en ciertos lugares o periodos, como casa o vacaciones, crea un entorno en Hábitos y actívalo cuando lo necesites.',
+      'Les tâches de la Core session comptent toujours. Pour celles liées à un lieu ou une période, comme la maison ou les vacances, crée un environnement dans Habitudes et active-le quand il le faut.');
+  String get obPlacesOk => _p('Ho capito', 'Got it', 'Entendido', 'Compris');
+  String get obBack => _p('Indietro', 'Back', 'Atrás', 'Retour');
+  // Consigli del wizard quando si crea la prima task.
+  String get firstTaskName => _p(
+      'Scegli un\'azione precisa: "Leggere 10 minuti" funziona meglio di "Leggere di più".',
+      'Pick a precise action: “Read for 10 minutes” works better than “Read more”.',
+      'Elige una acción concreta: «Leer 10 minutos» funciona mejor que «Leer más».',
+      'Choisis une action précise : « Lire 10 minutes » marche mieux que « Lire plus ».');
+  String get firstTaskKind => _p(
+      'Se non sai quale scegliere, lascia la prima: la segni come fatta e basta.',
+      'If you’re not sure, keep the first one: you just mark it as done.',
+      'Si no sabes cuál elegir, deja la primera: solo la marcas como hecha.',
+      'Si tu hésites, garde la première : tu la marques comme faite, c’est tout.');
+  String get firstTaskDays => _p(
+      'Abbiamo già acceso tutti i giorni: spegni quelli in cui non vuoi farla.',
+      'Every day is already on: turn off the ones you want to skip.',
+      'Todos los días ya están activados: desactiva los que no quieras.',
+      'Tous les jours sont déjà activés : désactive ceux que tu veux sauter.');
+  String get firstTaskCriteria => _p(
+      'Per la prima task puoi saltare questo passo.',
+      'You can skip this step for your first task.',
+      'Para la primera tarea puedes saltarte este paso.',
+      'Tu peux sauter cette étape pour ta première tâche.');
+  String get firstTaskPlace => _p(
+      'La Core session è già scelta: la task sarà attiva da subito.',
+      'The Core session is already selected: the task will be active right away.',
+      'La Core session ya está elegida: la tarea estará activa enseguida.',
+      'La Core session est déjà choisie : la tâche sera active tout de suite.');
   String get obPickStarter =>
       _p('Parti leggero', 'Start light', 'Empieza ligero', 'Commence léger');
   String get obPickStarterSub => _p('Micro-abitudini facilissime',
@@ -1523,7 +1651,9 @@ class S {
       "We'll remind you.", 'Te lo recordamos.', 'On te le rappelle.');
   String get obNotifyBody => _p(
       'Un promemoria gentile al momento giusto: è la cosa che più ti fa tornare. Niente spam.',
-      'A gentle reminder at the right time: it is what brings you back most. No spam.');
+      'A gentle reminder at the right time: it is what brings you back most. No spam.',
+      'Un recordatorio amable en el momento justo: es lo que más te ayuda a volver. Sin spam.',
+      'Un rappel discret au bon moment : c’est ce qui t’aide le plus à revenir. Pas de spam.');
   String get obNotifyYes => _p('Attiva i promemoria', 'Turn on reminders',
       'Activar recordatorios', 'Activer les rappels');
   String get obNotNow =>
@@ -1536,7 +1666,16 @@ class S {
       'Demain tu retrouves tes rituels ici.');
   String get obPromiseBody => _p(
       'Col tempo salgono di livello da soli. Oggi basta segnare la prima come fatta.',
-      'Over time they level up on their own. For today, just mark the first one done.');
+      'Over time they level up on their own. For today, just mark the first one done.',
+      'Con el tiempo suben de nivel solas. Hoy basta con marcar la primera como hecha.',
+      'Avec le temps, elles montent de niveau toutes seules. Aujourd’hui, il suffit de marquer la première comme faite.');
+  String get obPromiseEmptyTitle => _p('WAY è pronta per te.',
+      'WAY is ready for you.', 'WAY está lista para ti.', 'WAY est prête pour toi.');
+  String get obPromiseEmptyBody => _p(
+      'Quando vuoi, crea la prima task in Abitudini. Lì trovi anche i pacchetti già pronti.',
+      'Create your first task under Habits whenever you like. Ready-made packs are there too.',
+      'Cuando quieras, crea la primera tarea en Hábitos. Allí también están los paquetes listos.',
+      'Quand tu veux, crée ta première tâche dans Habitudes. Les packs tout prêts y sont aussi.');
   String get obGo => _p('Entra in WAY', 'Enter WAY', 'Entrar en WAY', 'Entrer dans WAY');
 
   // --- onboarding flow & nav ---
