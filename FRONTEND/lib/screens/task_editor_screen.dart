@@ -507,7 +507,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
         );
 
     final allowed = trig?.days ?? const [0, 1, 2, 3, 4, 5, 6];
-    const dayNames = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
+    final dayNames = context.s.dayShort;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

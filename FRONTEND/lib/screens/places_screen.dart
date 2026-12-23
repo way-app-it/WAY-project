@@ -138,7 +138,7 @@ class _PlaceHub extends ConsumerWidget {
                           ),
                           const SizedBox(height: 7),
                           Text(
-                            context.s.dragHereEnv,
+                            context.s.turnOnEnvBelow,
                             style: WayFonts.label(color: c.inkFaint, size: 9.5),
                           ),
                         ],
@@ -262,7 +262,21 @@ class _DraggablePlaceCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.of(context).size.width - 36;
-    final card = _PlaceCard(place: place, isActive: isActive, load: load);
+    final card = _PlaceCard(
+      place: place,
+      isActive: isActive,
+      load: load,
+      onToggle: (on) {
+        final ctrl = ref.read(appProvider.notifier);
+        if (on) {
+          ctrl.activatePlace(place.id);
+          showToast(context, context.s.activeEnv(place.name));
+        } else {
+          ctrl.clearActivePlace();
+          showToast(context, context.s.noActiveEnv);
+        }
+      },
+    );
 
     return LongPressDraggable<Place>(
       data: place,
@@ -298,12 +312,16 @@ class _PlaceCard extends StatelessWidget {
     required this.isActive,
     required this.load,
     this.elevated = false,
+    this.onToggle,
   });
 
   final Place place;
   final bool isActive;
   final int load;
   final bool elevated;
+
+  /// Leva acceso/spento. null nella copia trascinata sotto il dito.
+  final ValueChanged<bool>? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -378,7 +396,10 @@ class _PlaceCard extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.drag_indicator, size: 20, color: c.inkFaint),
+          Semantics(
+            label: place.name,
+            child: Switch(value: isActive, onChanged: onToggle ?? (_) {}),
+          ),
         ],
       ),
     );

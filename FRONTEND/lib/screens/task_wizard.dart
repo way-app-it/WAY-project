@@ -4,6 +4,7 @@ import '../widgets/common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/glyphs.dart';
 import '../data/icon_keywords.dart';
+import '../models/app_data.dart';
 import '../models/models.dart';
 import '../sheets/sheets.dart';
 import '../state/providers.dart';
@@ -17,11 +18,16 @@ import 'wizard_scaffold.dart';
 enum _Stage { identity, kind, duration, criteria, placement }
 
 class TaskWizard extends ConsumerStatefulWidget {
-  const TaskWizard({super.key, this.first = false});
+  const TaskWizard({super.key, this.first = false, this.triggerFor});
 
   /// Prima task, dall'onboarding: un consiglio a ogni passo e scelte di
   /// partenza che la rendono subito attiva (tutti i giorni, Core session).
   final bool first;
+
+  /// Nome della codipendente per cui si sta creando il trigger (wizard aperto
+  /// da dentro un altro wizard). Solo i tipi che fanno da trigger, e niente
+  /// passo "Dove": segue la codipendente.
+  final String? triggerFor;
 
   // Solo creazione: modifica, upgrade e riconfigurazione passano tutti da
   // TaskEditorScreen (editor unico).
@@ -78,6 +84,42 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
       ..addAll(trigDays);
   }
 
+  /// Catena di trigger di [task] che non stanno ne' nel core, ne' in un
+  /// ambiente, ne' in un pack.
+  List<String> _unplacedTriggers(Task task) {
+    final data = ref.read(appProvider);
+    final out = <String>[];
+    var id = task.triggerId;
+    while (id != null && !out.contains(id)) {
+      final t = data.taskById(id);
+      if (t == null ||
+          t.packId != null ||
+          data.isCore(id) ||
+          data.places.any((p) => p.taskIds.contains(id))) {
+        break;
+      }
+      out.add(id);
+      id = t.triggerId;
+    }
+    return out;
+  }
+
+  /// Crea al volo la task da cui dipende questa; al ritorno e' gia' scelta.
+  Future<void> _createTrigger() async {
+    final id = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+          builder: (_) => TaskWizard(triggerFor: _name.text.trim())),
+    );
+    if (id == null || !mounted) return;
+    final trig = ref.read(appProvider).taskById(id);
+    if (trig == null) return;
+    setState(() {
+      _codependent = true;
+      _triggerId = id;
+      _useTriggerDays(trig.days);
+    });
+  }
+
   String _winLabel(int m) =>
       m < 60 ? context.s.winMinutes(m) : context.s.winHours(m ~/ 60);
 
@@ -95,7 +137,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
         _Stage.kind,
         if (_kind != TaskKind.abstinence) _Stage.duration,
         _Stage.criteria,
-        _Stage.placement,
+        if (widget.triggerFor == null) _Stage.placement,
       ];
 
   _Stage get _stage => _stages[_step.clamp(0, _stages.length - 1)];
@@ -138,12 +180,20 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
     );
     final notifier = ref.read(appProvider.notifier);
     notifier.addTask(task);
+    // Un trigger fuori da ogni posto non comparirebbe mai in Home e questa task
+    // non si sbloccherebbe: segue la codipendente (e cosi' il suo trigger).
+    for (final id in _unplacedTriggers(task)) {
+      if (_toCore) notifier.addToCore(id);
+      for (final pid in _placeIds) {
+        notifier.addTaskToPlace(pid, id);
+      }
+    }
     // Collocazione scelta nell'ultimo passo.
     if (_toCore) notifier.addToCore(task.id);
     for (final pid in _placeIds) {
       notifier.addTaskToPlace(pid, task.id, alsoTrigger: task.triggerId);
     }
-    Navigator.of(context).pop(true);
+    Navigator.of(context).pop(task.id);
     showToast(context, context.s.taskCreated(task.name));
   }
 
@@ -166,6 +216,12 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
       _Stage.placement: context.s.wizSubPlacement,
     };
 
+    final tip = widget.first
+        ? _firstTip(stage)
+        : (widget.triggerFor != null && stage == _Stage.identity
+            ? context.s.codepCreatingTrigger(widget.triggerFor!)
+            : null);
+
     return WizardScaffold(
       stepIndex: _step,
       stepCount: stages.length,
@@ -176,11 +232,11 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
           : context.s.continueLabel,
       onNext: _stepValid ? _next : null,
       onBack: _step > 0 ? () => setState(() => _step--) : null,
-      body: widget.first
+      body: tip != null
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ExplainBox(_firstTip(stage)),
+                ExplainBox(tip),
                 const SizedBox(height: 16),
                 _body(stage),
               ],
@@ -332,11 +388,11 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
           title: codep ? context.s.tfCodep : context.s.tfFixed,
           caption: codep ? context.s.tfCodepSub : context.s.tfFixedSub,
           selected: _codependent == codep,
-          onTap: (codep && triggers.isEmpty)
+          onTap: (codep && triggers.isEmpty && widget.first)
               ? null
               : () => setState(() {
                     _codependent = codep;
-                    if (codep) {
+                    if (codep && triggers.isNotEmpty) {
                       _triggerId ??= triggers.first.id;
                       final trig = triggers.firstWhere(
                           (t) => t.id == _triggerId,
@@ -360,9 +416,12 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
         const SizedBox(height: 14),
         if (!_codependent)
           _fixedTimeframe()
-        else if (triggers.isEmpty)
-          ExplainBox(context.s.codepNoTriggers)
-        else ...[
+        else if (triggers.isEmpty) ...[
+          ExplainBox(context.s.codepNoTriggersYet),
+          const SizedBox(height: 12),
+          DashedActionButton(
+              label: context.s.codepCreateTrigger, onTap: _createTrigger),
+        ] else ...[
           Text(context.s.codepTrigger,
               style: WayFonts.label(color: c.inkFaint, size: 9.5)),
           const SizedBox(height: 4),
@@ -384,7 +443,9 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
                 }),
               ),
             ),
-          const SizedBox(height: 6),
+          DashedActionButton(
+              label: context.s.codepCreateTrigger, onTap: _createTrigger),
+          const SizedBox(height: 16),
           Text(context.s.codepWindow,
               style: WayFonts.label(color: c.inkFaint, size: 9.5)),
           const SizedBox(height: 8),
@@ -602,18 +663,20 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
           selected: _kind == TaskKind.measure,
           onTap: () => _setKind(TaskKind.measure),
         ),
-        _KindOption(
-          title: context.s.kindMaintain,
-          caption: context.s.kindMaintainSub,
-          selected: _kind == TaskKind.maintenance,
-          onTap: () => _setKind(TaskKind.maintenance),
-        ),
-        _KindOption(
-          title: context.s.kindAbstinence,
-          caption: context.s.kindAbstinenceSub,
-          selected: _kind == TaskKind.abstinence,
-          onTap: () => _setKind(TaskKind.abstinence),
-        ),
+        if (widget.triggerFor == null) ...[
+          _KindOption(
+            title: context.s.kindMaintain,
+            caption: context.s.kindMaintainSub,
+            selected: _kind == TaskKind.maintenance,
+            onTap: () => _setKind(TaskKind.maintenance),
+          ),
+          _KindOption(
+            title: context.s.kindAbstinence,
+            caption: context.s.kindAbstinenceSub,
+            selected: _kind == TaskKind.abstinence,
+            onTap: () => _setKind(TaskKind.abstinence),
+          ),
+        ],
         const SizedBox(height: 12),
         ExplainBox(
           switch (_kind) {

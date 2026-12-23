@@ -789,13 +789,9 @@ class _CoreDetailSheet extends ConsumerWidget {
           for (final t in core)
             _PlaceTaskRow(
               task: t,
-              trailing: t.isPackTask
-                  ? const SizedBox(width: 48)
-                  : IconButton(
-                      icon: Icon(Icons.close_rounded,
-                          size: 18, color: c.inkFaint),
-                      onPressed: () => ctrl.toggleCore(t.id),
-                    ),
+              onEdit: () => showEditTaskSheet(context, ref, t),
+              removeLabel: s.removeFromCore,
+              onRemove: t.isPackTask ? null : () => ctrl.toggleCore(t.id),
             ),
         const SizedBox(height: 8),
         GhostButton(
@@ -1031,12 +1027,10 @@ class _PlaceDetailSheet extends ConsumerWidget {
           for (final t in own)
             _PlaceTaskRow(
               task: t,
-              trailing: IconButton(
-                icon: Icon(Icons.close_rounded, size: 18, color: c.inkFaint),
-                onPressed: () => ctrl.updatePlace(place.copyWith(
-                    taskIds:
-                        place.taskIds.where((x) => x != t.id).toList())),
-              ),
+              onEdit: () => showEditTaskSheet(context, ref, t),
+              removeLabel: s.removeFromEnv,
+              onRemove: () => ctrl.updatePlace(place.copyWith(
+                  taskIds: place.taskIds.where((x) => x != t.id).toList())),
             ),
         const SizedBox(height: 8),
         // Aggiungi task ed elimina ambiente, vicini (niente core in mezzo).
@@ -1059,21 +1053,30 @@ class _PlaceDetailSheet extends ConsumerWidget {
   }
 }
 
-/// Riga task compatta dentro la gestione ambiente.
+/// Riga task compatta dentro la gestione ambiente o core: il tocco (o la matita) apre
+/// la modifica, la X la toglie da qui senza eliminarla.
 class _PlaceTaskRow extends StatelessWidget {
   const _PlaceTaskRow(
-      {required this.task, required this.trailing, this.dim = false});
+      {required this.task,
+      required this.onEdit,
+      required this.removeLabel,
+      required this.onRemove});
   final Task task;
-  final Widget trailing;
-  final bool dim;
+  final VoidCallback onEdit;
+  final String removeLabel;
+
+  /// null = da qui non si toglie (task di un pack).
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Opacity(
-        opacity: dim ? 0.6 : 1,
+    final s = context.s;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onEdit,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
             Icon(taskIcon(task.iconKey), size: 19, color: c.inkSoft),
@@ -1084,7 +1087,19 @@ class _PlaceTaskRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: WayFonts.ui(size: 13.5, color: c.ink)),
             ),
-            trailing,
+            IconButton(
+              tooltip: s.editTask,
+              icon: Icon(Icons.edit_outlined, size: 18, color: c.inkSoft),
+              onPressed: onEdit,
+            ),
+            if (onRemove == null)
+              const SizedBox(width: 48)
+            else
+              IconButton(
+                tooltip: removeLabel,
+                icon: Icon(Icons.close_rounded, size: 18, color: c.inkFaint),
+                onPressed: onRemove,
+              ),
           ],
         ),
       ),
