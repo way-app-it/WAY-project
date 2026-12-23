@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'models/models.dart';
+import 'services/analytics.dart';
 import 'services/notifications.dart';
 import 'state/providers.dart' ;
 
@@ -24,6 +27,11 @@ Future<void> main() async {
   // che poi cambia sotto gli occhi.
   final prefs = await SharedPreferences.getInstance();
   final boot = Bootstrap.load(prefs);
+
+  // Statistiche anonime: partono solo se l'utente ha gia' detto si'.
+  // Non attese: l'avvio non deve mai aspettare la rete.
+  unawaited(Analytics.start(
+      consent: prefs.getBool(analyticsConsentKey) ?? false));
 
   final notif = NotificationService();
   try {

@@ -9,3 +9,6 @@ android/key.properties
 *.jks
 *.keystore
 pubspec.lock
+
+# Chiave PostHog per le build di release (vedi README, Analytics)
+posthog.json

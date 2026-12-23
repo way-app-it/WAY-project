@@ -5,6 +5,7 @@ import '../data/glyphs.dart';
 import '../data/packs.dart';
 import '../l10n/strings.dart';
 import '../models/app_data.dart';
+import '../services/analytics.dart';
 import '../state/providers.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
@@ -29,7 +30,7 @@ class OnboardingOverlay extends ConsumerWidget {
   }
 }
 
-enum _FlowStep { intro, pick, preview, notify, promise }
+enum _FlowStep { intro, pick, preview, notify, stats, promise }
 
 /// Le scelte del passo "cosa vuoi costruire": etichetta, sottotitolo, pack.
 class _PickOption {
@@ -60,6 +61,18 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
         _PickOption(s.obPickFocus, '', 'bolt', 'focus'),
       ];
 
+  /// Il consenso alle statistiche si chiede solo se questa build le ha
+  /// (chiave PostHog presente) e l'utente non ha gia' risposto.
+  _FlowStep get _afterNotify =>
+      Analytics.available && ref.read(analyticsConsentProvider) == null
+          ? _FlowStep.stats
+          : _FlowStep.promise;
+
+  void _answerStats(bool yes) {
+    ref.read(analyticsConsentProvider.notifier).set(yes);
+    setState(() => _step = _FlowStep.promise);
+  }
+
   void _activate() {
     final pack = habitPackById(_packId);
     if (pack != null) ref.read(appProvider.notifier).applyPack(pack);
@@ -74,7 +87,7 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
     if (!mounted) return;
     setState(() {
       _asking = false;
-      _step = _FlowStep.promise;
+      _step = _afterNotify;
     });
   }
 
@@ -91,6 +104,7 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
             _FlowStep.pick => _pick(c),
             _FlowStep.preview => _preview(c),
             _FlowStep.notify => _notify(c),
+            _FlowStep.stats => _stats(c),
             _FlowStep.promise => _promise(c),
           },
         ),
@@ -241,9 +255,24 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
       ),
       secondary: _Btn(
         s.obNotNow,
-        _asking ? null : () => setState(() => _step = _FlowStep.promise),
+        _asking ? null : () => setState(() => _step = _afterNotify),
         ghost: true,
       ),
+    );
+  }
+
+  /// Consenso esplicito (opt-in): rifiutare costa un tocco, come accettare,
+  /// e la scelta si cambia quando si vuole da Account.
+  Widget _stats(WayColors c) {
+    final s = context.s;
+    return _Frame(
+      c: c,
+      kicker: s.obStatsKicker,
+      title: s.obStatsTitle,
+      body: s.obStatsBody,
+      hero: Icon(Icons.insights_rounded, size: 64, color: c.accent),
+      primary: _Btn(s.obStatsYes, () => _answerStats(true)),
+      secondary: _Btn(s.obStatsNo, () => _answerStats(false), ghost: true),
     );
   }
 

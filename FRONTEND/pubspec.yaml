@@ -18,9 +18,10 @@ dependencies:
   timezone: ^0.9.2
   flutter_timezone: ^3.0.1
   path_provider: ^2.1.0
-  share_plus: ^9.0.0
+  share_plus: ^10.1.4
   material_symbols_icons: ^4.2960.0
   file_picker: ^8.0.7
+  posthog_flutter: ^5.11.1
 
 dev_dependencies:
   flutter_test:
