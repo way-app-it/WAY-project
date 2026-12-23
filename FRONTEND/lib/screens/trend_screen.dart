@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,18 +9,21 @@ import '../l10n/strings.dart';
 import '../models/app_data.dart';
 import '../models/models.dart';
 import '../models/sabus_scoring.dart';
+import '../models/trend.dart';
 import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/day_chart.dart';
 import '../widgets/env_marks.dart';
 import '../widgets/rust_bonus_card.dart';
-import '../widgets/rust_distribution_card.dart';
+import '../widgets/trend_parts.dart';
+import 'habit_trend_screen.dart';
 
-/// Trend: il monitoraggio lungo. Percentuale Sabus nel tempo, streak reali,
-/// e analisi separata di ogni task "number" con filtri (task + periodo).
-enum _AnalysisMode { number, abstinence, bonus }
+enum _Metric { points, bonus }
 
+/// Andamento: risponde a "sto migliorando?" (grafico e confronto col periodo
+/// prima) e a "cosa mi frena?" (bonus di oggi e lista delle abitudini). Un
+/// solo periodo in alto vale per grafico e abitudini.
 class TrendScreen extends ConsumerStatefulWidget {
   const TrendScreen({super.key});
 
@@ -27,228 +32,36 @@ class TrendScreen extends ConsumerStatefulWidget {
 }
 
 class _TrendScreenState extends ConsumerState<TrendScreen> {
-  String? _numberTaskId;
-  String? _absTaskId;
-  _AnalysisMode _mode = _AnalysisMode.number;
+  TrendPeriod _period = TrendPeriod.twoWeeks;
+  _Metric _metric = _Metric.points;
 
-  /// Punti visibili nel grafico dell'analisi (per media e massimo).
-  (int, int)? _win;
-
-  void _onWindow(int s, int e) {
-    if (_win == (s, e)) return;
-    setState(() => _win = (s, e));
-  }
-
-  /// Indici [start, end] della finestra visibile (gli ultimi punti se non
-  /// ancora nota).
-  (int, int) _visibleRange(List<DayPoint> pts) {
-    final w = _win;
-    if (w == null || w.$2 >= pts.length) {
-      return (pts.length > kChartWindow ? pts.length - kChartWindow : 0,
-          pts.length - 1);
-    }
-    return w;
-  }
-
-  /// I valori nella finestra visibile (tutti se non ancora nota).
-  List<double> _visibleValues(List<DayPoint> pts) {
-    if (pts.isEmpty) return const [];
-    final (a, b) = _visibleRange(pts);
-    return [for (var i = a; i <= b; i++) pts[i].value];
-  }
-
-  /// I cambi d'ambiente nella finestra visibile, per la legenda.
-  Widget _envLegend(List<DayPoint> pts) {
-    if (pts.isEmpty) return const SizedBox.shrink();
-    final (a, b) = _visibleRange(pts);
-    return EnvChangeLegend(changes: envChangesIn(pts, a, b));
-  }
+  void _open(Task task) => Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => HabitTrendScreen(taskId: task.id, period: _period)));
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    final s = context.s;
     final data = ref.watch(appProvider);
     final today = Dates.today();
-
-    final pts = data.dayPoints(today);
-    final bonusPct = (data.dayBonusEffective(today) * 100).round();
-    final percentToday = data.dayPercentSabus(today);
-
-    // ---- streak in corso ----
-    final streaks = <({Task task, int streak})>[];
-    for (final t in data.tasksInScope()) {
-      if (t.archived) continue;
-      final s = data.derivedStreak(t);
-      if (s > 0) streaks.add((task: t, streak: s));
-    }
-    streaks.sort((a, b) => b.streak.compareTo(a.streak));
-    final maxStreak = streaks.isEmpty ? 1 : (streaks.first.streak == 0 ? 1 : streaks.first.streak);
-
-    // ---- analisi number ----
-    // Un chip per abitudine (issue #63): le varianti di un numero sono la
-    // stessa abitudine, quindi si mostra solo quella attiva qui e il grafico
-    // unisce lo storico di tutte.
-    final numberTasks = <Task>[];
-    final numberRoots = <String>{};
-    for (final t in data.tasksInScope()) {
-      if (t.kind != TaskKind.measure || t.archived) continue;
-      if (numberRoots.add(data.variantRootId(t))) numberTasks.add(t);
-    }
-    final selPicked =
-        _numberTaskId != null ? data.taskById(_numberTaskId!) : null;
-    final sel = selPicked != null &&
-            numberRoots.contains(data.variantRootId(selPicked))
-        ? numberTasks.firstWhere(
-            (t) => data.variantRootId(t) == data.variantRootId(selPicked))
-        : (numberTasks.isNotEmpty ? numberTasks.first : null);
-    final abstinenceTasks = data.tasksInScope()
-        .where((t) => t.kind == TaskKind.abstinence && !t.archived)
-        .toList();
-    final selAbs = _absTaskId != null
-        ? data.taskById(_absTaskId!)
-        : (abstinenceTasks.isNotEmpty ? abstinenceTasks.first : null);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ScreenHeader(eyebrow: context.s.monitoring, title: context.s.trendTitle),
+        ScreenHeader(title: s.navTrend),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
             children: [
-              // riepilogo di oggi
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: c.accentTint,
-                  border: Border.all(color: c.accentSoft),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  children: [
-                    _metric(context, context.s.metricPointsToday, pts.toStringAsFixed(1)),
-                    _sep(context),
-                    _metric(context, context.s.metricScore,
-                        percentToday == null ? '—' : '$percentToday%'),
-                    _sep(context),
-                    _metric(context, context.s.metricBonus, '+$bonusPct%'),
-                  ],
-                ),
+              PeriodPicker(
+                value: _period,
+                onChanged: (p) => setState(() => _period = p),
               ),
-              const SizedBox(height: 20),
-
-              // streak in corso
-              SectionLabel(context.s.streakInProgress),
-              const SizedBox(height: 8),
-              if (streaks.isEmpty)
-                EmptyStateBox(
-                  icon: Icons.local_fire_department_outlined,
-                  title: context.s.noActiveStreak,
-                  body: context.s.noStreakBody,
-                )
-              else
-                _panel(context, [
-                  for (final e in streaks)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 120,
-                            child: Text(e.task.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: WayFonts.ui(size: 13, color: c.ink)),
-                          ),
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: e.streak / maxStreak,
-                                minHeight: 7,
-                                backgroundColor: c.surface3,
-                                valueColor: AlwaysStoppedAnimation(c.accent),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text('${e.streak}', style: WayFonts.mono(size: 11, color: c.inkSoft)),
-                        ],
-                      ),
-                    ),
-                ]),
-              const SizedBox(height: 22),
-
-              // bonus + ruggine: quanto bonus e' attivo e cosa lo frena
-              SectionLabel(context.s.bonusRustTitle),
-              const SizedBox(height: 8),
-              const RustBonusCard(),
-              const SizedBox(height: 22),
-
-              // distribuzione: quali task pesano di piu' (e di meno) sulla ruggine
-              SectionLabel(context.s.rustDistTitle),
-              const SizedBox(height: 8),
-              const RustDistributionCard(),
-              const SizedBox(height: 22),
-
-              // analisi
-              SectionLabel(context.s.analysis),
-              const SizedBox(height: 8),
-              Segmented<_AnalysisMode>(
-                values: _AnalysisMode.values,
-                labels: [
-                  context.s.modeNumber,
-                  context.s.modeAbstinence,
-                  context.s.modeBonus,
-                ],
-                selected: _mode,
-                onChanged: (m) => setState(() {
-                  _mode = m;
-                  _win = null;
-                }),
-              ),
-              const SizedBox(height: 10),
-              if (_mode == _AnalysisMode.number) ...[
-                if (numberTasks.isEmpty)
-                  EmptyStateBox(
-                    icon: Icons.query_stats_outlined,
-                    title: context.s.noMeasureTask,
-                    body: context.s.noMeasureBody,
-                  )
-                else ...[
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final t in numberTasks)
-                      _chip(context, t.name, identical(t, sel),
-                          () => setState(() {
-                            _numberTaskId = t.id;
-                            _win = null;
-                          })),
-                  ]),
-                  const SizedBox(height: 10),
-                  if (sel != null) _numberPanel(context, data, sel),
-                ],
-              ] else if (_mode == _AnalysisMode.abstinence) ...[
-                if (abstinenceTasks.isEmpty)
-                  EmptyStateBox(
-                    icon: Icons.shield_outlined,
-                    title: context.s.noAbstinence,
-                    body: context.s.noAbstinenceBody,
-                  )
-                else ...[
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final t in abstinenceTasks)
-                      _chip(context, t.name, identical(t, selAbs),
-                          () => setState(() {
-                            _absTaskId = t.id;
-                            _win = null;
-                          })),
-                  ]),
-                  const SizedBox(height: 10),
-                  if (selAbs != null) _absPanel(context, data, selAbs),
-                ],
-              ] else ...[
-                _bonusPanel(context, data),
-              ],
+              const SizedBox(height: 16),
+              _hero(context, data, today),
+              const SizedBox(height: 16),
+              _BonusCard(breakdown: data.bonusBreakdown(today), onOpen: _open),
+              const SizedBox(height: 16),
+              _HabitList(
+                  habits: data.habitTrends(_period, today), onOpen: _open),
             ],
           ),
         ),
@@ -256,218 +69,490 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     );
   }
 
-  Widget _numberPanel(BuildContext context, AppData data, Task task) {
+  Widget _hero(BuildContext context, AppData data, DateTime today) {
     final c = context.c;
-    final group = data.measureVariantsOf(task);
-    final pts = _groupPoints(data, group);
-    final present = _visibleValues(pts);
-    final avg = present.isEmpty ? 0.0 : present.reduce((a, b) => a + b) / present.length;
-    final peak = present.isEmpty ? 0.0 : present.reduce((a, b) => a > b ? a : b);
-    // Il numero nell'ambiente attuale: dall'ultimo cambio d'ambiente in poi.
-    final envAvg = avgSinceLastEnvChange(pts);
-    return _panel(context, [
-      ScrollDayChart(
-        key: ValueKey('n${data.variantRootId(task)}'),
-        points: pts,
-        guide: task.target,
-        color: c.media,
-        format: (v) => _num(v),
-        onWindowChanged: _onWindow,
-      ),
-      _envLegend(pts),
-      const SizedBox(height: 10),
-      _footRow(context, context.s.avg, _num(avg), context.s.max, _num(peak)),
-      if (envAvg != null) ...[
-        const SizedBox(height: 6),
-        Row(children: [
-          Container(width: 2, height: 12, color: c.advice),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-                context.s.avgInEnv(
-                    envAvg.env, '${envAvg.since.day}/${envAvg.since.month}'),
-                style: WayFonts.mono(size: 9.5, color: c.inkSoft)),
-          ),
-          Text(_num(envAvg.avg),
-              style: WayFonts.display(size: 14, color: c.ink)),
-        ]),
-      ],
-      const SizedBox(height: 4),
-      Text('-- target ${_num(task.target)}',
-          style: WayFonts.mono(size: 9, color: c.inkFaint)),
-      if (group.length > 1) ...[
-        const SizedBox(height: 2),
-        Text(context.s.variantsMergedNote(group.length),
-            style: WayFonts.mono(size: 9, color: c.inkFaint)),
-      ],
-    ]);
-  }
-
-  Widget _absPanel(BuildContext context, AppData data, Task task) {
-    final c = context.c;
-    final today = Dates.today();
-    final pts =
-        _domainPoints(data, task, (d) => data.abstinenceRewardOn(task, d));
-    final present = _visibleValues(pts);
-    final cur = data.abstinenceRewardOn(task, today);
-    final peak = present.isEmpty ? 0.0 : present.reduce((a, b) => a > b ? a : b);
-    return _panel(context, [
-      ScrollDayChart(
-          key: ValueKey('a${task.id}'),
-          points: pts,
-          color: c.easy,
-          format: (v) => '+${v.round()}%',
-          onWindowChanged: _onWindow),
-      _envLegend(pts),
-      const SizedBox(height: 10),
-      _footRow(context, context.s.today, _num(cur), context.s.peak, _num(peak)),
-      const SizedBox(height: 4),
-      Text(context.s.bellNote(task.tau),
-          style: WayFonts.mono(size: 9, color: c.inkFaint)),
-    ]);
-  }
-
-  Widget _bonusPanel(BuildContext context, AppData data) {
-    final c = context.c;
-    final today = Dates.today();
-    // Bonus solo nei giorni con dato: i giorni assenti/liberi sono esclusi.
+    final s = context.s;
+    final w = data.trendWindow(_period, today);
+    final points = _metric == _Metric.points;
+    final value = points ? data.pointsOn : data.bonusPctOn;
+    final cmp = data.trendCompare(w, today, value);
     final pts = buildDayPoints(
-      first: data.firstLoggedDay,
+      first: w.from,
       last: today,
-      value: (d) {
-        final st = DayStatCache.of(data, d);
-        return st == null ? null : st.bonus * 100;
-      },
+      value: value,
       env: envOfDay(context, data),
+      // Il colore dice quanto bonus attivo c'era quel giorno.
+      color: points
+          ? (d, v) => v <= 0
+              ? null
+              : bonusColor(c, DayStatCache.of(data, d)?.bonus ?? 0)
+          : null,
     );
-    final present = _visibleValues(pts);
-    final avg =
-        present.isEmpty ? 0.0 : present.reduce((a, b) => a + b) / present.length;
-    final peak = present.isEmpty ? 0.0 : present.reduce((a, b) => a > b ? a : b);
-    return _panel(context, [
-      ScrollDayChart(
-          key: const ValueKey('bonus'),
-          points: pts,
-          color: c.media,
-          format: (v) => '+${v.round()}%',
-          onWindowChanged: _onWindow),
-      _envLegend(pts),
-      const SizedBox(height: 10),
-      _footRow(context, context.s.avg, '+${avg.round()}%', context.s.max, '+${peak.round()}%'),
-      const SizedBox(height: 4),
-      Text(context.s.bonusTimeNote,
-          style: WayFonts.mono(size: 9, color: c.inkFaint)),
+    if (pts.isEmpty) {
+      return EmptyStateBox(
+        icon: Icons.show_chart_rounded,
+        title: s.trendEmptyTitle,
+        body: s.trendEmptyBody,
+      );
+    }
+    String fmt(double v) => points ? '${trendNum(v)} pt' : '+${v.round()}%';
+    final envs = data.envAverages(w, today, value);
+    final now = cmp.now ?? pts.last.value;
+    final before = cmp.before;
+    return TrendCard(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: BigNumber(
+            value: points ? trendNum(now) : '+${now.round()}%',
+            unit: points ? s.pointsPerDay : s.bonusPerDay,
+            below: DeltaLine(
+              compare: cmp,
+              period: _period,
+              format: (v) =>
+                  points ? s.pointsUnit(trendNum(v)) : '${trendNum(v)}%',
+            ),
+          ),
+        ),
+        InfoButton(
+          title: s.navTrend,
+          body: '${s.trendInfo}\n\n${s.chartEnvHint}\n\n${s.chartLegendBody}',
+          extra: const ChartLegend(),
+        ),
+      ]),
+      PeriodChart(
+        key: ValueKey((_period, _metric)),
+        points: pts,
+        color: points ? null : c.media,
+        guide: before,
+        guideLabel: before == null ? null : s.chartBefore(fmt(before)),
+        format: fmt,
+      ),
+      if (envs.length > 1) ...[
+        Divider(height: 1, color: c.line),
+        EnvAverageBars(averages: envs, format: fmt, color: c.advice),
+      ],
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        OutlinePill(
+          label: s.metricPoints,
+          selected: points,
+          onTap: () => setState(() => _metric = _Metric.points),
+        ),
+        OutlinePill(
+          label: s.metricBonus,
+          selected: !points,
+          onTap: () => setState(() => _metric = _Metric.bonus),
+        ),
+      ]),
+    ]);
+  }
+}
+
+/// Righe mostrate prima di "Mostra tutte".
+const int _kPartsShown = 4;
+
+/// Il bonus di oggi: quanto e' attivo, quanto e' in pausa, e quali task lo
+/// portano o lo frenano, in punti di bonus.
+class _BonusCard extends ConsumerStatefulWidget {
+  const _BonusCard({required this.breakdown, required this.onOpen});
+
+  final BonusBreakdown breakdown;
+  final ValueChanged<Task> onOpen;
+
+  @override
+  ConsumerState<_BonusCard> createState() => _BonusCardState();
+}
+
+class _BonusCardState extends ConsumerState<_BonusCard> {
+  bool _allUp = false, _allDown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = context.s;
+    final data = ref.watch(appProvider);
+    final b = widget.breakdown;
+    // Una scala sola per le due liste: le barre si confrontano.
+    final top = [...b.carriers, ...b.brakes]
+        .fold(1, (m, e) => math.max(m, e.points));
+    return TrendCard(children: [
+      CardTitle(
+        s.bonusToday,
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          InfoButton(title: s.bonusToday, body: s.bonusRustInfo),
+          Text('+${b.active}%',
+              style: WayFonts.display(size: 25, color: c.ink)),
+        ]),
+      ),
+      if (b.earned > 0) _split(context, b),
+      _section(
+        context,
+        title: s.bonusCarriers,
+        total: b.earned > 0 ? s.bonusEarned(b.earned) : null,
+        empty: s.bonusNoCarriers,
+        parts: b.carriers,
+        all: _allUp,
+        onToggle: () => setState(() => _allUp = !_allUp),
+        row: (e) => _part(context, e,
+            sub: s.inARow(data.derivedStreak(e.task)),
+            value: '+${e.points}',
+            share: e.points / top,
+            color: c.media),
+      ),
+      _section(
+        context,
+        title: s.bonusBrakes,
+        total: b.paused > 0 ? s.bonusLost(b.paused) : null,
+        empty: s.bonusNoBrakes,
+        parts: b.brakes,
+        all: _allDown,
+        onToggle: () => setState(() => _allDown = !_allDown),
+        row: (e) => _part(context, e,
+            sub: s.cleanAfter(data.rustRepairsLeft(e.task)),
+            value: e.points > 0 ? '−${e.points}' : '0',
+            share: e.points / top,
+            color: c.hard),
+      ),
     ]);
   }
 
-  // ---------- helpers serie ----------
-
-  /// Serie di una task: solo i giorni in cui era prevista E l'utente c'era.
-  /// I giorni non previsti non sono un buco; quelli previsti ma senza
-  /// presenza sono esclusi e segnati come taglio.
-  List<DayPoint> _domainPoints(
-      AppData data, Task task, double Function(DateTime) f) {
-    final context = this.context;
-    final first = task.createdOn != null
-        ? Dates.dayOf(task.createdOn!)
-        : data.firstLoggedDay;
-    final today = Dates.today();
-    return buildDayPoints(
-      first: first,
-      last: today,
-      expected: task.activeOn,
-      env: envOfDay(context, data),
-      value: (d) => task.activeOn(d) &&
-              (data.wasPresent(d) || Dates.key(d) == Dates.key(today))
-          ? f(d)
-          : null,
-    );
-  }
-
-  /// Serie unita di un gruppo di varianti "number" (issue #63): un giorno
-  /// conta se almeno una variante era prevista e l'utente c'era; il valore
-  /// e' la somma di quanto registrato dalle varianti previste.
-  List<DayPoint> _groupPoints(AppData data, List<Task> group) {
-    final today = Dates.today();
-    return buildDayPoints(
-      first: data.variantGroupFirstDay(group),
-      last: today,
-      expected: (d) => data.variantGroupExpectedOn(group, d),
-      value: (d) => data.wasPresent(d) || Dates.key(d) == Dates.key(today)
-          ? data.variantGroupValueOn(group, d)
-          : null,
-    );
-  }
-
-  // ---------- widget di supporto ----------
-  Widget _panel(BuildContext context, List<Widget> children) {
+  /// Una barra sola: guadagnato = attivo + in pausa.
+  Widget _split(BuildContext context, BonusBreakdown b) {
     final c = context.c;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        border: Border.all(color: c.lineSoft),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    final s = context.s;
+    Widget block(int n, Color color, String label) => Expanded(
+          flex: n,
+          child: Container(
+            height: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+                color: color, borderRadius: BorderRadius.circular(5)),
+            // Troppo stretto per il testo intero: resta il colore, il numero
+            // e' gia' nei titoli delle due liste.
+            child: n / b.earned < 0.25
+                ? null
+                : Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: WayFonts.ui(
+                        size: 13,
+                        weight: FontWeight.w700,
+                        color: c.accentInk)),
+          ),
+        );
+    return Semantics(
+      label: s.bonusState(b.active, b.paused),
+      excludeSemantics: true,
+      child: Row(children: [
+        if (b.active > 0) block(b.active, c.media, s.bonusActivePart(b.active)),
+        if (b.active > 0 && b.paused > 0) const SizedBox(width: 2),
+        if (b.paused > 0) block(b.paused, c.hard, s.bonusPausedPart(b.paused)),
+      ]),
     );
   }
 
-  Widget _metric(BuildContext context, String label, String value) {
+  Widget _section(
+    BuildContext context, {
+    required String title,
+    required String? total,
+    required String empty,
+    required List<BonusPart> parts,
+    required bool all,
+    required VoidCallback onToggle,
+    required Widget Function(BonusPart) row,
+  }) {
     final c = context.c;
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: WayFonts.label(color: c.inkFaint, size: 9)),
-          const SizedBox(height: 3),
-          Text(value, style: WayFonts.display(size: 18, color: c.ink)),
-        ],
-      ),
-    );
-  }
-
-  Widget _sep(BuildContext context) => Container(
-      width: 1, height: 30, margin: const EdgeInsets.symmetric(horizontal: 12),
-      color: context.c.accentSoft);
-
-  Widget _footRow(BuildContext context, String l1, String v1, String l2, String v2) {
-    final c = context.c;
-    return Container(
-      padding: const EdgeInsets.only(top: 9),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l1, style: WayFonts.label(color: c.inkFaint, size: 9)),
-            Text(v1, style: WayFonts.display(size: 16, color: c.ink)),
-          ]),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(l2, style: WayFonts.label(color: c.inkFaint, size: 9)),
-            Text(v2, style: WayFonts.display(size: 16, color: c.ink)),
-          ]),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(BuildContext context, String label, bool on, VoidCallback onTap) {
-    final c = context.c;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: on ? c.accentTint : c.surface2,
-          border: Border.all(color: on ? c.accent : c.line),
-          borderRadius: BorderRadius.circular(999),
+    final s = context.s;
+    final shown = all ? parts : parts.take(_kPartsShown);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Flexible(
+          child: Text(title,
+              style: WayFonts.ui(
+                  size: 14, weight: FontWeight.w700, color: c.ink)),
         ),
-        child: Text(label,
-            style: WayFonts.ui(size: 12.5, weight: FontWeight.w600, color: on ? c.accent : c.inkSoft)),
+        if (total != null) ...[
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(total,
+                textAlign: TextAlign.right,
+                style: WayFonts.mono(size: 11.5, color: c.inkFaint)),
+          ),
+        ],
+      ]),
+      const SizedBox(height: 4),
+      if (parts.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text(empty, style: WayFonts.ui(size: 13, color: c.inkFaint)),
+        )
+      else
+        for (final e in shown) row(e),
+      if (parts.length > _kPartsShown)
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onToggle,
+            child: SizedBox(
+              height: 44,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(all ? s.showLess : s.showAllCount(parts.length),
+                    style: WayFonts.ui(
+                        size: 13,
+                        weight: FontWeight.w700,
+                        color: c.inkSoft)),
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
+
+  Widget _part(BuildContext context, BonusPart e,
+      {required String sub,
+      required String value,
+      required double share,
+      required Color color}) {
+    final c = context.c;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => widget.onOpen(e.task),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 46),
+            child: Row(children: [
+              Expanded(
+                flex: 5,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(e.task.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFonts.ui(
+                            size: 14.5,
+                            weight: FontWeight.w600,
+                            color: c.ink,
+                            height: 1.3)),
+                    Text(sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFonts.ui(
+                            size: 12, color: c.inkFaint, height: 1.3)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(flex: 3, child: ShareBar(share: share, color: color)),
+              SizedBox(
+                width: 40,
+                child: Text(value,
+                    textAlign: TextAlign.right,
+                    style: WayFonts.ui(
+                        size: 14.5, weight: FontWeight.w700, color: c.ink)),
+              ),
+            ]),
+          ),
+        ),
       ),
     );
   }
+}
 
-  String _num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+/// La lista unica delle abitudini dell'ambiente, divisa per come stanno
+/// andando. Toccarne una apre il suo dettaglio.
+class _HabitList extends StatelessWidget {
+  const _HabitList({required this.habits, required this.onOpen});
+
+  final List<HabitTrend> habits;
+  final ValueChanged<Task> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = context.s;
+    if (habits.isEmpty) {
+      return EmptyStateBox(
+        icon: Icons.checklist_rounded,
+        title: s.noHabitsTitle,
+        body: s.noHabitsBody,
+      );
+    }
+    const amber = Color(0xFFF2C46B);
+    final groups = [
+      (HabitStatus.recover, s.habitsRecover, c.hard),
+      (HabitStatus.falling, s.habitsFalling, amber),
+      (HabitStatus.growing, s.habitsGrowing, c.easy),
+      (HabitStatus.stable, s.habitsStable, c.inkFaint),
+      (HabitStatus.fresh, s.habitsFresh, c.inkFaint),
+    ];
+    return TrendCard(gap: 18, children: [
+      CardTitle(s.yourHabits),
+      for (final (status, title, color) in groups)
+        if (habits.any((h) => h.status == status))
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(
+                  width: 8,
+                  height: 8,
+                  decoration:
+                      BoxDecoration(color: color, shape: BoxShape.circle)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(title,
+                    style: WayFonts.ui(
+                        size: 14, weight: FontWeight.w700, color: c.ink)),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            for (final h in habits)
+              if (h.status == status)
+                _HabitRow(habit: h, onTap: () => onOpen(h.task)),
+          ]),
+    ]);
+  }
+}
+
+class _HabitRow extends StatelessWidget {
+  const _HabitRow({required this.habit, required this.onTap});
+
+  final HabitTrend habit;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = context.s;
+    final h = habit;
+    final now = h.compare.now;
+    final d = h.compare.delta;
+    final abstinence = h.task.kind == TaskKind.abstinence;
+    final sub = abstinence
+        ? s.cleanDays(h.streak)
+        : now == null
+            ? s.nothingYet
+            : h.isNumber
+                ? s.avgOnTarget(trendNum(now), trendNum(h.task.target))
+                : s.timesPct((now * 100).round());
+    String signed(String v, double x) => '${x > 0 ? '+' : '−'}$v';
+    String change() {
+      if (d == null) return '';
+      final v = h.isNumber
+          ? trendNum(d.abs())
+          : '${(d.abs() * 100).round()}%';
+      return v == '0' || v == '0%' ? '=' : signed(v, d);
+    }
+
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 60),
+            decoration:
+                BoxDecoration(border: Border(top: BorderSide(color: c.line))),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(h.task.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFonts.ui(
+                            size: 14.5,
+                            weight: FontWeight.w600,
+                            color: c.ink,
+                            height: 1.3)),
+                    Text(sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFonts.ui(
+                            size: 12, color: c.inkFaint, height: 1.3)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              CustomPaint(
+                size: const Size(66, 26),
+                painter: _SparkPainter(
+                    values: h.series, line: h.isNumber, color: c.inkSoft),
+              ),
+              SizedBox(
+                width: 54,
+                child: Text(change(),
+                    textAlign: TextAlign.right,
+                    style: WayFonts.ui(
+                        size: 13.5, weight: FontWeight.w700, color: c.ink)),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: c.inkFaint),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Miniatura: linea per i numeri, barre (quota di riuscite) per il resto.
+class _SparkPainter extends CustomPainter {
+  _SparkPainter(
+      {required this.values, required this.line, required this.color});
+
+  final List<double> values;
+  final bool line;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+    final p = Paint()..color = color;
+    if (!line) {
+      final step = size.width / math.max(values.length, 7);
+      // Allineate a destra: l'ultima occorrenza sta sempre sul bordo.
+      final x0 = size.width - step * values.length;
+      for (var i = 0; i < values.length; i++) {
+        final h = math.max(3.0, values[i].clamp(0.0, 1.0) * size.height);
+        canvas.drawRRect(
+            RRect.fromRectAndRadius(
+                Rect.fromLTWH(
+                    x0 + i * step + 1, size.height - h, step - 2, h),
+                const Radius.circular(1.5)),
+            p);
+      }
+      return;
+    }
+    final lo = values.reduce(math.min), hi = values.reduce(math.max);
+    double y(double v) => hi - lo < 1e-9
+        ? size.height / 2
+        : size.height - 3 - (v - lo) / (hi - lo) * (size.height - 6);
+    if (values.length == 1) {
+      canvas.drawCircle(Offset(size.width - 3, y(values.first)), 2.5, p);
+      return;
+    }
+    final path = Path();
+    for (var i = 0; i < values.length; i++) {
+      final x = i * size.width / (values.length - 1);
+      i == 0 ? path.moveTo(x, y(values[i])) : path.lineTo(x, y(values[i]));
+    }
+    canvas.drawPath(
+        path,
+        p
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) =>
+      old.values != values || old.line != line || old.color != color;
 }

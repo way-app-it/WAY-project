@@ -701,7 +701,10 @@ extension SabusScoring on AppData {
   }
 
   /// Posizione sulla campana dell'astinenza [0,1]: 0 al pavimento, 1 al picco.
-  static double bellShare(int n, int tau) {
+  static double bellShare(int n, int tau) => bellShareAt(n.toDouble(), tau);
+
+  /// Come [bellShare], anche fra un giorno e l'altro (per disegnare la curva).
+  static double bellShareAt(double n, int tau) {
     final x = tau <= 0 ? 0.0 : n / tau;
     return x * math.exp(1 - x);
   }
@@ -1037,6 +1040,45 @@ extension SabusScoring on AppData {
     return dayBonusFraction(day) * bonusHealthOn(day);
   }
 
+  /// Distribuzione del bonus di [day] tra le task (grafico in Andamento):
+  /// per ogni task che porta bonus, la sua costanza ([taskConsistencyOn]) e
+  /// l'eccedenza oltre il target delle number (come frazione dei punti
+  /// previsti, come in [daySurplusFraction]). [share] = quota del grezzo
+  /// totale [0,1]: la curva e la ruggine agiscono sul totale, quindi il bonus
+  /// effettivo si divide tra le task nella stessa proporzione. Ordinata dalla
+  /// task che porta di piu' a quella che porta di meno.
+  List<({Task task, int streak, double consistency, double surplus, double share})>
+      bonusDistribution(DateTime day) {
+    final exp = expectedPointsFor(day);
+    final rows =
+        <({Task task, int streak, double consistency, double surplus})>[];
+    var total = 0.0;
+    // Stessi insiemi di [dayConsistencyRaw] e [daySurplusFraction].
+    final cons0 = {for (final t in tasksFor(day)) t.id: t};
+    final all = {...cons0, for (final t in tasksInScopeOn(day)) t.id: t};
+    for (final t in all.values) {
+      final s = derivedStreak(t, asOf: day);
+      final cons =
+          cons0.containsKey(t.id) ? taskConsistencyOn(t, day, streak: s) : 0.0;
+      final sur = exp > 0 ? taskDaySurplus(t, day) / exp : 0.0;
+      if (cons + sur <= 0) continue;
+      total += cons + sur;
+      rows.add((task: t, streak: s, consistency: cons, surplus: sur));
+    }
+    rows.sort((a, b) =>
+        (b.consistency + b.surplus).compareTo(a.consistency + a.surplus));
+    return [
+      for (final e in rows)
+        (
+          task: e.task,
+          streak: e.streak,
+          consistency: e.consistency,
+          surplus: e.surplus,
+          share: total > 0 ? (e.consistency + e.surplus) / total : 0.0,
+        ),
+    ];
+  }
+
   /// Parte del bonus in pausa per la ruggine (frazione, 0 = nessuna).
   double dayBonusPaused(DateTime day) =>
       dayBonusFraction(day) * (1 - bonusHealthOn(day));
@@ -1139,6 +1181,12 @@ extension SabusScoring on AppData {
     if (!scheduledOn(t, day)) return null;
     return taskCounts(t, day);
   }
+
+  /// Esito di [t] in [day] per i grafici di Andamento, con le stesse regole
+  /// della ruggine (vedi [_rustOutcome]). Vale anche per una task archiviata:
+  /// il suo passato resta parte dello storico dell'abitudine.
+  bool? outcomeOn(Task t, DateTime day) =>
+      _rustOutcome(t.archived ? t.copyWith(archived: false) : t, day);
 
   /// Un passo di crescita della ruggine per un'occorrenza mancata di gravita'
   /// [severity]: con 1 e' il passo base ([rustGrowK]); una gravita' S vale

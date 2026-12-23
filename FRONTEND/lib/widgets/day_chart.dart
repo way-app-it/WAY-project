@@ -113,6 +113,7 @@ class ScrollDayChart extends StatefulWidget {
     this.emptyLabel,
     this.fixedScale = false,
     this.aggregate = true,
+    this.level,
   });
 
   final List<DayPoint> points;
@@ -134,6 +135,10 @@ class ScrollDayChart extends StatefulWidget {
   /// Mostra lo slider di aggregazione (se lo storico e' piu' lungo della
   /// finestra).
   final bool aggregate;
+
+  /// Giorni con dato per punto, fissi: niente slider (Andamento, dove il
+  /// livello lo decide il periodo scelto). Null = lo sceglie lo slider.
+  final int? level;
 
   @override
   State<ScrollDayChart> createState() => _ScrollDayChartState();
@@ -164,6 +169,8 @@ class _ScrollDayChartState extends State<ScrollDayChart>
   /// Livelli utili: fino al primo che fa stare tutto lo storico in una
   /// finestra.
   List<int> get _levels {
+    final fixed = widget.level;
+    if (fixed != null) return [fixed];
     final out = <int>[];
     for (final l in kAggLevels) {
       out.add(l);
@@ -403,6 +410,10 @@ class _ScrollDayChartState extends State<ScrollDayChart>
                             line: line,
                             env: c.advice,
                             grid: c.line,
+                            // In Andamento la guida e' il confronto: va letta.
+                            guideLine: widget.level == null
+                                ? c.line
+                                : c.inkFaint.withValues(alpha: 0.55),
                             surface: c.surface,
                             ink: c.ink,
                             faint: c.inkFaint,
@@ -480,6 +491,7 @@ class _DayChartPainter extends CustomPainter {
     required this.line,
     required this.env,
     required this.grid,
+    required this.guideLine,
     required this.surface,
     required this.ink,
     required this.faint,
@@ -500,7 +512,7 @@ class _DayChartPainter extends CustomPainter {
   final String Function(double) fmt;
   final String Function(int) cutLabel;
   final List<String> months;
-  final Color line, env, grid, surface, ink, faint;
+  final Color line, env, grid, guideLine, surface, ink, faint;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -604,7 +616,7 @@ class _DayChartPainter extends CustomPainter {
     if (g != null) {
       final gy = yAt(g);
       final gp = Paint()
-        ..color = grid
+        ..color = guideLine
         ..strokeWidth = 1;
       var gx = 0.0;
       while (gx < size.width) {
