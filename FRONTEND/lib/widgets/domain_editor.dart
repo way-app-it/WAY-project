@@ -19,6 +19,7 @@ class DomainEditor extends StatelessWidget {
     required this.onToggleDay,
     required this.onPeriod,
     required this.onWindow,
+    this.allowAllDay = false,
   });
 
   final List<int> days;
@@ -29,6 +30,9 @@ class DomainEditor extends StatelessWidget {
   final void Function(int index) onToggleDay;
   final void Function(DomainPeriod period) onPeriod;
   final void Function(int startMin, int endMin) onWindow;
+
+  /// Mostra il pulsante "Tutto il giorno" ([kindAllowsAllDay]).
+  final bool allowAllDay;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +95,7 @@ class DomainEditor extends StatelessWidget {
           startMin: startMin,
           endMin: endMin,
           onChanged: onWindow,
+          allowAllDay: allowAllDay,
         ),
       ],
     );
