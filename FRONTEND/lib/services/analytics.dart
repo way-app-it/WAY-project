@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
 
 /// Statistiche d'uso anonime con PostHog (cloud UE), SOLO con consenso.
@@ -71,6 +72,13 @@ class Analytics {
     }
   }
 
+  /// Registra la schermata aperta (evento `$screen`). Solo col consenso.
+  static void screen(String name) {
+    if (!_on) return;
+    unawaited(
+        Posthog().screen(screenName: name).catchError((Object _) {}));
+  }
+
   /// Registra un evento ("oggetto verbo", minuscolo, come consiglia PostHog).
   /// Non fa nulla se il consenso manca o la build non ha la chiave.
   static void track(String event, [Map<String, Object>? props]) {
@@ -79,4 +87,28 @@ class Analytics {
         .capture(eventName: event, properties: props)
         .catchError((Object _) {}));
   }
+}
+
+/// Manda a PostHog le schermate aperte, passando per [Analytics] cosi' resta
+/// tutto dietro al consenso (il PosthogObserver dell'SDK chiamerebbe il
+/// nativo anche senza). Conta solo le pagine con un nome in RouteSettings.
+class AnalyticsRouteObserver extends NavigatorObserver {
+  void _report(Route<dynamic>? route) {
+    if (route is! PageRoute) return;
+    final name = route.settings.name;
+    if (name == null || name.isEmpty) return;
+    Analytics.screen(name);
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _report(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      _report(newRoute);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _report(previousRoute);
 }

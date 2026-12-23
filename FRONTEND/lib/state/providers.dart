@@ -631,7 +631,10 @@ class AppController extends Notifier<AppData> {
   void convertToDaily(Task t) =>
       updateTask(t.copyWith(period: DomainPeriod.daily));
 
-  void archiveTask(Task t) => updateTask(t.copyWith(archived: true));
+  void archiveTask(Task t) {
+    updateTask(t.copyWith(archived: true));
+    Analytics.track('task archived', {'kind': t.kind.name, 'level': t.level});
+  }
 
   /// Riabilita una task archiviata, ripartendo da zero (streak fresco e foglio
   /// pulito sulla ruggine: il fold riparte da oggi).
@@ -756,7 +759,12 @@ class AppController extends Notifier<AppData> {
         ),
       );
 
-  void deleteTask(String taskId) => _write(
+  void deleteTask(String taskId) {
+    _deleteTask(taskId);
+    Analytics.track('task deleted');
+  }
+
+  void _deleteTask(String taskId) => _write(
         state.copyWith(
           tasks: _promoteVariants(taskId)
               .where((t) => t.id != taskId)
@@ -1001,6 +1009,7 @@ class AppController extends Notifier<AppData> {
   /// Rimuove un pack. Un'ancora che serve ancora a un altro pack non sparisce:
   /// passa a quel pack, cosi' le sue dipendenti restano agganciate.
   void removePack(String packId) {
+    Analytics.track('pack removed', {'pack': packId});
     final heir = <String, String>{}; // id ancora -> pack che la eredita
     for (final t in state.tasks) {
       if (t.packId == null || t.packId == packId || t.triggerId == null)
@@ -1214,10 +1223,12 @@ class AppController extends Notifier<AppData> {
     final after = state.goalById(goalId)!;
     final v = state.goalValue(after);
     final dir = g.descending ? -1 : 1;
+    final reached = after.awaitingChoice && !g.awaitingChoice;
+    if (reached) Analytics.track('goal reached', {'unit': g.unit.name});
     return (
       progress: (v - before) * dir > 0,
       milestone: after.reached.length > steps,
-      reached: after.awaitingChoice && !g.awaitingChoice,
+      reached: reached,
     );
   }
 
@@ -1463,8 +1474,10 @@ class LocaleController extends Notifier<AppLang> {
   }
 
   void set(AppLang lang) {
+    if (lang == state) return;
     ref.read(prefsProvider).setString(_key, lang.name);
     state = lang;
+    Analytics.track('language changed', {'language': lang.name});
   }
 }
 
