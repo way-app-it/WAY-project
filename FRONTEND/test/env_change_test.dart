@@ -3,7 +3,6 @@ import 'package:way/data/dates.dart';
 import 'package:way/models/app_data.dart';
 import 'package:way/models/models.dart';
 import 'package:way/widgets/day_chart.dart';
-import 'package:way/widgets/env_marks.dart';
 
 const _home = Place(
     id: 'home',
@@ -69,20 +68,5 @@ void main() {
     expect(pts.map((p) => p.envChange).toList(),
         [null, null, null, 'Ufficio', null]);
     expect(pts[3].cutBefore, 1);
-  });
-
-  test('media dall\'ultimo cambio d\'ambiente', () {
-    final t = Dates.today();
-    final pts = [
-      DayPoint(Dates.addDays(t, -3), 10),
-      DayPoint(Dates.addDays(t, -2), 10),
-      DayPoint(Dates.addDays(t, -1), 4, envChange: 'Ufficio'),
-      DayPoint(t, 6),
-    ];
-    final r = avgSinceLastEnvChange(pts)!;
-    expect(r.env, 'Ufficio');
-    expect(r.avg, 5);
-    expect(envChangesIn(pts, 0, 3).length, 1);
-    expect(avgSinceLastEnvChange(pts.sublist(0, 2)), isNull);
   });
 }

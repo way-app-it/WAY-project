@@ -671,7 +671,10 @@ extension SabusScoring on AppData {
   }
 
   /// Posizione sulla campana dell'astinenza [0,1]: 0 al pavimento, 1 al picco.
-  static double bellShare(int n, int tau) {
+  static double bellShare(int n, int tau) => bellShareAt(n.toDouble(), tau);
+
+  /// Come [bellShare], anche fra un giorno e l'altro (per disegnare la curva).
+  static double bellShareAt(double n, int tau) {
     final x = tau <= 0 ? 0.0 : n / tau;
     return x * math.exp(1 - x);
   }
@@ -1143,6 +1146,12 @@ extension SabusScoring on AppData {
     if (!scheduledOn(t, day)) return null;
     return taskCounts(t, day);
   }
+
+  /// Esito di [t] in [day] per i grafici di Andamento, con le stesse regole
+  /// della ruggine (vedi [_rustOutcome]). Vale anche per una task archiviata:
+  /// il suo passato resta parte dello storico dell'abitudine.
+  bool? outcomeOn(Task t, DateTime day) =>
+      _rustOutcome(t.archived ? t.copyWith(archived: false) : t, day);
 
   /// Un passo di crescita della ruggine per un'occorrenza mancata di gravita'
   /// [severity]: con 1 e' il passo base ([rustGrowK]); una gravita' S vale

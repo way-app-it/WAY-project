@@ -270,59 +270,6 @@ class S {
       'Bonus +$active%${paused > 0 ? ', +$paused% en pausa' : ''}',
       'Bonus +$active %${paused > 0 ? ', +$paused % en pause' : ''}');
 
-  // --- distribuzione del bonus (Andamento) ---
-  String get bonusDistTitle => _p('Distribuzione bonus', 'Bonus distribution',
-      'Distribución del bonus', 'Répartition du bonus');
-  String get bonusDistInfo => _p(
-      'Il grafico mostra quanto ogni task porta al bonus di oggi. In cima la task che porta di più, in fondo quella che porta di meno.\n\n'
-          'Una task porta bonus con la sua serie (da 3 di fila): conta la lunghezza, fino a 30 giorni, e il livello. Le number portano anche quello che fanno oltre il target (fulmine). Il bonus attivo al centro è già al netto della ruggine, che pesa su tutte le task nella stessa misura.',
-      'The chart shows how much each task brings to today\'s bonus. The task bringing the most is at the top, the one bringing the least at the bottom.\n\n'
-          'A task brings bonus with its streak (from 3 in a row): its length counts, up to 30 days, and so does its level. Number tasks also bring what they do beyond the target (bolt). The active bonus in the middle is already net of rust, which weighs on every task alike.',
-      'El gráfico muestra cuánto aporta cada tarea al bonus de hoy. Arriba la que más aporta, abajo la que menos.\n\n'
-          'Una tarea aporta bonus con su racha (desde 3 seguidas): cuenta la duración, hasta 30 días, y el nivel. Las numéricas aportan también lo que hacen más allá del objetivo (rayo). El bonus activo del centro ya descuenta el óxido, que pesa igual en todas las tareas.',
-      'Le graphique montre combien chaque tâche apporte au bonus du jour. En haut celle qui apporte le plus, en bas celle qui apporte le moins.\n\n'
-          'Une tâche apporte du bonus avec sa série (dès 3 d’affilée) : sa durée compte, jusqu’à 30 jours, ainsi que son niveau. Les tâches chiffrées apportent aussi ce qu’elles font au-delà de l’objectif (éclair). Le bonus actif au centre tient déjà compte de la rouille, qui pèse pareil sur toutes les tâches.');
-  String get bonusDistCenter => _p('ATTIVO', 'ACTIVE', 'ACTIVO', 'ACTIF');
-  String bonusDistRowLabel(String name, int share, int streak, bool over) => _p(
-      '$name, $share% del bonus, serie di $streak${over ? ', oltre il target' : ''}',
-      '$name, $share% of the bonus, streak of $streak${over ? ', beyond target' : ''}',
-      '$name, $share% del bonus, racha de $streak${over ? ', sobre el objetivo' : ''}',
-      '$name, $share % du bonus, série de $streak${over ? ', au-delà de l’objectif' : ''}');
-  String bonusDistChartLabel(int active, int n) => _p(
-      'Grafico a ciambella: $n task portano bonus, bonus attivo +$active%',
-      'Donut chart: $n tasks bring bonus, active bonus +$active%',
-      'Gráfico de anillo: $n tareas aportan bonus, bonus activo +$active%',
-      'Graphique en anneau : $n tâches apportent du bonus, bonus actif +$active %');
-
-  // --- distribuzione della ruggine (Andamento) ---
-  String get rustDistTitle => _p('Distribuzione ruggine', 'Rust distribution',
-      'Distribución del óxido', 'Répartition de la rouille');
-  String get rustDistInfo => _p(
-      'Il grafico mostra quanto ogni task arrugginita pesa sulla ruggine dell\'ambiente, cioè sulla parte di bonus in pausa. In cima la task che pesa di più, in fondo quella che pesa di meno. Accanto alla salute, il numero dopo la freccia circolare dice quante volte di fila completarla per ripulirla.\n\n'
-          'Il peso cresce in fretta quando la salute scende e una task difficile pesa più di una facile. Sopra l\'80% di salute la ruggine è leggera e non pesa ancora: la task compare in fondo, con le task che pesano meno dell\'1%.',
-      'The chart shows how much each rusty task weighs on the environment\'s rust, that is on the paused part of the bonus. The task with the most weight is at the top, the one with the least at the bottom. Next to the health, the number after the circular arrow says how many times in a row to complete it to clean it.\n\n'
-          'The weight grows quickly as health drops, and a hard task weighs more than an easy one. Above 80% health the rust is light and does not weigh yet: the task is listed at the bottom, with the tasks weighing less than 1%.',
-      'El gráfico muestra cuánto pesa cada tarea oxidada en el óxido del ambiente, es decir en la parte del bonus en pausa. Arriba la tarea que más pesa, abajo la que menos. Junto a la salud, el número tras la flecha circular indica cuántas veces seguidas completarla para limpiarla.\n\n'
-          'El peso crece rápido cuando la salud baja y una tarea difícil pesa más que una fácil. Por encima del 80% de salud el óxido es leve y aún no pesa: la tarea aparece al final, con las que pesan menos del 1%.',
-      'Le graphique montre combien chaque tâche rouillée pèse sur la rouille du lieu, c\'est-à-dire sur la part du bonus en pause. En haut la tâche qui pèse le plus, en bas celle qui pèse le moins. À côté de la santé, le nombre après la flèche circulaire indique combien de fois d’affilée la faire pour la nettoyer.\n\n'
-          'Le poids augmente vite quand la santé baisse et une tâche difficile pèse plus qu\'une facile. Au-dessus de 80 % de santé la rouille est légère et ne pèse pas encore : la tâche apparaît en bas, avec celles qui pèsent moins de 1 %.');
-  String get rustDistCenter =>
-      _p('IN PAUSA', 'PAUSED', 'EN PAUSA', 'EN PAUSE');
-  String get rustDistLight => _p('Ruggine leggera: non pesa (o quasi) sul bonus',
-      'Light rust: (almost) no weight on the bonus',
-      'Óxido leve: (casi) no pesa en el bonus',
-      'Rouille légère : ne pèse (presque) pas sur le bonus');
-  String get rustDistOthers => _p('Altre', 'Others', 'Otras', 'Autres');
-  String rustDistRowLabel(String name, int share, int health, int left) => _p(
-      '$name, $share% della ruggine, salute $health%, ~$left di fila per ripulirla',
-      '$name, $share% of the rust, health $health%, ~$left in a row to clean it',
-      '$name, $share% del óxido, salud $health%, ~$left seguidas para limpiarla',
-      '$name, $share % de la rouille, santé $health %, ~$left d’affilée pour la nettoyer');
-  String rustDistChartLabel(int paused, int n) => _p(
-      'Grafico a ciambella: $n task arrugginite, bonus in pausa del $paused%',
-      'Donut chart: $n rusty tasks, $paused% of the bonus paused',
-      'Gráfico de anillo: $n tareas oxidadas, $paused% del bonus en pausa',
-      'Graphique en anneau : $n tâches rouillées, $paused % du bonus en pause');
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
   String get chartLegendBody => _p(
@@ -613,30 +560,8 @@ class S {
       'Change le filtre en haut pour voir les autres tâches du jour.');
 
   // --- trend ---
-  String get monitoring =>
-      _p('Monitoraggio', 'Tracking', 'Seguimiento', 'Suivi');
-  String get trendTitle => 'Trend';
-  String get metricPointsToday =>
-      _p('PUNTI OGGI', 'POINTS TODAY', 'PUNTOS HOY', 'POINTS DU JOUR');
-  String get metricScore =>
-      _p('PUNTEGGIO', 'SCORE', 'PUNTUACIÓN', 'SCORE');
-  String get metricBonus => 'BONUS';
-  String get streakInProgress => _p('Streak in corso', 'Active streaks',
-      'Rachas activas', 'Séries en cours');
-  String get noActiveStreak => _p('Nessuna streak attiva', 'No active streaks',
-      'Sin rachas activas', 'Aucune série active');
-  String get noStreakBody => _p(
-      'Completa le task nei loro giorni: qui le costanze crescono.',
-      'Complete tasks on their days: streaks grow here.',
-      'Completa las tareas en sus días: aquí crecen las rachas.',
-      'Fais tes tâches les bons jours : les séries grandissent ici.');
   String get healthy =>
       _p('SENZA RUGGINE', 'NO RUST', 'SIN ÓXIDO', 'SANS ROUILLE');
-  String get analysis => _p('Analisi', 'Analysis', 'Análisis', 'Analyse');
-  String get modeNumber => _p('Number', 'Numbers', 'Números', 'Nombres');
-  String get modeAbstinence =>
-      _p('Astinenze', 'Abstinences', 'Abstinencias', 'Abstinences');
-  String get modeBonus => 'Bonus';
   String get backToToday => _p('Oggi', 'Today', 'Hoy', 'Aujourd’hui');
   String chartBest(String pts) =>
       _p('record $pts pt', 'best $pts pt', 'récord $pts pt', 'record $pts pt');
@@ -648,9 +573,6 @@ class S {
       'CAMBIO DE ENTORNO', 'CHANGEMENT D\'ENVIRONNEMENT');
   String get envRemoved => _p('ambiente eliminato', 'deleted environment',
       'entorno eliminado', 'environnement supprimé');
-  String avgInEnv(String env, String since) => _p(
-      'media in $env (dal $since)', 'avg in $env (since $since)',
-      'media en $env (desde $since)', 'moyenne en $env (depuis $since)');
   String get chartEnvHint => _p(
       'La linea verticale azzurra segna un cambio d’ambiente da un giorno all’altro, con il nome dell’ambiente in cui sei entrato: aiuta a leggere salti e cali nel trend.',
       'The blue vertical line marks an environment change from one day to the next, with the name of the environment you moved to: it helps explain jumps and drops in the trend.',
@@ -664,39 +586,198 @@ class S {
   String get rangeWeek => _p('7 giorni', '7 days', '7 días', '7 jours');
   String get rangeMonth => _p('30 giorni', '30 days', '30 días', '30 jours');
   String get rangeYear => _p('Storico', 'All', 'Histórico', 'Historique');
-  String get noMeasureTask => _p('Nessuna task a quantità', 'No measured tasks',
-      'Sin tareas de cantidad', 'Aucune tâche mesurée');
-  String get noMeasureBody => _p(
-      'Le task di tipo misura appariranno qui.',
-      'Measure-type tasks will appear here.',
-      'Las tareas de tipo medida aparecerán aquí.',
-      'Les tâches de type mesure apparaîtront ici.');
-  String get noAbstinence => _p('Nessuna astinenza', 'No abstinences',
-      'Sin abstinencias', 'Aucune abstinence');
-  String get noAbstinenceBody => _p(
-      'Le astinenze appariranno qui, con la loro curva.',
-      'Abstinences will appear here, with their curve.',
-      'Las abstinencias aparecerán aquí, con su curva.',
-      'Les abstinences apparaîtront ici, avec leur courbe.');
-  String get avg => _p('MEDIA', 'AVG', 'MEDIA', 'MOY');
-  String get max => _p('MASSIMO', 'MAX', 'MÁXIMO', 'MAX');
-  String get today => _p('OGGI', 'TODAY', 'HOY', 'AUJOURD’HUI');
-  String get peak => _p('PICCO', 'PEAK', 'PICO', 'PIC');
-  String bellNote(int tau) => _p(
-      'Punti della campana: salgono verso il picco (τ=${tau}g) poi calano.',
-      'Bell points: rise to the peak (τ=${tau}d) then fall.',
-      'Puntos de campana: suben al pico (τ=${tau}d) y luego bajan.',
-      'Points en cloche : montent vers le pic (τ=${tau}j) puis descendent.');
+  // Periodo e grafico.
+  String get periodTwoWeeks =>
+      _p('2 settimane', '2 weeks', '2 semanas', '2 semaines');
+  String get periodThreeMonths => _p('3 mesi', '3 months', '3 meses', '3 mois');
+  String get periodAll => _p('Tutto', 'All', 'Todo', 'Tout');
+  String get periodLabel => _p('Periodo', 'Period', 'Periodo', 'Période');
+  String get vsTwoWeeks => _p('sulle 2 settimane prima', 'on the 2 weeks before',
+      'que las 2 semanas anteriores', 'que les 2 semaines d’avant');
+  String get vsThreeMonths => _p('sui 3 mesi prima', 'on the 3 months before',
+      'que los 3 meses anteriores', 'que les 3 mois d’avant');
+  String get vsFirstMonth => _p('sul primo mese', 'on the first month',
+      'que el primer mes', 'que le premier mois');
+  String get trendNoCompare => _p('Ancora poco storico per un confronto',
+      'Not enough history to compare yet',
+      'Aún hay poco historial para comparar',
+      'Pas encore assez d’historique pour comparer');
+  String get trendSame =>
+      _p('Uguale', 'Same', 'Igual', 'Pareil');
+  String moreThan(String v) =>
+      _p('$v in più', '$v more', '$v más', '$v de plus');
+  String lessThan(String v) =>
+      _p('$v in meno', '$v less', '$v menos', '$v de moins');
+  String get pointsPerDay => _p('punti al giorno', 'points a day',
+      'puntos al día', 'points par jour');
+  String get bonusPerDay => _p('di bonus al giorno', 'bonus a day',
+      'de bonus al día', 'de bonus par jour');
+  String get onAverage => _p('in media', 'on average', 'de media', 'en moyenne');
+  String get metricPoints => _p('Punti', 'Points', 'Puntos', 'Points');
+  String get metricBonus => 'Bonus';
+  String pointsUnit(String v) =>
+      _p('$v punti', '$v points', '$v puntos', '$v points');
+  String chartBefore(String v) =>
+      _p('prima $v', 'before $v', 'antes $v', 'avant $v');
+  String chartTarget(String v) =>
+      _p('target $v', 'target $v', 'objetivo $v', 'objectif $v');
+  String get trendEmptyTitle => _p('Ancora nessun giorno registrato',
+      'No days recorded yet', 'Aún no hay días registrados',
+      'Aucun jour enregistré');
+  String get trendEmptyBody => _p(
+      'Completa la prima task: da qui in poi vedrai come vai.',
+      'Complete your first task: from then on you will see how you are doing.',
+      'Completa la primera tarea: a partir de ahí verás cómo vas.',
+      'Fais ta première tâche : tu verras ensuite comment tu avances.');
+  String get trendInfo => _p(
+      'I punti di ogni giorno, bonus incluso. Il periodo in alto vale per il grafico e per le abitudini: più è lungo, più giorni finiscono in un punto (la media).\n\nLa linea tratteggiata è la media del periodo prima. Oggi si vede nel grafico ma non entra nelle medie, perché è ancora in corso. I giorni senza dati sono esclusi e segnati da un taglio.',
+      'Points for each day, bonus included. The period at the top applies to the chart and to the habits: the longer it is, the more days go into one point (their average).\n\nThe dashed line is the average of the period before. Today is on the chart but not in the averages, because it is still going. Days without data are left out and marked by a cut.',
+      'Los puntos de cada día, bonus incluido. El periodo de arriba vale para el gráfico y para los hábitos: cuanto más largo, más días entran en un punto (la media).\n\nLa línea discontinua es la media del periodo anterior. Hoy se ve en el gráfico pero no entra en las medias, porque sigue en curso. Los días sin datos se excluyen y se marcan con un corte.',
+      'Les points de chaque jour, bonus inclus. La période en haut vaut pour le graphique et les habitudes : plus elle est longue, plus un point regroupe de jours (la moyenne).\n\nLe trait pointillé est la moyenne de la période d’avant. Aujourd’hui apparaît sur le graphique mais pas dans les moyennes, car la journée n’est pas finie. Les jours sans données sont exclus et marqués par une coupure.');
+  // Card del bonus di oggi.
+  String get bonusToday =>
+      _p('Bonus di oggi', 'Today’s bonus', 'Bonus de hoy', 'Bonus du jour');
+  String bonusActivePart(int n) =>
+      _p('$n attivo', '$n active', '$n activo', '$n actif');
+  String bonusPausedPart(int n) =>
+      _p('$n in pausa', '$n paused', '$n en pausa', '$n en pause');
+  String get bonusCarriers => _p('Chi lo porta', 'What brings it',
+      'Quién lo aporta', 'Ce qui l’apporte');
+  String get bonusBrakes => _p('Chi lo frena', 'What holds it back',
+      'Quién lo frena', 'Ce qui le freine');
+  String bonusEarned(int n) =>
+      _p('+$n guadagnati', '+$n earned', '+$n ganados', '+$n gagnés');
+  String bonusLost(int n) => _p('−$n per la ruggine', '−$n from rust',
+      '−$n por el óxido', '−$n à cause de la rouille');
+  String get bonusNoCarriers => _p(
+      'Nessuna serie attiva: il bonus parte da 3 di fila.',
+      'No active streak: the bonus starts at 3 in a row.',
+      'Sin rachas activas: el bonus empieza con 3 seguidas.',
+      'Aucune série active : le bonus commence à 3 d’affilée.');
+  String get bonusNoBrakes => _p('Niente ruggine che pesa: bonus pieno.',
+      'No rust weighing on it: full bonus.',
+      'Sin óxido que pese: bonus completo.',
+      'Aucune rouille qui pèse : bonus complet.');
+  String inARow(int n) =>
+      _p('$n di fila', '$n in a row', '$n seguidas', '$n d’affilée');
+  String cleanAfter(int n) => _p('$n di fila e torna pulita',
+      '$n in a row to clean it', '$n seguidas y queda limpia',
+      '$n d’affilée pour nettoyer');
+  String showAllCount(int n) => _p('Mostra tutte ($n)', 'Show all ($n)',
+      'Mostrar todas ($n)', 'Tout afficher ($n)');
+  String get showLess =>
+      _p('Mostra meno', 'Show less', 'Mostrar menos', 'Afficher moins');
+  // Lista delle abitudini.
+  String get yourHabits =>
+      _p('Le tue abitudini', 'Your habits', 'Tus hábitos', 'Tes habitudes');
+  String get habitsRecover =>
+      _p('Da recuperare', 'To recover', 'Por recuperar', 'À rattraper');
+  String get habitsGrowing =>
+      _p('In crescita', 'Growing', 'En alza', 'En progrès');
+  String get habitsFalling => _p('In calo', 'Dropping', 'En baja', 'En baisse');
+  String get habitsStable => _p('Stabili', 'Steady', 'Estables', 'Stables');
+  String get habitsFresh => _p('Ancora senza confronto', 'Nothing to compare yet',
+      'Aún sin comparación', 'Pas encore de comparaison');
+  String get noHabitsTitle => _p('Nessuna abitudine qui', 'No habits here',
+      'Ningún hábito aquí', 'Aucune habitude ici');
+  String get noHabitsBody => _p(
+      'Aggiungi una task a questo ambiente o al Core.',
+      'Add a task to this environment or to the Core.',
+      'Añade una tarea a este entorno o al Core.',
+      'Ajoute une tâche à ce lieu ou au Core.');
+  String avgOnTarget(String avg, String target) => _p(
+      'media $avg, target $target', 'avg $avg, target $target',
+      'media $avg, obj. $target', 'moy. $avg, obj. $target');
+  String timesPct(int pct) => _p('$pct% delle volte', '$pct% of the time',
+      '$pct% de las veces', '$pct % du temps');
+  String cleanDays(int n) => _p(
+      n == 1 ? '1 giorno pulito' : '$n giorni puliti',
+      n == 1 ? '1 clean day' : '$n clean days',
+      n == 1 ? '1 día limpio' : '$n días limpios',
+      n == 1 ? '1 jour sans' : '$n jours sans');
+  // Dettaglio di un'abitudine.
+  String get backLabel => _p('Indietro', 'Back', 'Atrás', 'Retour');
+  String get whereBest => _p('Dove ti riesce meglio', 'Where it goes best',
+      'Dónde te va mejor', 'Où ça marche le mieux');
+  String timesOf(int total) => _p('volte su $total previste',
+      'times out of $total planned', 'veces de $total previstas',
+      'fois sur $total prévues');
+  String weeksOf(int total) => _p('settimane su $total', 'weeks out of $total',
+      'semanas de $total', 'semaines sur $total');
+  String sinceDay(String d) => _p('Dal $d a oggi', 'From $d to today',
+      'Del $d a hoy', 'Du $d à aujourd’hui');
+  String get dayDone => _p('Fatta', 'Done', 'Hecha', 'Faite');
+  String get dayKept => _p('Intatta', 'Kept', 'Intacta', 'Intacte');
+  String get dayMissed => _p('Saltata', 'Missed', 'Saltada', 'Manquée');
+  String get dayBroken => _p('Infranta', 'Broken', 'Rota', 'Rompue');
+  String get dayNotPlanned =>
+      _p('Non prevista', 'Not planned', 'No prevista', 'Pas prévue');
+  String get byWeekday => _p('Per giorno della settimana', 'By day of the week',
+      'Por día de la semana', 'Par jour de la semaine');
+  String worstWeekday(String d) => _p('Il giorno più difficile è $d',
+      'The hardest day is $d', 'El día más difícil es $d',
+      'Le jour le plus difficile est $d');
+  String ofCount(int a, int b) =>
+      _p('$a su $b', '$a of $b', '$a de $b', '$a sur $b');
+  String peakIn(int days) => _p(
+      days == 1 ? 'Domani sei al picco: è quando resistere vale di più.'
+          : 'Fra $days giorni sei al picco: è quando resistere vale di più.',
+      days == 1 ? 'You peak tomorrow: that is when holding on is worth the most.'
+          : 'You peak in $days days: that is when holding on is worth the most.',
+      days == 1 ? 'Mañana llegas al pico: es cuando más vale resistir.'
+          : 'En $days días llegas al pico: es cuando más vale resistir.',
+      days == 1 ? 'Demain tu es au pic : c’est là que tenir vaut le plus.'
+          : 'Dans $days jours tu es au pic : c’est là que tenir vaut le plus.');
+  String get peakNow => _p('Sei al picco: oggi resistere vale più che mai.',
+      'You are at the peak: holding on is worth the most today.',
+      'Estás en el pico: hoy resistir vale más que nunca.',
+      'Tu es au pic : tenir vaut plus que jamais aujourd’hui.');
+  String get peakPassed => _p(
+      'Il picco è alle spalle: ogni giorno pesa un po’ meno.',
+      'The peak is behind you: each day weighs a little less.',
+      'El pico quedó atrás: cada día pesa un poco menos.',
+      'Le pic est derrière toi : chaque jour pèse un peu moins.');
+  String bellChartLabel(int day, int peak) => _p(
+      'Curva dei punti: oggi giorno $day, picco al giorno $peak',
+      'Points curve: today is day $day, peak at day $peak',
+      'Curva de puntos: hoy día $day, pico en el día $peak',
+      'Courbe des points : aujourd’hui jour $day, pic au jour $peak');
+  String bellToday(int n) =>
+      _p('oggi, $n', 'today, $n', 'hoy, $n', 'aujourd’hui, $n');
+  String bellPeak(int n) => _p('picco, $n', 'peak, $n', 'pico, $n', 'pic, $n');
+  String get yourRuns => _p('Le tue serie, in giorni', 'Your runs, in days',
+      'Tus rachas, en días', 'Tes séries, en jours');
+  String get runCurrent =>
+      _p('In corso', 'Current', 'En curso', 'En cours');
+  String runUntil(String d) =>
+      _p('Fino al $d', 'Until $d', 'Hasta el $d', 'Jusqu’au $d');
+  String get nextMilestones => _p('Prossimi traguardi', 'Next milestones',
+      'Próximas metas', 'Prochaines étapes');
+  String get milestonePeak => _p('Picco dei punti', 'Points peak',
+      'Pico de puntos', 'Pic des points');
+  String get milestoneBeatLast => _p('Battere l’ultima serie',
+      'Beat your last run', 'Superar la última racha',
+      'Battre la dernière série');
+  String get milestoneEnd => _p('Fine dell’astinenza', 'End of the abstinence',
+      'Fin de la abstinencia', 'Fin de l’abstinence');
+  String inDays(int n) => _p(n == 1 ? 'domani' : 'fra $n giorni',
+      n == 1 ? 'tomorrow' : 'in $n days', n == 1 ? 'mañana' : 'en $n días',
+      n == 1 ? 'demain' : 'dans $n jours');
+  String get onTodayBonus => _p('Sul bonus di oggi', 'On today’s bonus',
+      'En el bonus de hoy', 'Sur le bonus du jour');
+  String get factBrings => _p('Porta', 'Brings', 'Aporta', 'Apporte');
+  String get factTakes => _p('Toglie', 'Takes away', 'Quita', 'Enlève');
+  String get factStreak => _p('Serie', 'Streak', 'Racha', 'Série');
+  String get factHealth => _p('Salute', 'Health', 'Salud', 'Santé');
+  String get factClean =>
+      _p('Per ripulirla', 'To clean it', 'Para limpiarla', 'Pour la nettoyer');
+  String get taskSheetLabel => _p('Apri la task', 'Open the task',
+      'Abrir la tarea', 'Ouvrir la tâche');
   String variantsMergedNote(int n) => _p(
-      'Unisce le $n varianti di questa abitudine (somma per giorno).',
-      'Merges the $n variants of this habit (summed per day).',
-      'Une las $n variantes de este hábito (suma por día).',
-      'Regroupe les $n variantes de cette habitude (somme par jour).');
-  String get bonusTimeNote => _p(
-      'Bonus costanza effettivo ogni giorno, in % (si mette in pausa con la ruggine).',
-      'Effective consistency bonus each day, in % (paused by rust).',
-      'Bonus de constancia efectivo cada día, en % (se pausa con el óxido).',
-      'Bonus de régularité effectif chaque jour, en % (mis en pause par la rouille).');
+      'Unisce le $n varianti di questa abitudine.',
+      'Merges the $n variants of this habit.',
+      'Une las $n variantes de este hábito.',
+      'Regroupe les $n variantes de cette habitude.');
 
   // --- wizard creazione (condiviso task_wizard / first_run) ---
   String taskCreated(String name) => _p('Task creata: $name',

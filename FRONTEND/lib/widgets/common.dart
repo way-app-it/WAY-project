@@ -64,12 +64,12 @@ class DifficultyPill extends StatelessWidget {
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({
     super.key,
-    required this.eyebrow,
+    this.eyebrow,
     required this.title,
     this.trailing,
   });
 
-  final String eyebrow;
+  final String? eyebrow;
   final String title;
   final Widget? trailing;
 
@@ -85,8 +85,11 @@ class ScreenHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(eyebrow.toUpperCase(), style: WayFonts.label(color: c.inkFaint)),
-                const SizedBox(height: 3),
+                if (eyebrow != null) ...[
+                  Text(eyebrow!.toUpperCase(),
+                      style: WayFonts.label(color: c.inkFaint)),
+                  const SizedBox(height: 3),
+                ],
                 Text(
                   title,
                   style: WayFonts.display(size: 27, color: c.ink, letterSpacing: -0.8),

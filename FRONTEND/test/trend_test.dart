@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:way/data/dates.dart';
+import 'package:way/data/seed.dart';
+import 'package:way/l10n/strings.dart';
+import 'package:way/models/app_data.dart';
+import 'package:way/models/models.dart';
+import 'package:way/models/trend.dart';
+import 'package:way/screens/habit_trend_screen.dart';
+import 'package:way/screens/trend_screen.dart';
+import 'package:way/state/providers.dart';
+import 'package:way/theme/way_theme.dart';
+import 'package:way/widgets/trend_parts.dart';
+
+DateTime _ago(int n) => Dates.addDays(Dates.today(), -n);
+
+Task _task(String id, TaskKind kind,
+        {double target = 10,
+        int age = 60,
+        String? variantOf,
+        int tau = 14}) =>
+    Task(
+      id: id,
+      name: id,
+      iconKey: 'book',
+      description: '',
+      days: const [0, 1, 2, 3, 4, 5, 6],
+      criteria: const [],
+      kind: kind,
+      reward: RewardCurve.linear,
+      target: target,
+      level: 1,
+      tau: tau,
+      createdOn: _ago(age),
+      streakSince: _ago(age),
+      variantOf: variantOf,
+    );
+
+/// Un ambiente con [tasks] e il log dato da [value] (giorni fa -> valore).
+AppData _data(List<Task> tasks, double Function(Task, int ago) value,
+        {int days = 60, Map<String, String> placeLast = const {}}) =>
+    buildEmptyData().copyWith(
+      onboarding: OnboardingState.finished,
+      tasks: tasks,
+      coreIds: [for (final t in tasks) t.id],
+      places: const [
+        Place(id: 'casa', name: 'Casa', glyphKey: 'home', description: '',
+            useCore: true, taskIds: []),
+        Place(id: 'uff', name: 'Ufficio', glyphKey: 'building',
+            description: '', useCore: true, taskIds: []),
+      ],
+      activePlaceId: 'casa',
+      placeLast: placeLast,
+      log: {
+        for (var i = days; i >= 0; i--)
+          Dates.key(_ago(i)): {for (final t in tasks) t.id: value(t, i)},
+      },
+    );
+
+HabitTrend _one(AppData d, [TrendPeriod p = TrendPeriod.twoWeeks]) =>
+    d.habitTrends(p, Dates.today()).single;
+
+Future<ProviderContainer> _container(AppData data) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final c = ProviderContainer(overrides: [
+    prefsProvider.overrideWithValue(prefs),
+    bootstrapProvider
+        .overrideWithValue(Bootstrap(mode: PrototypeMode.zero, data: data)),
+  ]);
+  addTearDown(c.dispose);
+  return c;
+}
+
+Future<void> _pump(WidgetTester tester, ProviderContainer c, Widget child,
+    {AppLang lang = AppLang.it, Size size = const Size(1170, 2532)}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    key: UniqueKey(),
+    container: c,
+    child: L10nScope(
+      strings: S(lang),
+      child: MaterialApp(theme: WayTheme.build(), home: Scaffold(body: child)),
+    ),
+  ));
+  await tester.pump();
+}
+
+void main() {
+  group('apportion', () {
+    test('gli interi sommano sempre al totale', () {
+      expect(apportion(22, [1, 1, 1]), [8, 7, 7]);
+      expect(apportion(3, [.5, .3, .1, .1]).fold(0, (a, b) => a + b), 3);
+      expect(apportion(0, [1, 2]), [0, 0]);
+      expect(apportion(5, []), isEmpty);
+    });
+  });
+
+  group('periodo', () {
+    test('oggi non entra nella media, il confronto e\' col periodo prima', () {
+      final t = _task('a', TaskKind.measure);
+      final d = _data([t], (_, i) => i == 0 ? 0 : (i <= 13 ? 20 : 10));
+      final h = _one(d);
+      expect(h.compare.now, 20);
+      expect(h.compare.before, 10);
+      expect(h.status, HabitStatus.growing);
+    });
+
+    test('senza storico prima non c\'e\' confronto', () {
+      final t = _task('a', TaskKind.measure, age: 5);
+      final d = _data([t], (_, i) => 10, days: 5);
+      expect(_one(d).compare.before, isNull);
+      expect(_one(d).status, HabitStatus.fresh);
+      expect(d.trendWindow(TrendPeriod.all, Dates.today()).prevFrom, isNull);
+    });
+
+    test('"Tutto" si confronta col primo mese', () {
+      final t = _task('a', TaskKind.measure, age: 99);
+      final d = _data([t], (_, i) => i >= 70 ? 10 : 30, days: 99);
+      final w = d.trendWindow(TrendPeriod.all, Dates.today());
+      expect(w.from, _ago(99));
+      expect(w.prevTo, _ago(70));
+      expect(_one(d, TrendPeriod.all).compare.before, 10);
+    });
+
+    test('i giorni assenti sono neutri', () {
+      final t = _task('a', TaskKind.complete);
+      var d = _data([t], (_, i) => 1);
+      d = d.copyWith(log: {...d.log}..remove(Dates.key(_ago(3))));
+      expect(_one(d).compare.now, 1);
+    });
+  });
+
+  group('abitudini', () {
+    test('chi pesa sul bonus per la ruggine e\' da recuperare', () {
+      final t = _task('a', TaskKind.complete);
+      final d = _data([t.copyWith(rust: .6)], (_, i) => i < 5 ? 0 : 1);
+      expect(_one(d).status, HabitStatus.recover);
+    });
+
+    test('le varianti sono una riga sola', () {
+      final a = _task('a', TaskKind.complete);
+      final b = _task('b', TaskKind.complete, variantOf: 'a');
+      final d = _data([a, b], (t, i) => (t.id == 'a') == i.isEven ? 1 : 0);
+      expect(_one(d).compare.now, 1);
+    });
+
+    test('un numero saltato dove non e\' in scope non conta come zero', () {
+      final t = _task('a', TaskKind.measure);
+      var d = _data([t], (_, i) => i == 4 ? 0 : 10);
+      d = d.copyWith(scopeDays: {Dates.key(_ago(4)): const ['altro']});
+      expect(_one(d).compare.now, 10);
+    });
+
+    test('serie passate di un\'astinenza', () {
+      final t = _task('a', TaskKind.abstinence, age: 30);
+      final d = _data([t], (_, i) => i == 10 || i == 25 ? 1 : 0, days: 30);
+      final runs = d.pastRuns(t, Dates.today());
+      expect(runs.map((r) => r.days), [14, 5]);
+      expect(runs.first.end, _ago(11));
+    });
+  });
+
+  test('medie per ambiente solo se ce n\'e\' piu\' di uno', () {
+    final t = _task('a', TaskKind.measure);
+    double v(Task _, int i) => i <= 5 ? 4 : 10;
+    final today = Dates.today();
+    Map<String, String> places(int office) => {
+          for (var i = 1; i <= 60; i++)
+            Dates.key(_ago(i)): i <= office ? 'uff' : 'casa',
+        };
+    final one = _data([t], v, placeLast: places(0));
+    final two = _data([t], v, placeLast: places(5));
+    List<EnvAverage> of(AppData d) => d.envAverages(
+        d.trendWindow(TrendPeriod.twoWeeks, today),
+        today,
+        (x) => d.habitValueOn([t], x));
+    expect(of(one), isEmpty);
+    expect(of(two).map((e) => (e.name, e.value, e.days)),
+        [('Casa', 10.0, 8), ('Ufficio', 4.0, 5)]);
+  });
+
+  test('le parti del bonus sommano ai totali mostrati', () {
+    final seed = buildProxyData();
+    final d = seed.copyWith(tasks: [
+      for (final t in seed.tasks)
+        t.copyWith(rust: t.id == 'task-socialita' ? .6 : t.rust),
+    ]);
+    final b = d.bonusBreakdown(Dates.today());
+    int sum(List<BonusPart> l) => l.fold(0, (a, e) => a + e.points);
+    expect(b.earned, greaterThan(0));
+    expect(sum(b.carriers), b.earned);
+    expect(sum(b.brakes), b.paused);
+    expect(b.brakes, isNotEmpty);
+  });
+
+  testWidgets('Andamento si costruisce in ogni periodo e lingua',
+      (tester) async {
+    final c = await _container(buildProxyData());
+    for (final lang in AppLang.values) {
+      await _pump(tester, c, const TrendScreen(),
+          lang: lang, size: const Size(960, 9000));
+      final s = S(lang);
+      for (final p in TrendPeriod.values) {
+        await tester.tap(find.text(PeriodPicker.label(s, p)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      await tester.tap(find.text(s.metricBonus));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(s.bonusPerDay), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('Andamento senza dati', (tester) async {
+    await _pump(
+        tester,
+        await _container(
+            buildEmptyData().copyWith(onboarding: OnboardingState.finished)),
+        const TrendScreen(), size: const Size(960, 6000));
+    const s = S(AppLang.it);
+    expect(find.text(s.trendEmptyTitle), findsOneWidget);
+    expect(find.text(s.noHabitsTitle), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('da una riga si apre il dettaglio col periodo scelto',
+      (tester) async {
+    await _pump(
+        tester, await _container(buildProxyData()), const TrendScreen(),
+        size: const Size(1170, 9000));
+    await tester.tap(find.text('3 mesi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lettura').last);
+    await tester.pumpAndSettle();
+    final detail =
+        tester.widget<HabitTrendScreen>(find.byType(HabitTrendScreen));
+    expect(detail.period, TrendPeriod.threeMonths);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('dettaglio di ogni task della demo', (tester) async {
+    final data = buildProxyData();
+    final c = await _container(data);
+    for (final lang in AppLang.values) {
+      for (final t in data.tasks) {
+        await _pump(tester, c,
+            HabitTrendScreen(taskId: t.id, period: TrendPeriod.all),
+            lang: lang, size: const Size(960, 6000));
+        expect(tester.takeException(), isNull, reason: '${t.name} $lang');
+        expect(find.text(S(lang).onTodayBonus), findsOneWidget);
+      }
+    }
+    await tester.pump(const Duration(seconds: 3));
+  });
+}
