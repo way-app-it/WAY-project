@@ -1301,10 +1301,15 @@ class AppController extends Notifier<AppData> {
     // Fix: se un trigger passa da fatto -> non fatto, decheck a CASCATA le
     // dipendenti (prima restavano "spuntate ma spente", ambiguo).
     if (wasDone && !isDone) {
-      for (final dep in state.tasks) {
-        if (dep.id == task.id || !dep.isCodependent) continue;
-        if (dep.triggerId != task.id) continue;
-        if ((entry[dep.id] ?? 0) > 0) entry[dep.id] = 0.0;
+      final undone = <String>{task.id};
+      final queue = [task.id];
+      while (queue.isNotEmpty) {
+        final trigId = queue.removeLast();
+        for (final dep in state.tasks) {
+          if (dep.triggerId != trigId || !undone.add(dep.id)) continue;
+          if ((entry[dep.id] ?? 0) > 0) entry[dep.id] = 0.0;
+          queue.add(dep.id);
+        }
       }
     }
 

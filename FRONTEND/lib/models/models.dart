@@ -78,6 +78,11 @@ int? windowMinuteFromJson(Map<String, dynamic> j, String key) {
 /// Fine giornata: la finestra puo' chiudere a mezzanotte (24:00).
 const int dayEndMin = 24 * 60;
 
+/// Orario di partenza di una task nuova: 06:00-24:00, cosi' chi finisce tardi
+/// puo' ancora segnarla.
+const int defaultStartMin = 6 * 60;
+const int defaultEndMin = dayEndMin;
+
 /// La finestra copre tutta la giornata (00:00-24:00)?
 bool isAllDayWindow(int startMin, int endMin) =>
     startMin <= 0 && endMin >= dayEndMin;
@@ -88,13 +93,13 @@ bool isAllDayWindow(int startMin, int endMin) =>
 bool kindAllowsAllDay(TaskKind kind) => kind == TaskKind.maintenance;
 
 /// Finestra dopo il cambio di tipo [from] -> [to]: il "tutto il giorno" scelto
-/// col mantenimento non passa ai tipi che non lo offrono (torna 06-23).
+/// col mantenimento non passa ai tipi che non lo offrono (torna 06-24).
 ({int start, int end}) windowOnKindChange(
         TaskKind from, TaskKind to, int startMin, int endMin) =>
     kindAllowsAllDay(from) &&
             !kindAllowsAllDay(to) &&
             isAllDayWindow(startMin, endMin)
-        ? (start: 6 * 60, end: 23 * 60)
+        ? (start: defaultStartMin, end: defaultEndMin)
         : (start: startMin, end: endMin);
 
 /// "HH:MM" di un minuto del giorno (24*60 -> "24:00").
