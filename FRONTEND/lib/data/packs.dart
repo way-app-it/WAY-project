@@ -57,7 +57,7 @@ class TaskSeed {
     this.target = 1,
     this.days = const [0, 1, 2, 3, 4, 5, 6],
     this.start = 6,
-    this.end = 23,
+    this.end = 24,
     this.period = DomainPeriod.daily,
     this.criteria = const [],
     this.anchorKey,

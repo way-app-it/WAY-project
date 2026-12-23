@@ -68,7 +68,8 @@ class TimeWindowEditor extends StatefulWidget {
 class _TimeWindowEditorState extends State<TimeWindowEditor> {
   // Orario da ripristinare quando si spegne "Tutto il giorno" (di partenza
   // quello di default di una task nuova).
-  ({int start, int end}) _previous = (start: 6 * 60, end: 23 * 60);
+  ({int start, int end}) _previous =
+      (start: defaultStartMin, end: defaultEndMin);
 
   int get startMin => widget.startMin;
   int get endMin => widget.endMin;
