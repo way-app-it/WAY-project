@@ -111,7 +111,7 @@ class DayFlower extends StatelessWidget {
               border: Border.all(color: on ? c.accent : c.line),
             ),
             child: Text(
-              Dates.dayShort[index],
+              context.s.dayShort[index],
               style: WayFonts.display(
                 size: 15,
                 weight: FontWeight.w600,

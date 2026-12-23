@@ -5,6 +5,7 @@ import '../data/glyphs.dart';
 import '../data/packs.dart';
 import '../l10n/strings.dart';
 import '../models/app_data.dart';
+import '../screens/task_wizard.dart';
 import '../services/analytics.dart';
 import '../state/providers.dart';
 import '../theme/way_colors.dart';
@@ -13,7 +14,7 @@ import '../theme/way_theme.dart';
 /// Onboarding del primo utilizzo, orientato alla retention.
 ///
 /// Non fa il tour dei pulsanti: porta l'utente al valore in fretta.
-/// Promessa -> scegli un sistema pronto -> attivalo -> promemoria ->
+/// Promessa -> scegli un sistema pronto (o crea la prima task) -> promemoria ->
 /// "domani ritrovi i tuoi rituali qui". Il vecchio tour a riflettore e'
 /// stato ritirato (gli stage restano nell'enum solo per compatibilita').
 class OnboardingOverlay extends ConsumerWidget {
@@ -30,7 +31,7 @@ class OnboardingOverlay extends ConsumerWidget {
   }
 }
 
-enum _FlowStep { intro, pick, preview, notify, stats, promise }
+enum _FlowStep { intro, pick, preview, own, places, notify, stats, promise }
 
 /// Le scelte del passo "cosa vuoi costruire": etichetta, sottotitolo, pack.
 class _PickOption {
@@ -38,7 +39,9 @@ class _PickOption {
   final String label;
   final String sub;
   final String icon;
-  final String packId;
+
+  /// null = nessun pack: si parte da zero.
+  final String? packId;
 }
 
 class _WelcomeFlow extends ConsumerStatefulWidget {
@@ -59,6 +62,7 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
         _PickOption(s.obPickMorning, '', 'coffee', 'morning'),
         _PickOption(s.obPickTraining, '', 'gym', 'training'),
         _PickOption(s.obPickFocus, '', 'bolt', 'focus'),
+        _PickOption(s.obPickOwn, s.obPickOwnSub, 'write', null),
       ];
 
   /// Il consenso alle statistiche si chiede solo se questa build le ha
@@ -77,6 +81,17 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
     final pack = habitPackById(_packId);
     if (pack != null) ref.read(appProvider.notifier).applyPack(pack);
     setState(() => _step = _FlowStep.notify);
+  }
+
+  /// "Parto da zero": il wizard vero, con i consigli per la prima task.
+  /// Chi annulla torna qui e puo' riprovare o rimandare.
+  Future<void> _createFirst() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const TaskWizard(first: true)),
+    );
+    if (created == true && mounted) {
+      setState(() => _step = _FlowStep.places);
+    }
   }
 
   Future<void> _askNotify() async {
@@ -103,6 +118,8 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
             _FlowStep.intro => _intro(c),
             _FlowStep.pick => _pick(c),
             _FlowStep.preview => _preview(c),
+            _FlowStep.own => _own(c),
+            _FlowStep.places => _places(c),
             _FlowStep.notify => _notify(c),
             _FlowStep.stats => _stats(c),
             _FlowStep.promise => _promise(c),
@@ -146,7 +163,12 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
                     c: c,
                     option: o,
                     onTap: () => setState(() {
-                      _packId = o.packId;
+                      final pack = o.packId;
+                      if (pack == null) {
+                        _step = _FlowStep.own;
+                        return;
+                      }
+                      _packId = pack;
                       _step = _FlowStep.preview;
                     }),
                   ),
@@ -240,6 +262,46 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
     );
   }
 
+  Widget _own(WayColors c) {
+    final s = context.s;
+    return Stack(
+      children: [
+        _Frame(
+          c: c,
+          kicker: s.obOwnKicker,
+          title: s.obOwnTitle,
+          body: s.obOwnBody,
+          hero: Icon(Icons.edit_rounded, size: 64, color: c.accent),
+          primary: _Btn(s.obOwnCreate, _createFirst),
+          secondary: _Btn(
+            s.obOwnLater,
+            () => setState(() => _step = _FlowStep.notify),
+            ghost: true,
+          ),
+        ),
+        IconButton(
+          tooltip: s.obBack,
+          icon: Icon(Icons.arrow_back_rounded, color: c.inkSoft),
+          onPressed: () => setState(() => _step = _FlowStep.pick),
+        ),
+      ],
+    );
+  }
+
+  /// Dopo la prima task: a cosa servono Core e ambienti.
+  Widget _places(WayColors c) {
+    final s = context.s;
+    return _Frame(
+      c: c,
+      kicker: s.obPlacesKicker,
+      title: s.obPlacesTitle,
+      body: s.obPlacesBody,
+      hero: Icon(Icons.place_outlined, size: 64, color: c.accent),
+      primary: _Btn(
+          s.obPlacesOk, () => setState(() => _step = _FlowStep.notify)),
+    );
+  }
+
   Widget _notify(WayColors c) {
     final s = context.s;
     return _Frame(
@@ -278,11 +340,12 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
 
   Widget _promise(WayColors c) {
     final s = context.s;
+    final empty = ref.watch(appProvider).tasks.isEmpty;
     return _Frame(
       c: c,
       kicker: s.obPromiseKicker,
-      title: s.obPromiseTitle,
-      body: s.obPromiseBody,
+      title: empty ? s.obPromiseEmptyTitle : s.obPromiseTitle,
+      body: empty ? s.obPromiseEmptyBody : s.obPromiseBody,
       hero: _logo(c),
       primary: _Btn(
         s.obGo,

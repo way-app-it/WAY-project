@@ -158,6 +158,12 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     }
   }
 
+  /// Cambiata la lingua del telefono ad app aperta: la segue, se non ne e'
+  /// stata scelta una in Account.
+  @override
+  void didChangeLocales(List<Locale>? locales) =>
+      ref.invalidate(localeProvider);
+
   /// Avvisi attivi sui progressi (issue 47): record superati tra [prev] e
   /// [next], ruggine e bonus rispetto all'ultimo avviso. Vanno in coda,
   /// dietro al premio del check-in se c'e', e vibrano quando compaiono.
@@ -242,6 +248,11 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       // capsula per primo, gli avvisi sui progressi si mettono in coda.
       Future.microtask(() => _checkProgress(prev, next));
     });
+
+    // Anche i promemoria gia' in coda passano alla nuova lingua.
+    ref.listen<AppLang>(localeProvider, (_, lang) => ref
+        .read(notificationsProvider)
+        .setLanguage(lang, ref.read(appProvider)));
 
     return Scaffold(
       backgroundColor: c.canvas,

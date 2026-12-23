@@ -33,7 +33,7 @@ Future<void> main() async {
   unawaited(Analytics.start(
       consent: prefs.getBool(analyticsConsentKey) ?? false));
 
-  final notif = NotificationService();
+  final notif = NotificationService(startLang(prefs));
   try {
     await notif.init();
   } catch (e, s) {

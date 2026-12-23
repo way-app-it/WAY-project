@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../data/dates.dart';
 import '../data/glyphs.dart';
 import '../data/icon_keywords.dart';
 import '../models/models.dart';
@@ -18,7 +17,11 @@ import 'wizard_scaffold.dart';
 enum _Stage { identity, kind, duration, criteria, placement }
 
 class TaskWizard extends ConsumerStatefulWidget {
-  const TaskWizard({super.key});
+  const TaskWizard({super.key, this.first = false});
+
+  /// Prima task, dall'onboarding: un consiglio a ogni passo e scelte di
+  /// partenza che la rendono subito attiva (tutti i giorni, Core session).
+  final bool first;
 
   // Solo creazione: modifica, upgrade e riconfigurazione passano tutti da
   // TaskEditorScreen (editor unico).
@@ -41,7 +44,8 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
     final s = suggestIcon(_name.text);
     if (s != null) _iconKey = s;
   }
-  final List<int> _days = [];
+  late final List<int> _days =
+      widget.first ? [0, 1, 2, 3, 4, 5, 6] : [];
   final List<Criterion> _criteria = [];
   bool _newestFirst = true;
   TaskKind _kind = TaskKind.complete;
@@ -61,7 +65,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
   int _windowMinutes = 120;
 
   // Collocazione (ultimo passo): nucleo e/o ambienti, scelti subito.
-  bool _toCore = false;
+  late bool _toCore = widget.first;
   final Set<String> _placeIds = {};
 
   bool get _canCodep =>
@@ -139,7 +143,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
     for (final pid in _placeIds) {
       notifier.addTaskToPlace(pid, task.id, alsoTrigger: task.triggerId);
     }
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
     showToast(context, context.s.taskCreated(task.name));
   }
 
@@ -172,15 +176,34 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
           : context.s.continueLabel,
       onNext: _stepValid ? _next : null,
       onBack: _step > 0 ? () => setState(() => _step--) : null,
-      body: switch (stage) {
+      body: widget.first
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExplainBox(_firstTip(stage)),
+                const SizedBox(height: 16),
+                _body(stage),
+              ],
+            )
+          : _body(stage),
+    );
+  }
+
+  Widget _body(_Stage stage) => switch (stage) {
         _Stage.identity => _stepIdentity(),
         _Stage.kind => _stepKind(),
         _Stage.duration => _stepDuration(),
         _Stage.criteria => _stepCriteria(),
         _Stage.placement => _stepPlacement(),
-      },
-    );
-  }
+      };
+
+  String _firstTip(_Stage stage) => switch (stage) {
+        _Stage.identity => context.s.firstTaskName,
+        _Stage.kind => context.s.firstTaskKind,
+        _Stage.duration => context.s.firstTaskDays,
+        _Stage.criteria => context.s.firstTaskCriteria,
+        _Stage.placement => context.s.firstTaskPlace,
+      };
 
   Widget _stepPlacement() {
     final c = context.c;
@@ -435,7 +458,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
                                   color: on ? c.accent : c.line),
                               borderRadius: BorderRadius.circular(11),
                             ),
-                            child: Text(Dates.dayShort[i],
+                            child: Text(context.s.dayShort[i],
                                 style: WayFonts.mono(
                                     size: 12,
                                     weight: FontWeight.w700,
@@ -667,7 +690,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
                               color: _tau == p.$1 ? context.c.accent : context.c.line),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text('${p.$2}\n${p.$1}gg',
+                        child: Text('${p.$2}\n${context.s.daysAbbr(p.$1)}',
                             textAlign: TextAlign.center,
                             style: WayFonts.mono(size: 10.5, color: context.c.inkSoft)),
                       ),
