@@ -225,6 +225,11 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
                 children: [
+                  if (widget.mode == TaskEditMode.reconfig) ...[
+                    Text(context.s.reviewCleansRust,
+                        style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
+                    const SizedBox(height: 14),
+                  ],
                   // ---- NOME E ICONA (sempre modificabili, ma non nel level
                   // up: li cambi quando vuoi dalla modifica) ----
                   if (!_isUpgrade) ...[

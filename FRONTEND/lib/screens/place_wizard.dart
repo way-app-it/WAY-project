@@ -159,11 +159,22 @@ class _PlaceWizardState extends ConsumerState<PlaceWizard> {
                   final trig = task.triggerId;
                   final pullTrigger = trig != null &&
                       !_taskIds.contains(trig) &&
+                      data.variantsIn(_taskIds, trig).isEmpty &&
                       !data.isCore(trig);
+                  // Una sola variante per ambiente: questa prende il posto di
+                  // quella gia' scelta.
+                  final old = data.variantsIn(_taskIds, task.id);
                   setState(() {
+                    _taskIds.removeWhere((id) => old.any((o) => o.id == id));
                     _taskIds.add(task.id);
                     if (pullTrigger) _taskIds.add(trig);
                   });
+                  if (old.isNotEmpty) {
+                    showToast(
+                        context,
+                        context.s.variantReplaced(task.name, task.level,
+                            old.first.name, old.first.level));
+                  }
                   if (pullTrigger) {
                     showToast(
                         context,

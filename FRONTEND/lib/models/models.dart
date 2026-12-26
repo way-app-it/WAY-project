@@ -125,7 +125,6 @@ class Task {
     this.endMin = 23 * 60,
     this.period = DomainPeriod.daily,
     this.tau = 14,
-    this.fail = 0,
     this.streakSince,
     this.createdOn,
     this.editableUntil,
@@ -143,6 +142,7 @@ class Task {
     this.triggerAnchorKey,
     this.rust = 0,
     this.rustSince,
+    this.rustResets = const [],
     this.companionOf,
     this.companionLevel = 0,
     this.boost = TaskBoost.none,
@@ -152,8 +152,9 @@ class Task {
   /// Variante: id della task principale di cui questa e' una variante (stessa
   /// abitudine, pensata per un altro ambiente: es. "Pulizie" di casa e
   /// dell'ufficio). Ogni variante resta una task a se' (livello, ruggine,
-  /// storico propri); il legame serve solo a mostrarle insieme nella lista
-  /// Task. null = task principale o task senza varianti.
+  /// storico propri); il legame le mostra insieme nella lista Task e fa valere
+  /// una sola variante per volta: quella dell'ambiente attivo ha la priorita'
+  /// su quella del nucleo. null = task principale o task senza varianti.
   final String? variantOf;
 
   bool get isVariant => variantOf != null;
@@ -188,10 +189,6 @@ class Task {
 
   /// Astinenza: durata della fase critica (giorni) per la curva a campana.
   final int tau;
-
-  /// Fallimenti consecutivi (ciclo di vita, verso la riconfigurazione).
-  /// I successi non si salvano: si derivano dal log (derivedStreak).
-  final int fail;
 
   /// Data da cui contare lo streak (azzerata con "Mantieni").
   final DateTime? streakSince;
@@ -246,14 +243,26 @@ class Task {
   /// Ruggine: trascuramento accumulato [0,1]. Cresce in modo asintotico quando
   /// la task viene mancata, si ripara in modo lineare con la costanza. Abbassa
   /// la salute dell'ambiente (tetto della % giornaliera). E' derivata dal log
-  /// (fold): editare/upgrade/riconfigurare NON la resetta; solo il level down,
-  /// spostando [rustSince].
+  /// (fold): editare e salire di livello NON la resettano; la ripuliscono la
+  /// review (con o senza level down) e la riattivazione, via [withCleanRust].
   final double rust;
 
-  /// Data da cui il fold della ruggine riparte: impostata al level down per
+  /// Data da cui il fold della ruggine riparte: impostata dalla review per
   /// dare davvero un foglio pulito (il fold ignora lo storico precedente).
   /// null = fold sulla finestra piena.
   final DateTime? rustSince;
+
+  /// Ripartenze precedenti a [rustSince], dalla piu' vecchia: servono a
+  /// ricostruire la ruggine com'era nei giorni passati (i grafici non devono
+  /// cambiare quando una review ripulisce la task).
+  final List<DateTime> rustResets;
+
+  /// Ruggine azzerata: da [from] in poi il fold riparte da zero.
+  Task withCleanRust(DateTime from) => copyWith(
+        rust: 0,
+        rustSince: from,
+        rustResets: [...rustResets, if (rustSince != null) rustSince!],
+      );
 
   /// Codipendenza da un pack: id del pack applicato a cui questa task appartiene
   /// (null = task normale creata dall'utente). Le task di un pack non sono
@@ -298,7 +307,6 @@ class Task {
     int? endMin,
     DomainPeriod? period,
     int? tau,
-    int? fail,
     DateTime? streakSince,
     DateTime? createdOn,
     DateTime? editableUntil,
@@ -313,12 +321,14 @@ class Task {
     int? windowMinutes,
     String? packId,
     String? packSeedKey,
+    bool clearPack = false,
     List<Map<String, dynamic>>? levelHistory,
     String? anchorKey,
     String? triggerAnchorKey,
     double? rust,
     DateTime? rustSince,
     bool clearRustSince = false,
+    List<DateTime>? rustResets,
     String? companionOf,
     int? companionLevel,
     bool clearCompanion = false,
@@ -340,7 +350,6 @@ class Task {
       endMin: endMin ?? this.endMin,
       period: period ?? this.period,
       tau: tau ?? this.tau,
-      fail: fail ?? this.fail,
       streakSince: streakSince ?? this.streakSince,
       createdOn: createdOn ?? this.createdOn,
       editableUntil: editableUntil ?? this.editableUntil,
@@ -355,11 +364,12 @@ class Task {
           clearTrigger ? null : (triggerAnchorKey ?? this.triggerAnchorKey),
       anchorKey: anchorKey ?? this.anchorKey,
       windowMinutes: windowMinutes ?? this.windowMinutes,
-      packId: packId ?? this.packId,
+      packId: clearPack ? null : (packId ?? this.packId),
       packSeedKey: packSeedKey ?? this.packSeedKey,
       levelHistory: levelHistory ?? this.levelHistory,
       rust: rust ?? this.rust,
       rustSince: clearRustSince ? null : (rustSince ?? this.rustSince),
+      rustResets: rustResets ?? this.rustResets,
       companionOf: clearCompanion ? null : (companionOf ?? this.companionOf),
       companionLevel:
           clearCompanion ? 0 : (companionLevel ?? this.companionLevel),
@@ -382,7 +392,6 @@ class Task {
         ...windowJson(startMin, endMin),
         'period': period.name,
         'tau': tau,
-        'fail': fail,
         'streakSince': streakSince?.toIso8601String(),
         'createdOn': createdOn?.toIso8601String(),
         'editableUntil': editableUntil?.toIso8601String(),
@@ -399,6 +408,7 @@ class Task {
         'triggerAnchorKey': triggerAnchorKey,
         'rust': rust,
         'rustSince': rustSince?.toIso8601String(),
+        'rustResets': [for (final d in rustResets) d.toIso8601String()],
         'companionOf': companionOf,
         'companionLevel': companionLevel,
         if (boost != TaskBoost.none) 'boost': boost.name,
@@ -432,7 +442,6 @@ class Task {
           orElse: () => DomainPeriod.daily,
         ),
         tau: (j['tau'] as num?)?.toInt() ?? 14,
-        fail: (j['fail'] as num?)?.toInt() ?? 0,
         streakSince: j['streakSince'] != null
             ? DateTime.parse(j['streakSince'] as String)
             : null,
@@ -464,6 +473,10 @@ class Task {
         rustSince: j['rustSince'] != null
             ? DateTime.parse(j['rustSince'] as String)
             : null,
+        rustResets: [
+          for (final d in j['rustResets'] as List? ?? const [])
+            DateTime.parse(d as String),
+        ],
         companionOf: j['companionOf'] as String?,
         companionLevel: (j['companionLevel'] as num?)?.toInt() ?? 0,
         boost: TaskBoost.values.firstWhere(

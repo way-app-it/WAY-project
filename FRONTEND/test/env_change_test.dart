@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:way/data/dates.dart';
 import 'package:way/models/app_data.dart';
@@ -61,7 +62,11 @@ void main() {
       value: (d) => Dates.key(d) == _k(2) ? null : 1,
       env: (d) {
         final m = data.placeMarkOn(d);
-        return m == null ? null : (key: m.id, label: m.name ?? '');
+        return m == null ? null : (
+                key: m.id,
+                label: m.name ?? '',
+                icon: Icons.home_outlined
+              );
       },
     );
     // 5 giorni fa non e' registrato: nessun segno, ne' sul successivo.

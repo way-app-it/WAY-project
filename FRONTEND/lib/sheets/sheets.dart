@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/dates.dart';
 import '../l10n/strings.dart';
 import '../models/sabus_scoring.dart';
 import '../data/glyphs.dart';
@@ -233,6 +234,7 @@ Future<void> showTaskContextSheet(
 ) async {
   final data = ref.read(appProvider);
   final inCore = data.isCore(task.id);
+  final place = data.activePlace;
   final colors = difficultyColors(context, data.difficultyOf(task));
   final c = context.c;
 
@@ -282,8 +284,15 @@ Future<void> showTaskContextSheet(
             icon: inCore ? Icons.remove_circle_outline : Icons.auto_awesome,
             label: inCore ? context.s.removeFromCore : context.s.addToCore,
             onTap: () {
+              final old = inCore
+                  ? const <Task>[]
+                  : data.variantsIn(data.coreIds, task.id);
               ref.read(appProvider.notifier).toggleCore(task.id);
               Navigator.of(ctx).pop();
+              if (old.isNotEmpty) {
+                _toastReplaced(context, task, old);
+                return;
+              }
               showToast(
                 context,
                 inCore
@@ -299,6 +308,23 @@ Future<void> showTaskContextSheet(
             onTap: () {
               Navigator.of(ctx).pop();
               showEditTaskSheet(context, ref, task);
+            },
+          ),
+        // Una task del nucleo che vale anche qui: una variante per l'ambiente
+        // attivo ne prende il posto solo li'.
+        if (place != null &&
+            place.useCore &&
+            inCore &&
+            !task.archived &&
+            AppStats.variantEligible(task) &&
+            !place.taskIds.contains(task.id) &&
+            data.coveredBy(task, place) == null)
+          SheetAction(
+            icon: Icons.call_split_rounded,
+            label: context.s.createVariantFor(place.name),
+            onTap: () {
+              Navigator.of(ctx).pop();
+              _createVariantIn(context, ref, task, place);
             },
           ),
         if (AppStats.variantEligible(task) && !task.archived)
@@ -388,13 +414,8 @@ Future<void> showNotInPlaceSheet(
               icon: Icons.call_split_rounded,
               label: s.createVariantFor(place.name),
               onTap: () {
-                final id = ref
-                    .read(appProvider.notifier)
-                    .createVariant(root, place.id);
                 Navigator.of(ctx).pop();
-                showToast(context, s.variantCreated);
-                final created = ref.read(appProvider).taskById(id);
-                if (created != null) showEditTaskSheet(context, ref, created);
+                _createVariantIn(context, ref, root, place);
               },
             ),
           SheetAction(
@@ -409,6 +430,15 @@ Future<void> showNotInPlaceSheet(
       );
     },
   );
+}
+
+/// Crea la variante di [task] per [place] e ne apre la modifica.
+void _createVariantIn(
+    BuildContext context, WidgetRef ref, Task task, Place place) {
+  final id = ref.read(appProvider.notifier).createVariant(task, place.id);
+  showToast(context, context.s.variantCreated);
+  final created = ref.read(appProvider).taskById(id);
+  if (created != null) showEditTaskSheet(context, ref, created);
 }
 
 /// Collega [task] come variante di un'altra task (per le varianti create a
@@ -444,8 +474,13 @@ Future<void> showLinkVariantSheet(
             InkWell(
               onTap: () {
                 ref.read(appProvider.notifier).linkVariant(task, t);
+                final d = ref.read(appProvider);
                 Navigator.of(ctx).pop();
-                showToast(context, s.variantLinked);
+                showToast(
+                    context,
+                    d.variantGroupOf(t).any(d.variantsOverlap)
+                        ? s.variantLinkedOverlap
+                        : s.variantLinked);
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -601,9 +636,7 @@ Future<void> showTaskDetailSheet(
           const SizedBox(height: 6),
           Builder(builder: (_) {
             final data = ref.read(appProvider);
-            final trigId = task.triggerId;
-            final trig = data.tasks.where((t) => t.id == trigId);
-            final trigName = trig.isNotEmpty ? trig.first.name : '';
+            final trigName = data.triggerOn(task, Dates.today())?.name ?? '';
             final win = task.windowMinutes <= 0
                 ? context.s.winUntilEod
                 : (task.windowMinutes < 60
@@ -789,6 +822,7 @@ class _CoreDetailSheet extends ConsumerWidget {
           for (final t in core)
             _PlaceTaskRow(
               task: t,
+              note: _coreVariantNote(s, data, t),
               onEdit: () => showEditTaskSheet(context, ref, t),
               removeLabel: s.removeFromCore,
               onRemove: t.isPackTask ? null : () => ctrl.toggleCore(t.id),
@@ -801,6 +835,13 @@ class _CoreDetailSheet extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Dice quale variante e' uscita quando [t] ne ha preso il posto.
+void _toastReplaced(BuildContext context, Task t, List<Task> old) {
+  if (old.isEmpty) return;
+  final o = old.first;
+  showToast(context, context.s.variantReplaced(t.name, t.level, o.name, o.level));
 }
 
 /// Picker delle task aggiungibili al nucleo (non gia' dentro, niente pack).
@@ -824,8 +865,10 @@ Future<void> _showAddTaskToCore(BuildContext context, WidgetRef ref) {
           for (final t in addable)
             InkWell(
               onTap: () {
+                final old = data.variantsIn(data.coreIds, t.id);
                 ref.read(appProvider.notifier).toggleCore(t.id);
                 Navigator.of(ctx).pop();
+                _toastReplaced(context, t, old);
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1027,6 +1070,7 @@ class _PlaceDetailSheet extends ConsumerWidget {
           for (final t in own)
             _PlaceTaskRow(
               task: t,
+              note: _placeVariantNote(s, data, t, place),
               onEdit: () => showEditTaskSheet(context, ref, t),
               removeLabel: s.removeFromEnv,
               onRemove: () => ctrl.updatePlace(place.copyWith(
@@ -1053,15 +1097,48 @@ class _PlaceDetailSheet extends ConsumerWidget {
   }
 }
 
+/// Nel nucleo: la variante e' coperta da un'altra del nucleo, o da quella
+/// dell'ambiente attivo, o e' gia' stata svolta oggi con un'altra.
+String? _coreVariantNote(S s, AppData data, Task t) {
+  final inCore = data.coveredBy(t, null);
+  if (inCore != null) return s.variantCovered(inCore.name, inCore.level);
+  final place = data.activePlace;
+  if (place != null && place.useCore) {
+    final here = data.coveredBy(t, place);
+    if (here != null) {
+      return s.variantCoveredIn(here.name, here.level, place.name);
+    }
+  }
+  final done = data.doneInsteadOf(t);
+  return done == null ? null : s.variantDoneToday(done.name, done.level);
+}
+
+/// In un ambiente: la variante e' coperta da un'altra dello stesso ambiente,
+/// oppure e' lei a prendere il posto di quella del nucleo.
+String? _placeVariantNote(S s, AppData data, Task t, Place place) {
+  if (t.archived) return null;
+  final by = data.coveredBy(t, place);
+  if (by != null) return s.variantCovered(by.name, by.level);
+  if (!place.useCore) return null;
+  final core = data.variantsIn(data.coreIds, t.id);
+  return core.isEmpty
+      ? null
+      : s.variantCoversCore(core.first.name, core.first.level);
+}
+
 /// Riga task compatta dentro la gestione ambiente o core: il tocco (o la matita) apre
 /// la modifica, la X la toglie da qui senza eliminarla.
 class _PlaceTaskRow extends StatelessWidget {
   const _PlaceTaskRow(
       {required this.task,
+      this.note,
       required this.onEdit,
       required this.removeLabel,
       required this.onRemove});
   final Task task;
+
+  /// Riga piccola sotto il nome: quale variante vale qui.
+  final String? note;
   final VoidCallback onEdit;
   final String removeLabel;
 
@@ -1082,10 +1159,18 @@ class _PlaceTaskRow extends StatelessWidget {
             Icon(taskIcon(task.iconKey), size: 19, color: c.inkSoft),
             const SizedBox(width: 11),
             Expanded(
-              child: Text(task.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: WayFonts.ui(size: 13.5, color: c.ink)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(task.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: WayFonts.ui(size: 13.5, color: c.ink)),
+                  if (note != null)
+                    Text(note!,
+                        style: WayFonts.ui(size: 11.5, color: c.inkSoft)),
+                ],
+              ),
             ),
             IconButton(
               tooltip: s.editTask,
@@ -1133,10 +1218,12 @@ Future<void> _showAddTaskToPlace(
           for (final t in addable)
             InkWell(
               onTap: () {
+                final old = data.variantsIn(place.taskIds, t.id);
                 ref
                     .read(appProvider.notifier)
                     .addTaskToPlace(place.id, t.id, alsoTrigger: t.triggerId);
                 Navigator.of(ctx).pop();
+                _toastReplaced(context, t, old);
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
