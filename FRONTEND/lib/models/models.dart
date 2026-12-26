@@ -110,6 +110,40 @@ class Criterion {
       Criterion(id: j['id'] as String, text: j['text'] as String);
 }
 
+/// Giorni e orari di una task legati a una data ([day], dataKey). In
+/// [Task.nextSchedule] e' il giorno DA cui valgono, in
+/// [Task.scheduleHistory] quello FINO a cui sono valsi (escluso).
+class DatedSchedule {
+  const DatedSchedule({
+    required this.day,
+    required this.days,
+    required this.startMin,
+    required this.endMin,
+    required this.windowMinutes,
+  });
+
+  final String day;
+  final List<int> days;
+  final int startMin;
+  final int endMin;
+  final int windowMinutes;
+
+  Map<String, dynamic> toJson() => {
+        'day': day,
+        'days': days,
+        ...windowJson(startMin, endMin),
+        'windowMinutes': windowMinutes,
+      };
+
+  factory DatedSchedule.fromJson(Map<String, dynamic> j) => DatedSchedule(
+        day: j['day'] as String,
+        days: (j['days'] as List).map((e) => (e as num).toInt()).toList(),
+        startMin: windowMinuteFromJson(j, 'start') ?? defaultStartMin,
+        endMin: windowMinuteFromJson(j, 'end') ?? defaultEndMin,
+        windowMinutes: (j['windowMinutes'] as num?)?.toInt() ?? 120,
+      );
+}
+
 class Task {
   const Task({
     required this.id,
@@ -125,7 +159,6 @@ class Task {
     this.endMin = 23 * 60,
     this.period = DomainPeriod.daily,
     this.tau = 14,
-    this.fail = 0,
     this.streakSince,
     this.createdOn,
     this.editableUntil,
@@ -139,10 +172,13 @@ class Task {
     this.packId,
     this.packSeedKey,
     this.levelHistory = const [],
+    this.nextSchedule,
+    this.scheduleHistory = const [],
     this.anchorKey,
     this.triggerAnchorKey,
     this.rust = 0,
     this.rustSince,
+    this.rustResets = const [],
     this.companionOf,
     this.companionLevel = 0,
     this.boost = TaskBoost.none,
@@ -152,8 +188,9 @@ class Task {
   /// Variante: id della task principale di cui questa e' una variante (stessa
   /// abitudine, pensata per un altro ambiente: es. "Pulizie" di casa e
   /// dell'ufficio). Ogni variante resta una task a se' (livello, ruggine,
-  /// storico propri); il legame serve solo a mostrarle insieme nella lista
-  /// Task. null = task principale o task senza varianti.
+  /// storico propri); il legame le mostra insieme nella lista Task e fa valere
+  /// una sola variante per volta: quella dell'ambiente attivo ha la priorita'
+  /// su quella del nucleo. null = task principale o task senza varianti.
   final String? variantOf;
 
   bool get isVariant => variantOf != null;
@@ -188,10 +225,6 @@ class Task {
 
   /// Astinenza: durata della fase critica (giorni) per la curva a campana.
   final int tau;
-
-  /// Fallimenti consecutivi (ciclo di vita, verso la riconfigurazione).
-  /// I successi non si salvano: si derivano dal log (derivedStreak).
-  final int fail;
 
   /// Data da cui contare lo streak (azzerata con "Mantieni").
   final DateTime? streakSince;
@@ -246,14 +279,26 @@ class Task {
   /// Ruggine: trascuramento accumulato [0,1]. Cresce in modo asintotico quando
   /// la task viene mancata, si ripara in modo lineare con la costanza. Abbassa
   /// la salute dell'ambiente (tetto della % giornaliera). E' derivata dal log
-  /// (fold): editare/upgrade/riconfigurare NON la resetta; solo il level down,
-  /// spostando [rustSince].
+  /// (fold): editare e salire di livello NON la resettano; la ripuliscono la
+  /// review (con o senza level down) e la riattivazione, via [withCleanRust].
   final double rust;
 
-  /// Data da cui il fold della ruggine riparte: impostata al level down per
+  /// Data da cui il fold della ruggine riparte: impostata dalla review per
   /// dare davvero un foglio pulito (il fold ignora lo storico precedente).
   /// null = fold sulla finestra piena.
   final DateTime? rustSince;
+
+  /// Ripartenze precedenti a [rustSince], dalla piu' vecchia: servono a
+  /// ricostruire la ruggine com'era nei giorni passati (i grafici non devono
+  /// cambiare quando una review ripulisce la task).
+  final List<DateTime> rustResets;
+
+  /// Ruggine azzerata: da [from] in poi il fold riparte da zero.
+  Task withCleanRust(DateTime from) => copyWith(
+        rust: 0,
+        rustSince: from,
+        rustResets: [...rustResets, if (rustSince != null) rustSince!],
+      );
 
   /// Codipendenza da un pack: id del pack applicato a cui questa task appartiene
   /// (null = task normale creata dall'utente). Le task di un pack non sono
@@ -281,6 +326,23 @@ class Task {
   /// giorni, orario, periodo, finestra). Il level down lo ripristina.
   final List<Map<String, dynamic>> levelHistory;
 
+  /// Giorni e orari gia' scelti ma non ancora in vigore: fuori dalle 12 ore di
+  /// modifica valgono dal giorno dopo. [days], [startMin], [endMin] e
+  /// [windowMinutes] restano quelli di oggi. null = nessuna modifica in attesa.
+  final DatedSchedule? nextSchedule;
+
+  /// Giorni e orari passati, dal piu' vecchio: tengono fermo lo storico quando
+  /// cambiano senza un level up.
+  final List<DatedSchedule> scheduleHistory;
+
+  /// Giorni e orari si possono cambiare a qualunque livello, dal giorno dopo.
+  /// Esclusi i pack (immutabili) e chi un orario non ce l'ha.
+  bool get canReschedule =>
+      !isPackTask &&
+      !isRecord &&
+      kind != TaskKind.abstinence &&
+      boost != TaskBoost.occasionSignal;
+
   Difficulty get difficulty => difficultyForLevel(level);
 
   bool activeOn(DateTime day) => days.contains(Dates.weekdayIndex(day));
@@ -298,7 +360,6 @@ class Task {
     int? endMin,
     DomainPeriod? period,
     int? tau,
-    int? fail,
     DateTime? streakSince,
     DateTime? createdOn,
     DateTime? editableUntil,
@@ -313,12 +374,17 @@ class Task {
     int? windowMinutes,
     String? packId,
     String? packSeedKey,
+    bool clearPack = false,
     List<Map<String, dynamic>>? levelHistory,
+    DatedSchedule? nextSchedule,
+    bool clearNextSchedule = false,
+    List<DatedSchedule>? scheduleHistory,
     String? anchorKey,
     String? triggerAnchorKey,
     double? rust,
     DateTime? rustSince,
     bool clearRustSince = false,
+    List<DateTime>? rustResets,
     String? companionOf,
     int? companionLevel,
     bool clearCompanion = false,
@@ -340,7 +406,6 @@ class Task {
       endMin: endMin ?? this.endMin,
       period: period ?? this.period,
       tau: tau ?? this.tau,
-      fail: fail ?? this.fail,
       streakSince: streakSince ?? this.streakSince,
       createdOn: createdOn ?? this.createdOn,
       editableUntil: editableUntil ?? this.editableUntil,
@@ -355,11 +420,15 @@ class Task {
           clearTrigger ? null : (triggerAnchorKey ?? this.triggerAnchorKey),
       anchorKey: anchorKey ?? this.anchorKey,
       windowMinutes: windowMinutes ?? this.windowMinutes,
-      packId: packId ?? this.packId,
+      packId: clearPack ? null : (packId ?? this.packId),
       packSeedKey: packSeedKey ?? this.packSeedKey,
       levelHistory: levelHistory ?? this.levelHistory,
+      nextSchedule:
+          clearNextSchedule ? null : (nextSchedule ?? this.nextSchedule),
+      scheduleHistory: scheduleHistory ?? this.scheduleHistory,
       rust: rust ?? this.rust,
       rustSince: clearRustSince ? null : (rustSince ?? this.rustSince),
+      rustResets: rustResets ?? this.rustResets,
       companionOf: clearCompanion ? null : (companionOf ?? this.companionOf),
       companionLevel:
           clearCompanion ? 0 : (companionLevel ?? this.companionLevel),
@@ -382,7 +451,6 @@ class Task {
         ...windowJson(startMin, endMin),
         'period': period.name,
         'tau': tau,
-        'fail': fail,
         'streakSince': streakSince?.toIso8601String(),
         'createdOn': createdOn?.toIso8601String(),
         'editableUntil': editableUntil?.toIso8601String(),
@@ -395,10 +463,14 @@ class Task {
         'packId': packId,
         'packSeedKey': packSeedKey,
         'levelHistory': levelHistory,
+        if (nextSchedule != null) 'nextSchedule': nextSchedule!.toJson(),
+        if (scheduleHistory.isNotEmpty)
+          'scheduleHistory': [for (final s in scheduleHistory) s.toJson()],
         'anchorKey': anchorKey,
         'triggerAnchorKey': triggerAnchorKey,
         'rust': rust,
         'rustSince': rustSince?.toIso8601String(),
+        'rustResets': [for (final d in rustResets) d.toIso8601String()],
         'companionOf': companionOf,
         'companionLevel': companionLevel,
         if (boost != TaskBoost.none) 'boost': boost.name,
@@ -432,7 +504,6 @@ class Task {
           orElse: () => DomainPeriod.daily,
         ),
         tau: (j['tau'] as num?)?.toInt() ?? 14,
-        fail: (j['fail'] as num?)?.toInt() ?? 0,
         streakSince: j['streakSince'] != null
             ? DateTime.parse(j['streakSince'] as String)
             : null,
@@ -458,12 +529,24 @@ class Task {
         levelHistory: (j['levelHistory'] as List<dynamic>? ?? const [])
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList(),
+        nextSchedule: j['nextSchedule'] != null
+            ? DatedSchedule.fromJson(
+                Map<String, dynamic>.from(j['nextSchedule'] as Map))
+            : null,
+        scheduleHistory: [
+          for (final e in j['scheduleHistory'] as List<dynamic>? ?? const [])
+            DatedSchedule.fromJson(Map<String, dynamic>.from(e as Map)),
+        ],
         anchorKey: j['anchorKey'] as String?,
         triggerAnchorKey: j['triggerAnchorKey'] as String?,
         rust: (j['rust'] as num?)?.toDouble() ?? 0,
         rustSince: j['rustSince'] != null
             ? DateTime.parse(j['rustSince'] as String)
             : null,
+        rustResets: [
+          for (final d in j['rustResets'] as List? ?? const [])
+            DateTime.parse(d as String),
+        ],
         companionOf: j['companionOf'] as String?,
         companionLevel: (j['companionLevel'] as num?)?.toInt() ?? 0,
         boost: TaskBoost.values.firstWhere(
@@ -519,17 +602,56 @@ class Task {
 
   /// Configurazione valida in [day]: se il giorno precede un upgrade, quella
   /// del livello di allora. Cosi' alzare il target non riscrive la storia
-  /// (i giorni a 5 restano riusciti anche dopo il passaggio a 6).
+  /// (i giorni a 5 restano riusciti anche dopo il passaggio a 6). Lo stesso
+  /// vale per giorni e orari cambiati senza level up ([scheduleHistory]) e per
+  /// quelli che entreranno in vigore ([nextSchedule]).
   Task configOn(DateTime day) {
-    if (levelHistory.isEmpty) return this;
-    final k = Dates.key(day);
-    final last = _snapshotUntil(levelHistory.length - 1);
-    if (last == null || k.compareTo(last) >= 0) return this;
-    for (var i = 0; i < levelHistory.length; i++) {
-      final u = _snapshotUntil(i);
-      if (u != null && k.compareTo(u) < 0) return restoredFrom(levelHistory[i]);
+    if (levelHistory.isEmpty &&
+        scheduleHistory.isEmpty &&
+        nextSchedule == null) {
+      return this;
     }
-    return this;
+    final k = Dates.key(day);
+    final next = nextSchedule;
+    if (next != null && k.compareTo(next.day) >= 0) return _withSchedule(next);
+    final i = configIndexOn(day);
+    final current = i == levelHistory.length;
+    final config = current ? this : restoredFrom(levelHistory[i]);
+    for (final s in scheduleHistory) {
+      if (k.compareTo(s.day) >= 0) continue;
+      // Un level up arrivato prima del cambio: i giorni di allora sono gia'
+      // nello snapshot del livello.
+      final replaced = !current && _snapshotUntil(i)!.compareTo(s.day) < 0;
+      return replaced ? config : config._withSchedule(s);
+    }
+    return config;
+  }
+
+  Task _withSchedule(DatedSchedule s) => copyWith(
+        days: s.days,
+        startMin: s.startMin,
+        endMin: s.endMin,
+        windowMinutes: s.windowMinutes,
+      );
+
+  /// [nextSchedule] entra in vigore se il suo giorno e' arrivato; quello che
+  /// sostituisce passa nello storico.
+  Task withScheduleDue(DateTime today) {
+    final next = nextSchedule;
+    if (next == null || Dates.key(today).compareTo(next.day) < 0) return this;
+    return _withSchedule(next).copyWith(
+      clearNextSchedule: true,
+      scheduleHistory: [
+        ...scheduleHistory,
+        DatedSchedule(
+          day: next.day,
+          days: days,
+          startMin: startMin,
+          endMin: endMin,
+          windowMinutes: windowMinutes,
+        ),
+      ],
+    );
   }
 
   /// Indice della configurazione valida in [day] nella pila dei livelli:

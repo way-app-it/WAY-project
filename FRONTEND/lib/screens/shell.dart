@@ -21,6 +21,7 @@ import '../theme/way_theme.dart';
 import 'home_screen.dart';
 import 'goals_screen.dart';
 import 'habits_screen.dart';
+import 'share_screen.dart';
 import 'trend_screen.dart';
 
 /// Permette al tutorial di cambiare schermata senza passare per il
@@ -106,10 +107,13 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   /// mentre la pagina scorreva.
   late final List<Widget> _pages = [
     _KeepAlive(
-      child: HomeScreen(onOpenPlaces: () {
-        ref.read(habitsViewProvider.notifier).state = HabitsView.places;
-        goTo(1);
-      }),
+      child: HomeScreen(
+        onOpenPlaces: () {
+          ref.read(habitsViewProvider.notifier).state = HabitsView.places;
+          goTo(1);
+        },
+        onOpenTrend: () => goTo(3),
+      ),
     ),
     const _KeepAlive(child: HabitsScreen()),
     // Obiettivi (docs/obiettivi.md, 20.4): tra Abitudini e Trend.
@@ -273,11 +277,13 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           Positioned.fill(child: RewardLayer(controller: fx)),
           AnimatedBuilder(
             animation: fx,
-            builder: (_, __) => Stack(
-              children: [
-                RewardCardView(card: fx.card),
-                IslandBanner(notification: fx.notification),
-              ],
+            builder: (_, __) => RewardCardView(
+              card: fx.card,
+              onDismiss: fx.dismissCard,
+              onShare: (m) {
+                fx.dismissCard();
+                openShare(context, m);
+              },
             ),
           ),
         ],

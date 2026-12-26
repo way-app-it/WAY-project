@@ -11,7 +11,6 @@ import 'package:way/models/goal_engine.dart';
 import 'package:way/models/models.dart';
 import 'package:way/models/sabus_scoring.dart';
 import 'package:way/screens/goals_screen.dart';
-import 'package:way/screens/weekly_recap_screen.dart';
 import 'package:way/services/notifications.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
@@ -207,7 +206,8 @@ void main() {
     expect(days, isEmpty);
   });
 
-  testWidgets('il riepilogo settimanale si riapre', (tester) async {
+  testWidgets('gli Obiettivi non mostrano il riepilogo settimanale',
+      (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -215,21 +215,13 @@ void main() {
     final c = await _container([a]);
     c.read(appProvider.notifier).setValue(a, 1,
         day: c.read(appProvider).lastClosedMonday);
+    // La settimana scorsa ha dati: prima la card sarebbe comparsa.
+    expect(c.read(appProvider).recapAvailable, isTrue);
     await tester.pumpWidget(_wrap(c, const GoalsScreen()));
     await tester.pump();
-
-    Future<void> openAndClose(String label) async {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(find.byType(WeeklyRecapScreen), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-    }
-
-    await openAndClose('Il riepilogo della settimana è pronto');
-    expect(find.text('Il riepilogo della settimana è pronto'), findsNothing);
-    await openAndClose('Riepilogo della scorsa settimana');
-    await openAndClose('Riepilogo della scorsa settimana');
+    expect(find.text('Obiettivi'), findsOneWidget);
+    expect(find.textContaining('Riepilogo'), findsNothing);
+    expect(find.textContaining('riepilogo'), findsNothing);
     await tester.pump(const Duration(seconds: 3)); // backup automatico
   });
 }

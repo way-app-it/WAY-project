@@ -12,12 +12,13 @@ import '../models/app_data.dart';
 import '../models/goal_engine.dart';
 import '../models/goals.dart';
 import '../models/models.dart';
+import '../models/share_moment.dart';
 import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../data/glyphs.dart' show taskIcon;
+import 'share_screen.dart';
 import 'task_wizard.dart';
-import 'weekly_recap_screen.dart';
 
 // Sezione Obiettivi v2: obiettivi liberi (nome, partenza, arrivo, unita'),
 // pagina dell'obiettivo con tracker, energia delle task, seed consigliate e
@@ -233,10 +234,6 @@ class GoalsScreen extends ConsumerWidget {
                 TrackingCard(compact: false, pending: toTrack.length),
                 const SizedBox(height: 12),
               ],
-              if (data.recapAvailable) ...[
-                _RecapCard(seen: data.recapSeen),
-                const SizedBox(height: 12),
-              ],
               for (final g in choosing) ...[
                 GoalChoiceCard(goal: g),
                 const SizedBox(height: 12),
@@ -317,53 +314,6 @@ class _EmptyGoals extends StatelessWidget {
                 'A goal is a number to reach: 75 kg, 60 credits, 10 km, 30 days clean. The tasks you link put in the energy, the tracker measures where you are.'),
             style: WayFonts.ui(size: 13, color: c.inkSoft)),
       ]),
-    );
-  }
-}
-
-/// Riepilogo dell'ultima settimana chiusa: in evidenza finche' non lo apri,
-/// poi resta qui piu' discreto per riaprirlo quando vuoi.
-class _RecapCard extends StatelessWidget {
-  const _RecapCard({required this.seen});
-  final bool seen;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-                settings: const RouteSettings(name: 'weekly_recap'),
-                builder: (_) => const WeeklyRecapScreen())),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: seen
-              ? BoxDecoration(
-                  color: c.surface,
-                  border: Border.all(color: c.line),
-                  borderRadius: BorderRadius.circular(18),
-                )
-              : _glow(context, c.accent, radius: 18),
-          child: Row(children: [
-            Icon(Icons.insights_rounded, color: seen ? c.inkSoft : c.accent),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                  seen
-                      ? tr(context, 'Riepilogo della scorsa settimana',
-                          'Last week’s recap')
-                      : tr(context, 'Il riepilogo della settimana è pronto',
-                          'Your weekly recap is ready'),
-                  style: WayFonts.ui(
-                      size: 14, weight: FontWeight.w600, color: c.ink)),
-            ),
-            Icon(Icons.chevron_right_rounded, color: c.inkSoft),
-          ]),
-        ),
-      ),
     );
   }
 }
@@ -623,6 +573,11 @@ class GoalChoiceCard extends ConsumerWidget {
     final c = context.c;
     final g = goal;
     final col = unitColor(g.unit);
+    // Chiuso da una rilevazione a mano: da qui si puo' correggere.
+    final data = ref.watch(appProvider);
+    final wrong =
+        data.goalSourceTask(g) == null ? data.goalLastReading(g) : null;
+    final share = data.shareGoal(context.s, g);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -659,6 +614,7 @@ class GoalChoiceCard extends ConsumerWidget {
                               size: 15, weight: FontWeight.w700, color: c.ink)),
                     ]),
               ),
+              if (share != null) ShareIconButton(moment: share, color: col),
             ]),
             const SizedBox(height: 8),
             Text(
@@ -699,6 +655,17 @@ class GoalChoiceCard extends ConsumerWidget {
                 ),
               ),
             ]),
+            if (wrong != null)
+              TextButton(
+                onPressed: () => editGoalReading(context, ref, g, wrong),
+                child: Text(
+                    tr(
+                        context,
+                        'Hai scritto ${goalVal(context, g, wrong.value)} per sbaglio? Correggi',
+                        'Typed ${goalVal(context, g, wrong.value)} by mistake? Fix it'),
+                    textAlign: TextAlign.center,
+                    style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
+              ),
           ]),
         ),
       ),
@@ -1146,10 +1113,185 @@ class _GoalTrackerInputState extends ConsumerState<GoalTrackerInput> {
     ]);
   }
 
-  void _submit() {
-    final v = double.tryParse(_ctl.text.replaceAll(',', '.'));
+  Future<void> _submit() async {
+    final v = _parseReading(_ctl.text);
     if (v == null) return;
-    _save(v);
+    final data = ref.read(appProvider);
+    final g = data.goalById(widget.goal.id) ?? widget.goal;
+    final ok =
+        await _confirmReading(context, data, g, Dates.key(Dates.today()), v);
+    if (ok && mounted) _save(v);
+  }
+}
+
+double? _parseReading(String text) =>
+    double.tryParse(text.trim().replaceAll(',', '.'));
+
+/// Se [v] sembra un errore di battitura chiede conferma, altrimenti passa.
+Future<bool> _confirmReading(BuildContext context, AppData data, Goal g,
+    String dayKey, double v) async {
+  final prev = data.goalValueBefore(g, dayKey);
+  if (!readingLooksOff(g, prev, v)) return true;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(tr(context, 'È giusto ${goalVal(context, g, v)}?',
+          'Is ${goalVal(context, g, v)} right?')),
+      content: Text(tr(context, 'Prima era ${goalVal(context, g, prev)}.',
+          'It was ${goalVal(context, g, prev)} before.')),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(tr(context, 'Correggi', 'Fix it'))),
+        TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(tr(context, 'Sì, salva', 'Yes, save'))),
+      ],
+    ),
+  );
+  return ok ?? false;
+}
+
+/// Corregge o elimina una rilevazione gia' salvata.
+Future<void> editGoalReading(
+    BuildContext context, WidgetRef ref, Goal g, GoalReading r) async {
+  final edit = await showDialog<({double? value})>(
+    context: context,
+    builder: (_) => _ReadingDialog(goal: g, reading: r),
+  );
+  if (edit == null || !context.mounted) return;
+  final v = edit.value;
+  if (v != null &&
+      !await _confirmReading(context, ref.read(appProvider), g, r.day, v)) {
+    return;
+  }
+  if (!context.mounted) return;
+  // Se la correzione riapre l'obiettivo la card da cui si parte sparisce: il
+  // messaggio si prepara prima.
+  final reopenedMsg = tr(context, 'Corretta: obiettivo riaperto',
+      'Fixed: the goal is open again');
+  final doneMsg = v == null
+      ? tr(context, 'Rilevazione eliminata', 'Reading deleted')
+      : tr(context, 'Rilevazione corretta', 'Reading fixed');
+  final reopened =
+      ref.read(appProvider.notifier).correctGoalReading(g.id, r.day, v);
+  showToast(context, reopened ? reopenedMsg : doneMsg);
+}
+
+/// Restituisce il nuovo valore, o value null per eliminare.
+class _ReadingDialog extends StatefulWidget {
+  const _ReadingDialog({required this.goal, required this.reading});
+  final Goal goal;
+  final GoalReading reading;
+
+  @override
+  State<_ReadingDialog> createState() => _ReadingDialogState();
+}
+
+class _ReadingDialogState extends State<_ReadingDialog> {
+  late final _ctl = TextEditingController(text: _initial());
+
+  // Il campo accetta la virgola, i numeri interi restano senza decimali.
+  String _initial() {
+    final v = widget.reading.value;
+    return v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+  }
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final v = _parseReading(_ctl.text);
+    if (v != null) Navigator.of(context).pop((value: v));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(tr(
+          context,
+          'Rilevazione del ${_shortDate(context, Dates.parse(widget.reading.day))}',
+          'Reading of ${_shortDate(context, Dates.parse(widget.reading.day))}')),
+      content: TextField(
+        controller: _ctl,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
+        ],
+        decoration: InputDecoration(
+            suffixText: widget.goal.symbol(_it(context))),
+        onSubmitted: (_) => _save(),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(context).pop((value: null)),
+            child: Text(tr(context, 'Elimina', 'Delete'),
+                style: TextStyle(color: context.c.hard))),
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(tr(context, 'Annulla', 'Cancel'))),
+        TextButton(
+            onPressed: _save, child: Text(tr(context, 'Salva', 'Save'))),
+      ],
+    );
+  }
+}
+
+/// Le rilevazioni salvate, dalla piu' recente: si toccano per correggerle.
+class _ReadingsPanel extends ConsumerStatefulWidget {
+  const _ReadingsPanel({required this.goal});
+  final Goal goal;
+
+  @override
+  ConsumerState<_ReadingsPanel> createState() => _ReadingsPanelState();
+}
+
+class _ReadingsPanelState extends ConsumerState<_ReadingsPanel> {
+  static const _short = 4;
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final g = widget.goal;
+    final rows = g.readings.reversed.toList();
+    final shown = _all ? rows : rows.take(_short).toList();
+    return _Panel(
+      title: tr(context, 'Rilevazioni', 'Readings'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final r in shown)
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => editGoalReading(context, ref, g, r),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(children: [
+                Expanded(
+                  child: Text(_shortDate(context, Dates.parse(r.day)),
+                      style: WayFonts.ui(size: 13, color: c.inkSoft)),
+                ),
+                Text(goalVal(context, g, r.value),
+                    style: WayFonts.mono(size: 13, color: c.ink)),
+                const SizedBox(width: 10),
+                Icon(Icons.edit_outlined,
+                    size: 16,
+                    color: c.inkFaint,
+                    semanticLabel: tr(context, 'Correggi', 'Fix')),
+              ]),
+            ),
+          ),
+        if (!_all && rows.length > _short)
+          TextButton(
+            onPressed: () => setState(() => _all = true),
+            child: Text(tr(context, 'Mostra tutte (${rows.length})',
+                'Show all (${rows.length})')),
+          ),
+      ]),
+    );
   }
 }
 
@@ -1405,6 +1547,7 @@ class GoalPage extends ConsumerWidget {
     final v = data.goalValue(g);
     final p = data.goalProgress(g);
     final active = g.active;
+    final share = data.shareGoal(context.s, g);
     return Scaffold(
       backgroundColor: c.canvas,
       body: CustomScrollView(slivers: [
@@ -1414,6 +1557,7 @@ class GoalPage extends ConsumerWidget {
           backgroundColor:
               Color.alphaBlend(col.withValues(alpha: 0.18), c.canvas),
           actions: [
+            if (share != null) ShareIconButton(moment: share, color: c.ink),
             PopupMenuButton<String>(
               icon: Icon(Icons.more_vert_rounded, color: c.ink),
               onSelected: (a) {
@@ -1523,9 +1667,15 @@ class GoalPage extends ConsumerWidget {
                 child: GoalTrackerInput(goal: g),
               ),
             ],
+            if (g.readings.isNotEmpty && data.goalSourceTask(g) == null) ...[
+              const SizedBox(height: 14),
+              _ReadingsPanel(goal: g),
+            ],
             const SizedBox(height: 14),
             _EnergyPanel(goal: g, highlight: fresh),
-            if (active) ...[
+            // Senza pack resta solo il consiglio per le astinenze.
+            if (active &&
+                (packsEnabled || g.unit == GoalUnit.abstinence)) ...[
               const SizedBox(height: 14),
               _SeedsPanel(goal: g),
             ],
@@ -1985,10 +2135,14 @@ class _SeedsPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(appProvider);
     final c = context.c;
-    final packs = recommendedPacks(goal.spec.category);
+    final packs = packsEnabled
+        ? recommendedPacks(goal.spec.category)
+        : const <HabitPack>[];
     final lang = context.s.lang;
     return _Panel(
-      title: tr(context, 'Seed consigliate', 'Suggested seeds'),
+      title: packsEnabled
+          ? tr(context, 'Seed consigliate', 'Suggested seeds')
+          : tr(context, 'Da dove partire', 'Where to start'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (goal.unit == GoalUnit.abstinence)
           _SeedRow(

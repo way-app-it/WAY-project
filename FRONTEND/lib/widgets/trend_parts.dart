@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../fx/haptics.dart';
 import '../l10n/strings.dart';
 import '../models/trend.dart';
+import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
 import 'day_chart.dart';
+import 'rust_bonus_card.dart';
 
 /// Pezzi condivisi fra Andamento e il dettaglio di un'abitudine.
 
@@ -65,6 +67,47 @@ class PeriodChart extends StatelessWidget {
   }
 }
 
+/// Quanto vale un punto nel grafico di Andamento.
+enum TrendGrain {
+  day(1),
+  threeDays(3),
+  week(7);
+
+  const TrendGrain(this.days);
+
+  /// Giorni con dato per punto.
+  final int days;
+}
+
+/// Giorno / 3 giorni / Settimana: quanto vale un punto del grafico.
+class GrainPicker extends StatelessWidget {
+  const GrainPicker(
+      {super.key, required this.value, required this.onChanged, this.tapGroup});
+
+  final TrendGrain value;
+  final ValueChanged<TrendGrain> onChanged;
+
+  /// Vedi [ScrollDayChart.tapGroup].
+  final Object? tapGroup;
+
+  static String label(S s, TrendGrain g) => switch (g) {
+        TrendGrain.day => s.grainDay,
+        TrendGrain.threeDays => s.grainThreeDays,
+        TrendGrain.week => s.grainWeek,
+      };
+
+  @override
+  Widget build(BuildContext context) => TapRegion(
+        groupId: tapGroup,
+        child: _PillBar(
+          values: TrendGrain.values,
+          value: value,
+          label: (g) => label(context.s, g),
+          onChanged: onChanged,
+        ),
+      );
+}
+
 /// Selettore del periodo, a pillola piena.
 class PeriodPicker extends StatelessWidget {
   const PeriodPicker({super.key, required this.value, required this.onChanged});
@@ -86,6 +129,29 @@ class PeriodPicker extends StatelessWidget {
       };
 
   @override
+  Widget build(BuildContext context) => _PillBar(
+        values: TrendPeriod.values,
+        value: value,
+        label: (p) => label(context.s, p),
+        onChanged: onChanged,
+      );
+}
+
+/// Scelta unica fra poche voci, a pillola piena.
+class _PillBar<T> extends StatelessWidget {
+  const _PillBar({
+    required this.values,
+    required this.value,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final List<T> values;
+  final T value;
+  final String Function(T) label;
+  final ValueChanged<T> onChanged;
+
+  @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Container(
@@ -95,10 +161,10 @@ class PeriodPicker extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(children: [
-        for (final p in TrendPeriod.values)
+        for (final p in values)
           Expanded(
             child: _PillButton(
-              label: label(context.s, p),
+              label: label(p),
               selected: p == value,
               background: p == value ? c.accent : Colors.transparent,
               foreground: p == value ? c.accentInk : c.inkSoft,
@@ -267,16 +333,17 @@ class BigNumber extends StatelessWidget {
   }
 }
 
-/// "6 punti in piu' sulle 2 settimane prima", con la freccia davanti.
+/// "6 punti in piu' sulle 2 settimane prima" ([versus] e' la seconda parte),
+/// con la freccia davanti.
 class DeltaLine extends StatelessWidget {
   const DeltaLine(
       {super.key,
       required this.compare,
-      required this.period,
+      required this.versus,
       required this.format});
 
   final TrendCompare compare;
-  final TrendPeriod period;
+  final String versus;
 
   /// Valore assoluto della variazione, con l'unita'.
   final String Function(double) format;
@@ -310,7 +377,7 @@ class DeltaLine extends StatelessWidget {
       TextSpan(
           text: what,
           style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
-      TextSpan(text: ' ${PeriodPicker.versus(s, period)}'),
+      TextSpan(text: ' $versus'),
     ]));
   }
 }
@@ -483,4 +550,161 @@ class FactRows extends StatelessWidget {
         ),
     ]);
   }
+}
+
+/// Legenda del grafico di Andamento: ogni segno disegnato com'e', con il suo
+/// significato accanto. [colors]: anche la scala dei colori (nella vista Bonus
+/// la linea ha una tinta sola).
+class ChartGuide extends StatelessWidget {
+  const ChartGuide({super.key, required this.colors});
+
+  final bool colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = context.s;
+    Widget row(_Sign sign, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ExcludeSemantics(
+              child: SizedBox(
+                width: 44,
+                height: 40,
+                child: Stack(alignment: Alignment.center, children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _SignPainter(sign, c, colors ? null : c.media),
+                    ),
+                  ),
+                  if (sign == _Sign.env)
+                    Positioned(
+                      bottom: 0,
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                            color: c.surface, shape: BoxShape.circle),
+                        child: Icon(Icons.home_outlined,
+                            size: 15, color: c.advice),
+                      ),
+                    ),
+                  if (sign == _Sign.cut)
+                    Positioned(
+                      top: 0,
+                      child: Text(s.daysCut(2),
+                          style: WayFonts.mono(
+                              size: 11,
+                              weight: FontWeight.w700,
+                              height: 1,
+                              color: c.inkFaint)),
+                    ),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(text,
+                  style:
+                      WayFonts.ui(size: 13.5, color: c.ink, height: 1.4)),
+            ),
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      row(_Sign.curve, s.guideDots),
+      row(_Sign.before, s.guideBefore),
+      row(_Sign.env, s.guideEnv),
+      row(_Sign.cut, s.guideCut),
+      row(_Sign.week, s.guideWeek),
+      if (colors) ...[
+        const SizedBox(height: 4),
+        Text(s.chartLegendTitle,
+            style: WayFonts.ui(
+                size: 15, weight: FontWeight.w700, color: c.ink)),
+        const SizedBox(height: 4),
+        Text(s.chartLegendBody,
+            style: WayFonts.ui(size: 13.5, color: c.inkSoft)),
+        const SizedBox(height: 12),
+        const ChartLegend(),
+      ],
+    ]);
+  }
+}
+
+enum _Sign { curve, before, env, cut, week }
+
+class _SignPainter extends CustomPainter {
+  _SignPainter(this.sign, this.c, this.tint);
+
+  final _Sign sign;
+  final WayColors c;
+
+  /// Tinta unica della curva (null = la scala del bonus).
+  final Color? tint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height, x = w / 2;
+    void dashed(Offset a, Offset b, Color color, double width) {
+      final n = ((b - a).distance / 6).ceil();
+      final dir = (b - a) / (b - a).distance;
+      final p = Paint()
+        ..color = color
+        ..strokeWidth = width;
+      for (var i = 0; i < n; i++) {
+        canvas.drawLine(a + dir * (i * 6), a + dir * (i * 6 + 3), p);
+      }
+    }
+
+    switch (sign) {
+      case _Sign.curve:
+        final dots = [
+          Offset(3, h * .68),
+          Offset(w * .36, h * .3),
+          Offset(w * .66, h * .56),
+          Offset(w - 3, h * .22),
+        ];
+        final cols = [
+          for (final b in const [0.0, 0.12, 0.3, 0.5]) tint ?? chartColor(c, b),
+        ];
+        final path = Path()..moveTo(dots[0].dx, dots[0].dy);
+        for (var i = 1; i < dots.length; i++) {
+          final a = dots[i - 1], b = dots[i], m = (a.dx + b.dx) / 2;
+          path.cubicTo(m, a.dy, m, b.dy, b.dx, b.dy);
+        }
+        canvas.drawPath(
+            path,
+            Paint()
+              ..shader = LinearGradient(colors: cols)
+                  .createShader(Offset.zero & size)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2);
+        for (var i = 0; i < dots.length; i++) {
+          canvas.drawCircle(dots[i], 2.6, Paint()..color = cols[i]);
+        }
+      case _Sign.before:
+        dashed(Offset(0, h * .3), Offset(w, h * .3),
+            c.inkFaint.withValues(alpha: 0.9), 1.2);
+      case _Sign.env:
+        final p = Paint()
+          ..color = c.advice
+          ..strokeWidth = 1.4;
+        canvas.drawLine(Offset(x, 3), Offset(x, h), p);
+        canvas.drawCircle(Offset(x, 3), 2.6, p);
+      case _Sign.cut:
+        dashed(Offset(x, 14), Offset(x, h), c.inkFaint, 1.2);
+      case _Sign.week:
+        canvas.drawLine(
+            Offset(x, 0),
+            Offset(x, h * .7),
+            Paint()
+              // Piu' chiaro che nel grafico: qui deve potersi vedere.
+              ..color = c.inkFaint.withValues(alpha: 0.5)
+              ..strokeWidth = 1);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SignPainter old) =>
+      old.sign != sign || old.c != c || old.tint != tint;
 }

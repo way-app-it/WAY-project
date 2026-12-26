@@ -3,18 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/dates.dart';
-import '../data/day_cache.dart';
 import '../data/glyphs.dart';
 import '../l10n/strings.dart';
 import '../models/goal_engine.dart';
 import 'goals_screen.dart' show TrackingCard;
 import '../models/sabus_scoring.dart';
+import '../models/share_moment.dart';
 import '../models/wrapped.dart';
 import 'account_screen.dart';
 import 'review_screen.dart';
 import '../sheets/sheets.dart' show showAppSheet, SheetTitle;
 import 'task_editor_screen.dart';
 import 'pack_upgrade_screen.dart';
+import 'share_screen.dart';
 import '../fx/anchors.dart';
 import '../fx/fx_controller.dart';
 import '../fx/haptics.dart';
@@ -25,16 +26,17 @@ import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/progress_ring.dart';
-import '../widgets/day_chart.dart';
-import '../widgets/env_marks.dart';
 import '../widgets/rust_bonus_card.dart';
 import '../widgets/rust_dot.dart';
+import '../widgets/week_glance.dart';
 
 /// Home: dove si esegue. Le task non si creano qui, si registrano.
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, required this.onOpenPlaces});
+  const HomeScreen(
+      {super.key, required this.onOpenPlaces, required this.onOpenTrend});
 
   final VoidCallback onOpenPlaces;
+  final VoidCallback onOpenTrend;
 
   /// Un solo punto di scrittura per l'esecuzione: calcola il prima e il
   /// dopo, aggiorna, e decide quanto festeggiare.
@@ -93,6 +95,10 @@ class HomeScreen extends ConsumerWidget {
         total: list.length,
         streak: after.dayWinStreak(),
         placeName: place?.name ?? 'Core Session',
+        // Nel tutorial la giornata e' finta: niente da condividere.
+        share: ref.read(tutorialActiveProvider)
+            ? null
+            : after.shareDay(S(ref.read(localeProvider))),
       );
     }
   }
@@ -276,17 +282,17 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 18),
         _TodayCard(
+          data: data,
           score: score,
           bonus: bonusPts,
           done: done,
           total: scheduled.length,
           place: place,
           onOpenPlaces: onOpenPlaces,
+          onOpenTrend: onOpenTrend,
+          share: data.shareDay(context.s),
         ),
-        const SizedBox(height: 12),
-        // Il grafico e' il rinforzo principale: sempre visibile, niente flip.
-        _ChartGlance(data: data),
-        const SizedBox(height: 22),
+        const SizedBox(height: 16),
         if (data.reviewAvailable) ...[
           _ReviewBanner(
             onOpen: () => Navigator.of(context).push(
@@ -391,25 +397,34 @@ Widget _emptyAvailable(BuildContext context, AppData data) {
 
 class _TodayCard extends StatelessWidget {
   const _TodayCard({
+    required this.data,
     required this.score,
     required this.bonus,
     required this.done,
     required this.total,
     required this.place,
     required this.onOpenPlaces,
+    required this.onOpenTrend,
+    this.share,
   });
 
+  /// C'e' solo a giornata completata.
+  final ShareMoment? share;
+
+  final AppData data;
   final int score;
   final int bonus;
   final int done;
   final int total;
   final Place? place;
   final VoidCallback onOpenPlaces;
+  final VoidCallback onOpenTrend;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final today = Dates.today();
+    final week = lastWeekPoints(data);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -482,6 +497,7 @@ class _TodayCard extends StatelessWidget {
                       ),
                     ),
                     const BonusPill(),
+                    if (share != null) SharePill(moment: share!),
                   ],
                 ),
               ],
@@ -489,84 +505,17 @@ class _TodayCard extends StatelessWidget {
           ),
         ],
           ),
+          if (week.length > 1) ...[
+            const SizedBox(height: 14),
+            Container(height: 1, color: c.line),
+            const SizedBox(height: 6),
+            WeekGlance(points: week, onTap: onOpenTrend),
+          ],
         ],
       ),
     );
   }
 }
-
-/// Grafico "andamento" per il lato retro della card in alto, con selettore
-/// del timeframe (settimana/mese/anno).
-class _ChartGlance extends ConsumerStatefulWidget {
-  const _ChartGlance({required this.data});
-
-  final AppData data;
-
-  @override
-  ConsumerState<_ChartGlance> createState() => _ChartGlanceState();
-}
-
-class _ChartGlanceState extends ConsumerState<_ChartGlance> {
-  @override
-  Widget build(BuildContext context) {
-    final data = widget.data;
-    final c = context.c;
-    final today = Dates.today();
-    // Un punto per giorno con dato (mai medie): finestra fissa di due
-    // settimane, scorrevole all'indietro. I giorni senza dato sono esclusi e
-    // il taglio e' segnato nel grafico.
-    // Punti del giorno (bonus incluso), non %: la % si riscala a ogni
-    // upgrade, i punti no, quindi la crescita nel lungo termine si vede.
-    final points = buildDayPoints(
-      first: data.firstLoggedDay,
-      last: today,
-      value: (d) => DayStatCache.of(data, d)?.points,
-      // Cambi d'ambiente: segnati sul grafico per dare contesto ai salti.
-      env: envOfDay(context, data),
-      // Colore per punto: quanto bonus effettivo aveva quel giorno.
-      color: (d, v) {
-        if (v <= 0) return null;
-        return bonusColor(c, DayStatCache.of(data, d)?.bonus ?? 0);
-      },
-    );
-    final best = points.isEmpty
-        ? null
-        : points.map((p) => p.value).reduce((a, b) => a > b ? a : b);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        border: Border.all(color: c.lineSoft),
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(
-            child: Text(context.s.trend,
-                style: WayFonts.label(color: c.inkFaint, size: 9.5)),
-          ),
-          InfoButton(
-            title: context.s.chartLegendTitle,
-            body: '${context.s.chartLegendBody}\n\n${context.s.chartScrollHint}'
-                '\n\n${context.s.chartEnvHint}',
-            extra: const ChartLegend(),
-          ),
-        ]),
-        ScrollDayChart(
-          points: points,
-          // Scala fissa su tutto lo storico; la guida e' il record.
-          fixedScale: true,
-          guide: best,
-          guideLabel: best == null ? null : context.s.chartBest(_pts(best)),
-          height: 140,
-          format: (v) => '${_pts(v)} pt',
-        ),
-      ]),
-    );
-  }
-}
-String _pts(double v) =>
-    v >= 10 ? v.round().toString() : v.toStringAsFixed(1);
 
 class _ReviewBanner extends StatelessWidget {
   const _ReviewBanner({required this.onOpen});
@@ -660,9 +609,8 @@ class _MaintenanceRow extends ConsumerWidget {
                 ]),
           ),
           const SizedBox(width: 10),
-          evolve ??
-              Icon(compromised ? Icons.cancel : Icons.verified,
-                  color: compromised ? c.hard : c.easy, size: 22),
+          Icon(compromised ? Icons.cancel : Icons.verified,
+              color: compromised ? c.hard : c.easy, size: 22),
         ]),
         if (task.criteria.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -703,6 +651,7 @@ class _MaintenanceRow extends ConsumerWidget {
               ),
           ]),
         ],
+        if (evolve != null) _evolveLine(evolve),
       ]),
     ),
     );
@@ -729,7 +678,8 @@ class _AbstinenceRow extends ConsumerWidget {
         border: Border.all(color: relapsed ? c.hard : c.line),
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
         _cardIcon(context, data, task, fg: relapsed ? c.hard : null),
         const SizedBox(width: 12),
         Expanded(
@@ -743,7 +693,8 @@ class _AbstinenceRow extends ConsumerWidget {
                   Icon(Icons.local_fire_department,
                       size: 12, color: relapsed ? c.inkFaint : c.easy),
                   const SizedBox(width: 3),
-                  Text(
+                  Flexible(
+                    child: Text(
                       relapsed
                           ? context.s.relapseToday
                           : context.s.cleanStreak(streak,
@@ -751,11 +702,14 @@ class _AbstinenceRow extends ConsumerWidget {
                                   .toStringAsFixed(1)),
                       style: WayFonts.mono(
                           size: 10.5, color: relapsed ? c.hard : c.easy)),
+                  ),
                 ]),
               ]),
         ),
         const SizedBox(width: 10),
-        evolve ??
+        // "Ricaduta" resta sempre: concludere e' una proposta a parte.
+        _lockedWrap(
+            evolve != null && !data.inWindowNow(task),
             GestureDetector(
               onTap: () {
                 relapsed ? WayHaptics.light() : WayHaptics.warning();
@@ -774,7 +728,9 @@ class _AbstinenceRow extends ConsumerWidget {
                         weight: FontWeight.w700,
                         color: relapsed ? c.inkSoft : c.hard)),
               ),
-            ),
+            )),
+        ]),
+        if (evolve != null) _evolveLine(evolve),
       ]),
     );
   }
@@ -820,7 +776,7 @@ class _ExecutionRow extends ConsumerWidget {
     final gated = task.isCodependent && !win.open && !alreadyDone;
     final failed = data.windowPassedToday(task); // finestra chiusa, non completata
     final trigName = task.isCodependent
-        ? (data.taskById(task.triggerId ?? '')?.name ?? '')
+        ? (data.triggerOn(task, Dates.today())?.name ?? '')
         : '';
     String two(int n) => n.toString().padLeft(2, '0');
     // Finestra aperta: timer compatto ("21m · 08:46") che entra anche nelle
@@ -857,7 +813,8 @@ class _ExecutionRow extends ConsumerWidget {
             color: failed ? c.hard : (complete ? c.accentSoft : c.line)),
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
         _cardIcon(context, data, task),
         const SizedBox(width: 12),
         Expanded(
@@ -917,15 +874,16 @@ class _ExecutionRow extends ConsumerWidget {
               ]),
         ),
         const SizedBox(width: 10),
-        if (evolve != null)
-          evolve
-        else if (!measure)
-          CheckButton(
+        // Il controllo del giorno resta sempre al suo posto: level up e review
+        // stanno nella riga sotto. Fuori orario si blocca solo lui.
+        _lockedWrap(
+          evolve != null && !data.inWindowNow(task),
+          !measure
+          ? CheckButton(
               on: value > 0,
               label: task.name,
               onTap: () => onCommit(value > 0 ? 0 : 1))
-        else
-          Column(
+          : Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -941,21 +899,28 @@ class _ExecutionRow extends ConsumerWidget {
                       style: WayFonts.mono(size: 9, color: c.accent)),
                 ],
               ]),
+        ),
+        ]),
+        if (evolve != null) _evolveLine(evolve),
       ]),
     ),
     );
   }
 }
 
+/// Riga sotto la card con l'azione di [evolveControl]: non toglie mai il posto
+/// al comando con cui si segna la giornata.
+Widget _evolveLine(Widget evolve) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Align(alignment: Alignment.centerRight, child: evolve),
+    );
 
-
-
-/// Pulsante d'azione (Level up / Rivedi / Archivia) da mostrare nella card al
-/// posto dei controlli, quando la task e' in stato di evoluzione. null altrimenti.
+/// Pulsante d'azione (Level up / Rivedi / Archivia) da mostrare nella card,
+/// sotto i controlli, quando la task e' in stato di evoluzione. null altrimenti.
 Widget? evolveControl(
     BuildContext context, WidgetRef ref, Task task, AppData data) {
   final c = context.c;
-  if (data.abstinenceConcluded(task)) {
+  if (data.archiveSuggested(task)) {
     return _EvolvePill(
       label: context.s.archive,
       icon: Icons.emoji_events_outlined,
@@ -982,8 +947,8 @@ Widget? evolveControl(
       onTap: () => openLevelUp(context, task),
     );
   }
-  // Fuori orario il check-in e' chiuso: il level up anticipato prende il
-  // posto dei controlli, cosi' resta raggiungibile.
+  // Fuori orario il check-in e' chiuso: il level up anticipato passa qui,
+  // cosi' resta raggiungibile.
   if (data.earlyUpgradeAvailable(task) && !data.inWindowNow(task)) {
     return _EvolvePill(
       label: context.s.levelUpEarly,
@@ -1202,7 +1167,7 @@ Widget? _upgradeLine(BuildContext context, AppData data, Task task) {
   if (!upgradeable || data.upgradeReady(task)) return null;
   final rem = data.upgradeRemaining(task);
   final early = data.earlyUpgradeAvailable(task);
-  // Fuori orario il "Sali prima" sta gia' al posto dei controlli.
+  // Fuori orario il "Sali prima" sta gia' nella riga sotto i controlli.
   final chip = early && data.inWindowNow(task);
   final prog = data.earlyUpgradeProgress(task);
   final base = data.upgradeThreshold(task);

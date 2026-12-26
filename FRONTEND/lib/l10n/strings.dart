@@ -56,6 +56,9 @@ class S {
       'Task availability and deadlines', 'Disponibilidad y plazos de las tareas',
       'Disponibilité et échéances des tâches');
   String get notifDone => _p('Fatto', 'Done', 'Hecho', 'Fait');
+  // Mantenimento: "Fatto" sarebbe ambiguo, si risponde se e' stata rispettata.
+  String get notifKept => _p('Rispettata', 'Kept', 'Cumplida', 'Respectée');
+  String get notifBroken => _p('Infranta', 'Broken', 'Incumplida', 'Rompue');
   String notifStart(String task) => _p('$task: è il momento',
       '$task: it’s time', '$task: es el momento', '$task : c’est le moment');
   String notifDeadline(String task, int minutes) => _p(
@@ -69,10 +72,10 @@ class S {
       ' · no pierdas tu racha de $days días',
       ' · garde ta série de $days jours');
   String notifEvening(String task) => _p(
-      '$task: l\'hai fatto oggi?',
-      '$task: did you do it today?',
-      '$task: ¿lo has hecho hoy?',
-      '$task : tu l’as fait aujourd’hui ?');
+      '$task: rispettata oggi?',
+      '$task: did you keep to it today?',
+      '$task: ¿la has cumplido hoy?',
+      '$task : respectée aujourd’hui ?');
   String notifCleanDay(String task) => _p(
       '$task: un altro giorno pulito',
       '$task: another clean day',
@@ -219,6 +222,22 @@ class S {
       'Rusty: today it is worth ×$weight (skipping costs more, doing it pays more) and it pauses part of your consistency bonus. To remove the rust: ~$left ${left == 1 ? 'completion' : 'completions'} in a row.',
       'Descuidada: hoy vale ×$weight (saltarla cuesta más, hacerla rinde más) y pausa parte del bono de constancia. Hace falta constancia para limpiarla: ~$left ${left == 1 ? 'completado' : 'completados'} seguidos.',
       'Négligée : aujourd’hui elle vaut ×$weight (la sauter coûte plus, la faire rapporte plus) et met en pause une partie du bonus de constance. Il faut de la constance pour la nettoyer : ~$left ${left == 1 ? 'réussite' : 'réussites'} d’affilée.');
+  /// Soglia della review, nella spia della salute (sotto soglia o no).
+  String reviewAt(int health) => _p(
+      'Se la salute scende al $health% puoi rivederla: la rendi più facile o scendi di livello, e la ruggine si azzera.',
+      'If health drops to $health% you can review it: make it easier or level down, and the rust is cleared.',
+      'Si la salud baja al $health% puedes revisarla: la haces más fácil o bajas de nivel, y el óxido se borra.',
+      'Si la santé tombe à $health %, tu peux la revoir : rends-la plus facile ou descends d’un niveau, et la rouille disparaît.');
+  String reviewOpen(int health) => _p(
+      'La salute è scesa al $health% o meno: tocca Rivedi sulla card per renderla più facile o scendere di livello. La ruggine si azzera.',
+      'Health is at $health% or below: tap Review on the card to make it easier or level down. The rust is cleared.',
+      'La salud está al $health% o menos: toca Revisar en la tarjeta para hacerla más fácil o bajar de nivel. El óxido se borra.',
+      'La santé est à $health % ou moins : touche Revoir sur la carte pour la rendre plus facile ou descendre d’un niveau. La rouille disparaît.');
+  String get reviewCleansRust => _p(
+      'Quando confermi, la ruggine si azzera e la task riparte pulita.',
+      'When you confirm, the rust is cleared and the task starts fresh.',
+      'Al confirmar, el óxido se borra y la tarea empieza de cero.',
+      'Quand tu confirmes, la rouille disparaît et la tâche repart à neuf.');
   String get yourEnvironments => _p('I tuoi ambienti', 'Your places',
       'Tus entornos', 'Tes lieux');
   String get envExplain => _p(
@@ -321,17 +340,17 @@ class S {
 
   String get info => _p('Info', 'Info', 'Info', 'Info');
   String get bonusRustInfo => _p(
-      'Il bonus nasce dalle serie (da 3 giorni di fila) e da quello che le number fanno oltre il target. Sale in modo lineare: veloce fino al 30%, poi a metà velocità fino al tetto del +60%.\n\n'
-          'La ruggine lo mette in pausa: cresce quando salti una task e conta come somma, quindi una o due task trascurate bastano a fermarne gran parte.\n\n'
+      'Il bonus nasce dalle serie (da 3 giorni di fila) e da quello che le number fanno oltre il target. Sale in modo lineare: veloce fino al 30%, poi a metà velocità fino al tetto del +60%. Una task da sola arriva al massimo al +30%.\n\n'
+          'La ruggine lo mette in pausa: cresce quando salti una task e conta come somma, quindi una o due task trascurate bastano a fermarne gran parte. Se hai costanza oltre il tetto, quel margine ne assorbe un po\'.\n\n'
           'Per toglierla completa la task più volte di fila. Superare il target o farla subito dopo il trigger la toglie più in fretta.',
-      'The bonus comes from streaks (from 3 days in a row) and from what number tasks do beyond the target. It grows linearly: fast up to 30%, then at half speed up to the +60% cap.\n\n'
-          'Rust pauses it: it grows when you skip a task and adds up, so one or two neglected tasks are enough to stop most of it.\n\n'
+      'The bonus comes from streaks (from 3 days in a row) and from what number tasks do beyond the target. It grows linearly: fast up to 30%, then at half speed up to the +60% cap. A single task can bring +30% at most.\n\n'
+          'Rust pauses it: it grows when you skip a task and adds up, so one or two neglected tasks are enough to stop most of it. If your streaks go beyond the cap, that margin absorbs some of it.\n\n'
           'To remove it, complete the task several times in a row. Beating the target or doing it right after the trigger removes it faster.',
-      'El bonus nace de las rachas (desde 3 días seguidos) y de lo que las tareas numéricas hacen más allá del objetivo. Sube de forma lineal: rápido hasta el 30%, luego a mitad de velocidad hasta el tope de +60%.\n\n'
-          'El óxido lo pausa: crece cuando saltas una tarea y se suma, así que una o dos tareas descuidadas bastan para frenar gran parte.\n\n'
+      'El bonus nace de las rachas (desde 3 días seguidos) y de lo que las tareas numéricas hacen más allá del objetivo. Sube de forma lineal: rápido hasta el 30%, luego a mitad de velocidad hasta el tope de +60%. Una sola tarea aporta como máximo +30%.\n\n'
+          'El óxido lo pausa: crece cuando saltas una tarea y se suma, así que una o dos tareas descuidadas bastan para frenar gran parte. Si tus rachas superan el tope, ese margen absorbe un poco.\n\n'
           'Para quitarlo, completa la tarea varias veces seguidas. Superar el objetivo o hacerla justo después del disparador lo quita más rápido.',
-      'Le bonus vient des séries (dès 3 jours d’affilée) et de ce que les tâches chiffrées font au-delà de l’objectif. Il monte de façon linéaire : vite jusqu’à 30 %, puis deux fois moins vite jusqu’au plafond de +60 %.\n\n'
-          'La rouille le met en pause : elle grandit quand tu sautes une tâche et s’additionne, donc une ou deux tâches négligées suffisent à en bloquer l’essentiel.\n\n'
+      'Le bonus vient des séries (dès 3 jours d’affilée) et de ce que les tâches chiffrées font au-delà de l’objectif. Il monte de façon linéaire : vite jusqu’à 30 %, puis deux fois moins vite jusqu’au plafond de +60 %. Une seule tâche apporte au plus +30 %.\n\n'
+          'La rouille le met en pause : elle grandit quand tu sautes une tâche et s’additionne, donc une ou deux tâches négligées suffisent à en bloquer l’essentiel. Si tes séries dépassent le plafond, cette marge en absorbe un peu.\n\n'
           'Pour l’enlever, fais la tâche plusieurs fois d’affilée. Dépasser l’objectif ou la faire juste après le déclencheur l’enlève plus vite.');
   String bonusState(int active, int paused) => _p(
       'Bonus +$active%${paused > 0 ? ', +$paused% in pausa' : ''}',
@@ -342,10 +361,10 @@ class S {
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
   String get chartLegendBody => _p(
-      'Il colore dice quanto bonus attivo avevi quel giorno (al netto della ruggine).',
-      'The color shows how much active bonus you had that day (after rust).',
-      'El color indica cuánto bonus activo tenías ese día (descontado el óxido).',
-      'La couleur indique le bonus actif ce jour-là (après la rouille).');
+      'Il colore dice quanto bonus attivo avevi in quei giorni (al netto della ruggine).',
+      'The color shows how much active bonus you had around those days (after rust).',
+      'El color indica cuánto bonus activo tenías en esos días (descontado el óxido).',
+      'La couleur indique le bonus actif ces jours-là (après la rouille).');
   String get legendHabits =>
       _p('Bonus fino a +5%', 'Bonus up to +5%', 'Bonus hasta +5%',
       'Bonus jusqu’à +5 %');
@@ -447,10 +466,62 @@ class S {
       '¿Restaurar esta copia?',
       'Restaurer cette sauvegarde ?');
   String get backupReplaceBody => _p(
-      'I dati attuali su questo telefono verranno sostituiti da quelli del backup.',
-      'The data currently on this phone will be replaced by the backup.',
-      'Los datos actuales de este teléfono se sustituirán por los de la copia.',
-      'Les données actuelles de ce téléphone seront remplacées par la sauvegarde.');
+      'I dati su questo telefono verranno sostituiti da quelli del backup.',
+      'The data on this phone will be replaced by the backup.',
+      'Los datos de este teléfono se sustituirán por los de la copia.',
+      'Les données de ce téléphone seront remplacées par la sauvegarde.');
+  String get backupOverwriteTitle => _p(
+      'Stai per sostituire i tuoi dati',
+      'You are about to replace your data',
+      'Vas a sustituir tus datos',
+      'Tu vas remplacer tes données');
+  String get backupIsEmpty => _p(
+      'Questo backup è vuoto: sul telefono non resterebbe niente.',
+      'This backup is empty: nothing would be left on the phone.',
+      'Esta copia está vacía: no quedaría nada en el teléfono.',
+      'Cette sauvegarde est vide : il ne resterait rien sur le téléphone.');
+  String get backupIsOlder => _p(
+      'Questo backup è più vecchio dei dati sul telefono.',
+      'This backup is older than the data on the phone.',
+      'Esta copia es más antigua que los datos del teléfono.',
+      'Cette sauvegarde est plus ancienne que les données du téléphone.');
+  String get backupIsConflict => _p(
+      'Questo backup è diverso dai dati sul telefono.',
+      'This backup is different from the data on the phone.',
+      'Esta copia es distinta de los datos del teléfono.',
+      'Cette sauvegarde est différente des données du téléphone.');
+  String get backupOnPhone => _p('Su questo telefono', 'On this phone',
+      'En este teléfono', 'Sur ce téléphone');
+  String get backupInFile =>
+      _p('Nel backup', 'In the backup', 'En la copia', 'Dans la sauvegarde');
+  String get backupRowDays => _p('Giorni registrati', 'Days logged',
+      'Días registrados', 'Jours enregistrés');
+  String get backupReplaceAction => _p('Sostituisci i dati', 'Replace data',
+      'Sustituir los datos', 'Remplacer les données');
+  String get backupInvalidBody => _p(
+      'Non è un backup di WAY, oppure è incompleto. I tuoi dati non sono stati toccati.',
+      'This is not a WAY backup, or it is incomplete. Your data has not been touched.',
+      'No es una copia de WAY o está incompleta. Tus datos no se han tocado.',
+      'Ce n’est pas une sauvegarde WAY, ou elle est incomplète. Tes données n’ont pas été touchées.');
+  String get backupTooNewTitle => _p('Aggiorna WAY', 'Update WAY',
+      'Actualiza WAY', 'Mets WAY à jour');
+  String get backupTooNewBody => _p(
+      'Questo backup viene da una versione più recente dell’app. Aggiornala e riprova: i tuoi dati non sono stati toccati.',
+      'This backup comes from a newer version of the app. Update it and try again: your data has not been touched.',
+      'Esta copia viene de una versión más reciente de la app. Actualízala y vuelve a intentarlo: tus datos no se han tocado.',
+      'Cette sauvegarde vient d’une version plus récente de l’app. Mets-la à jour et réessaie : tes données n’ont pas été touchées.');
+  String get backupRestoreFailed => _p(
+      'Ripristino non riuscito. I tuoi dati non sono stati toccati.',
+      'Restore failed. Your data has not been touched.',
+      'No se pudo restaurar. Tus datos no se han tocado.',
+      'Échec de la restauration. Tes données n’ont pas été touchées.');
+  String get backupUndoRestore => _p(
+      'Riprendi i dati di prima del ripristino',
+      'Get back the data from before the restore',
+      'Recuperar los datos de antes de restaurar',
+      'Récupérer les données d’avant la restauration');
+  String backupUndoSub(String when) => _p('Messi da parte il $when',
+      'Set aside on $when', 'Guardados el $when', 'Mises de côté le $when');
   String get restore =>
       _p('Ripristina', 'Restore', 'Restaurar', 'Restaurer');
 
@@ -566,7 +637,6 @@ class S {
       'Últimamente nunca bajaste de $v: el nuevo objetivo parte de ahí.',
       'Ces derniers jours tu n’es jamais descendu sous $v : la nouvelle cible part de là.');
 
-  String get trend => _p('ANDAMENTO', 'TREND', 'TENDENCIA', 'TENDANCE');
   String get bonusLabel => _p('BONUS COSTANZA', 'CONSISTENCY BONUS',
       'BONUS DE CONSTANCIA', 'BONUS DE RÉGULARITÉ');
   String get levelUpNow => _p('Sali ora', 'Level up now', 'Sube ya', 'Monte maintenant');
@@ -657,8 +727,6 @@ class S {
   String get healthy =>
       _p('SENZA RUGGINE', 'NO RUST', 'SIN ÓXIDO', 'SANS ROUILLE');
   String get backToToday => _p('Oggi', 'Today', 'Hoy', 'Aujourd’hui');
-  String chartBest(String pts) =>
-      _p('record $pts pt', 'best $pts pt', 'récord $pts pt', 'record $pts pt');
   String perPoint(int n) => _p('1 punto = $n g', '1 point = $n d',
       '1 punto = $n d', '1 point = $n j');
   String daysCut(int n) => _p('${n}g', '${n}d', '${n}d', '${n}j');
@@ -667,16 +735,6 @@ class S {
       'CAMBIO DE ENTORNO', 'CHANGEMENT D\'ENVIRONNEMENT');
   String get envRemoved => _p('ambiente eliminato', 'deleted environment',
       'entorno eliminado', 'environnement supprimé');
-  String get chartEnvHint => _p(
-      'La linea verticale azzurra segna un cambio d’ambiente da un giorno all’altro, con il nome dell’ambiente in cui sei entrato: aiuta a leggere salti e cali nel trend.',
-      'The blue vertical line marks an environment change from one day to the next, with the name of the environment you moved to: it helps explain jumps and drops in the trend.',
-      'La línea vertical azul marca un cambio de entorno de un día a otro, con el nombre del entorno al que pasaste: ayuda a entender subidas y bajadas en la tendencia.',
-      'La ligne verticale bleue marque un changement d’environnement d’un jour à l’autre, avec le nom de l’environnement rejoint : elle aide à lire les sauts et les baisses de la tendance.');
-  String get chartScrollHint => _p(
-      'Punti del giorno, bonus incluso: a differenza della % non si riscalano con gli upgrade, e la scala è la stessa per tutto lo storico, così vedi la crescita nel tempo. La linea tratteggiata è il tuo record. Trascina verso destra per tornare indietro nel tempo. Lo slider sotto il grafico comprime lo storico: ogni punto diventa la media di più giorni, per una visione d’insieme. I giorni senza dati sono esclusi: il tratteggio verticale segna il taglio e quanti giorni mancano.',
-      'Daily points, bonus included: unlike the % they do not rescale with upgrades, and the scale is the same across your whole history, so you see growth over time. The dashed line is your best day. Drag right to go back in time. The slider below compresses the history: each point becomes the average of several days, for an overview. Days without data are left out: the dashed vertical line marks the cut and how many days are missing.',
-      'Puntos del día, bonus incluido: a diferencia del % no se reescalan con las mejoras, y la escala es la misma en todo el historial, así ves el crecimiento. La línea discontinua es tu récord. Arrastra a la derecha para ir atrás en el tiempo. El control bajo el gráfico comprime el historial: cada punto pasa a ser la media de varios días. Los días sin datos se excluyen: la línea discontinua vertical marca el corte y cuántos días faltan.',
-      'Points du jour, bonus inclus : contrairement au %, ils ne se recalibrent pas avec les montées, et l’échelle est la même sur tout l’historique, pour voir la progression. Le trait pointillé est ton record. Glisse vers la droite pour remonter le temps. Le curseur sous le graphique compresse l’historique : chaque point devient la moyenne de plusieurs jours. Les jours sans données sont exclus : le trait vertical en pointillé marque la coupure et le nombre de jours manquants.');
   String get rangeWeek => _p('7 giorni', '7 days', '7 días', '7 jours');
   String get rangeMonth => _p('30 giorni', '30 days', '30 días', '30 jours');
   String get rangeYear => _p('Storico', 'All', 'Histórico', 'Historique');
@@ -704,6 +762,8 @@ class S {
       _p('$v in meno', '$v less', '$v menos', '$v de moins');
   String get pointsPerDay => _p('punti al giorno', 'points a day',
       'puntos al día', 'points par jour');
+  String get lastWeek => _p('Ultimi 7 giorni', 'Last 7 days',
+      'Últimos 7 días', '7 derniers jours');
   String get bonusPerDay => _p('di bonus al giorno', 'bonus a day',
       'de bonus al día', 'de bonus par jour');
   String get onAverage => _p('in media', 'on average', 'de media', 'en moyenne');
@@ -724,10 +784,53 @@ class S {
       'Completa la primera tarea: a partir de ahí verás cómo vas.',
       'Fais ta première tâche : tu verras ensuite comment tu avances.');
   String get trendInfo => _p(
-      'I punti di ogni giorno, bonus incluso. Il periodo in alto vale per il grafico e per le abitudini: più è lungo, più giorni finiscono in un punto (la media).\n\nLa linea tratteggiata è la media del periodo prima. Oggi si vede nel grafico ma non entra nelle medie, perché è ancora in corso. I giorni senza dati sono esclusi e segnati da un taglio.',
-      'Points for each day, bonus included. The period at the top applies to the chart and to the habits: the longer it is, the more days go into one point (their average).\n\nThe dashed line is the average of the period before. Today is on the chart but not in the averages, because it is still going. Days without data are left out and marked by a cut.',
-      'Los puntos de cada día, bonus incluido. El periodo de arriba vale para el gráfico y para los hábitos: cuanto más largo, más días entran en un punto (la media).\n\nLa línea discontinua es la media del periodo anterior. Hoy se ve en el gráfico pero no entra en las medias, porque sigue en curso. Los días sin datos se excluyen y se marcan con un corte.',
-      'Les points de chaque jour, bonus inclus. La période en haut vaut pour le graphique et les habitudes : plus elle est longue, plus un point regroupe de jours (la moyenne).\n\nLe trait pointillé est la moyenne de la période d’avant. Aujourd’hui apparaît sur le graphique mais pas dans les moyennes, car la journée n’est pas finie. Les jours sans données sont exclus et marqués par une coupure.');
+      'Il numero grande è la media dei giorni che vedi. Trascina il grafico per tornare indietro nel tempo. Oggi si vede ma non entra nelle medie, perché è ancora in corso.',
+      'The big number is the average of the days you see. Drag the chart to go back in time. Today is shown but not counted in the averages, because it is still going.',
+      'El número grande es la media de los días que ves. Arrastra el gráfico para ir atrás en el tiempo. Hoy se ve, pero no entra en las medias porque sigue en curso.',
+      'Le grand nombre est la moyenne des jours affichés. Fais glisser le graphique pour remonter dans le temps. Aujourd’hui apparaît, mais ne compte pas dans les moyennes car la journée n’est pas finie.');
+  // Legenda "Come si legge": una riga per ogni segno del grafico.
+  String get chartHowTo => _p('Come si legge', 'How to read it',
+      'Cómo se lee', 'Comment le lire');
+  String get guideDots => _p(
+      'Ogni pallino è un giorno, oppure la media di 3 o 7 giorni: lo scegli in alto.',
+      'Each dot is one day, or the average of 3 or 7 days: you choose at the top.',
+      'Cada punto es un día, o la media de 3 o 7 días: lo eliges arriba.',
+      'Chaque point est un jour, ou la moyenne de 3 ou 7 jours : tu choisis en haut.');
+  String get guideBefore => _p(
+      'La media dei giorni subito prima di quelli che vedi. Se la curva sta sopra, stai facendo meglio di prima.',
+      'The average of the days just before the ones you see. If the curve is above it, you are doing better than before.',
+      'La media de los días justo antes de los que ves. Si la curva está por encima, vas mejor que antes.',
+      'La moyenne des jours juste avant ceux affichés. Si la courbe est au-dessus, tu fais mieux qu’avant.');
+  String get guideEnv => _p(
+      'Hai cambiato ambiente: l’icona è quella in cui sei entrato. Tocca il punto per leggerne il nome.',
+      'You changed environment: the icon is the one you moved to. Tap the point to read its name.',
+      'Cambiaste de entorno: el icono es el del entorno al que pasaste. Toca el punto para leer su nombre.',
+      'Tu as changé d’environnement : l’icône est celle de l’environnement rejoint. Touche le point pour lire son nom.');
+  String get guideCut => _p(
+      'Giorni senza dati, tolti dal grafico. Il numero dice quanti.',
+      'Days without data, left out of the chart. The number says how many.',
+      'Días sin datos, quitados del gráfico. El número dice cuántos.',
+      'Jours sans données, retirés du graphique. Le nombre dit combien.');
+  String get guideWeek => _p(
+      'Inizio di una settimana, solo nella vista Giorno.',
+      'Start of a week, only in the Day view.',
+      'Inicio de una semana, solo en la vista Día.',
+      'Début d’une semaine, seulement dans la vue Jour.');
+  String get grainDay => _p('Giorno', 'Day', 'Día', 'Jour');
+  String get grainThreeDays => _p('3 giorni', '3 days', '3 días', '3 jours');
+  String get grainWeek => _p('Settimana', 'Week', 'Semana', 'Semaine');
+  String vsDaysBefore(int n) => _p('sui $n giorni prima',
+      'on the $n days before', 'que los $n días anteriores',
+      'que les $n jours d’avant');
+  // Corta: su una riga la card non cambia altezza passando da un livello
+  // all'altro.
+  String get vsRecent => _p(
+      'in 2 settimane', 'in 2 weeks', 'en 2 semanas', 'en 2 semaines');
+  String get habitsPeriodNote => _p(
+      'Ultime 2 settimane, rispetto alle 2 prima',
+      'Last 2 weeks, compared with the 2 before',
+      'Últimas 2 semanas, frente a las 2 anteriores',
+      '2 dernières semaines, face aux 2 d’avant');
   // Card del bonus di oggi.
   String get bonusToday =>
       _p('Bonus di oggi', 'Today’s bonus', 'Bonus de hoy', 'Bonus du jour');
@@ -1322,6 +1425,9 @@ class S {
   String get alertRustClean => _p('Ambiente pulito: bonus pieno',
       'Clean environment: full bonus', 'Ambiente limpio: bonus completo',
       'Environnement propre : bonus complet');
+  String get alertRustAbsorbed => _p('Il tuo margine la assorbe: bonus pieno',
+      'Your margin absorbs it: full bonus', 'Tu margen lo absorbe: bonus completo',
+      'Ta marge l’absorbe : bonus complet');
   String alertBonusPaused(int p) => _p('Bonus in pausa: $p%',
       'Bonus paused: $p%', 'Bonus en pausa: $p%', 'Bonus en pause : $p %');
   String alertBonusWas(int now, int was) => _p('Bonus attivo +$now% (era +$was%)',
@@ -1495,6 +1601,37 @@ class S {
       'Détacher des variantes');
   String get variantLinked => _p('Collegata come variante',
       'Linked as a variant', 'Vinculada como variante', 'Liée comme variante');
+  /// Dopo un collegamento che lascia piu' varianti nello stesso posto.
+  String get variantLinkedOverlap => _p(
+      'Varianti collegate: dove ce n\'è più di una ne vale una sola',
+      'Variants linked: where there is more than one, only one counts',
+      'Variantes vinculadas: donde hay más de una, solo cuenta una',
+      'Variantes liées : là où il y en a plusieurs, une seule compte');
+  String variantReplaced(String name, int level, String old, int oldLevel) => _p(
+      '"$name" (LV$level) prende il posto di "$old" (LV$oldLevel)',
+      '"$name" (LV$level) takes the place of "$old" (LV$oldLevel)',
+      '"$name" (LV$level) ocupa el lugar de "$old" (LV$oldLevel)',
+      '« $name » (LV$level) remplace « $old » (LV$oldLevel)');
+  String variantCovered(String name, int level) => _p(
+      'In pausa: qui vale "$name" (LV$level)',
+      'Paused: "$name" (LV$level) counts here',
+      'En pausa: aquí cuenta "$name" (LV$level)',
+      'En pause : ici compte « $name » (LV$level)');
+  String variantCoveredIn(String name, int level, String place) => _p(
+      'In pausa: in $place vale "$name" (LV$level)',
+      'Paused: "$name" (LV$level) counts in $place',
+      'En pausa: en $place cuenta "$name" (LV$level)',
+      'En pause : dans $place compte « $name » (LV$level)');
+  String variantDoneToday(String name, int level) => _p(
+      'Già fatta oggi con "$name" (LV$level)',
+      'Already done today with "$name" (LV$level)',
+      'Ya hecha hoy con "$name" (LV$level)',
+      'Déjà faite aujourd\'hui avec « $name » (LV$level)');
+  String variantCoversCore(String name, int level) => _p(
+      'Al posto di "$name" (LV$level) della Core Session',
+      'Instead of "$name" (LV$level) from the Core Session',
+      'En lugar de "$name" (LV$level) de la Core Session',
+      'À la place de « $name » (LV$level) de la Core Session');
   String get variantUnlinked => _p('Ora è una task a sé',
       'Now a task of its own', 'Ahora es una tarea independiente',
       'C\'est maintenant une tâche à part');
@@ -1571,10 +1708,10 @@ class S {
       'Not a checklist to tick off.', 'No una lista que marcar.',
       'Pas une liste à cocher.');
   String get obWelcomeBody => _p(
-      'WAY ti dà sistemi di abitudini che lavorano insieme e crescono con te, un passo alla volta.',
-      'WAY gives you habit systems that work together and grow with you, one step at a time.',
-      'WAY te da sistemas de hábitos que funcionan juntos y crecen contigo, paso a paso.',
-      'WAY te donne des systèmes d’habitudes qui fonctionnent ensemble et grandissent avec toi, pas à pas.');
+      'Con WAY le tue abitudini lavorano insieme e crescono con te, un passo alla volta.',
+      'With WAY your habits work together and grow with you, one step at a time.',
+      'Con WAY tus hábitos funcionan juntos y crecen contigo, paso a paso.',
+      'Avec WAY, tes habitudes fonctionnent ensemble et grandissent avec toi, pas à pas.');
   String get obStart => _p('Inizia', 'Start', 'Empezar', 'Commencer');
   String get obPickTitle => _p('Cosa vuoi costruire per primo?',
       'What do you want to build first?', '¿Qué quieres construir primero?',
@@ -1684,10 +1821,10 @@ class S {
   String get obPromiseEmptyTitle => _p('WAY è pronta per te.',
       'WAY is ready for you.', 'WAY está lista para ti.', 'WAY est prête pour toi.');
   String get obPromiseEmptyBody => _p(
-      'Quando vuoi, crea la prima task in Abitudini. Lì trovi anche i pacchetti già pronti.',
-      'Create your first task under Habits whenever you like. Ready-made packs are there too.',
-      'Cuando quieras, crea la primera tarea en Hábitos. Allí también están los paquetes listos.',
-      'Quand tu veux, crée ta première tâche dans Habitudes. Les packs tout prêts y sont aussi.');
+      'Quando vuoi, crea la prima task in Abitudini.',
+      'Create your first task under Habits whenever you like.',
+      'Cuando quieras, crea la primera tarea en Hábitos.',
+      'Quand tu veux, crée ta première tâche dans Habitudes.');
   String get obGo => _p('Entra in WAY', 'Enter WAY', 'Entrar en WAY', 'Entrer dans WAY');
 
   // --- onboarding flow & nav ---
@@ -1719,6 +1856,26 @@ class S {
           'de nivel. El nombre y el icono se cambian siempre.',
       'Exigences, horaires et type sont figés : ils changent au prochain '
           'niveau. Le nom et l’icône se changent à tout moment.');
+
+  /// Editor fuori dalle 12 ore, per le task di cui si cambiano giorni e orari.
+  String get scheduleFromTomorrow => _p(
+      'Giorni e orari si cambiano quando vuoi: la modifica vale da domani. '
+          'Requisiti e tipo cambiano al prossimo level up.',
+      'You can change days and times whenever you like: the change starts '
+          'tomorrow. Requirements and type change at the next level up.',
+      'Los días y horarios se cambian cuando quieras: el cambio vale desde '
+          'mañana. Los requisitos y el tipo cambian en la próxima subida de '
+          'nivel.',
+      'Les jours et horaires se changent quand tu veux : le changement vaut '
+          'dès demain. Les exigences et le type changent au prochain niveau.');
+  String get scheduleSaved => _p('Giorni e orari cambiano da domani',
+      'Days and times change from tomorrow',
+      'Los días y horarios cambian desde mañana',
+      'Les jours et horaires changent dès demain');
+  String get fromTomorrowCaps => _p('DA DOMANI', 'FROM TOMORROW',
+      'DESDE MAÑANA', 'DÈS DEMAIN');
+  String get pickOneDay => _p('Scegli almeno un giorno', 'Pick at least one day',
+      'Elige al menos un día', 'Choisis au moins un jour');
 
   String get growthCurve => _p('CURVA DI CRESCITA', 'GROWTH CURVE',
       'CURVA DE CRECIMIENTO', 'COURBE DE CROISSANCE');

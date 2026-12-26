@@ -3,8 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../data/glyphs.dart';
+import '../l10n/share_strings.dart';
+import '../l10n/strings.dart';
+import '../models/share_moment.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
+import '../widgets/common.dart';
 import 'fx_controller.dart';
 
 /// La capsula delle notifiche interne.
@@ -119,10 +123,12 @@ class IslandBanner extends StatelessWidget {
 /// Cartellino di riconoscimento con fondo fluido: tre masse sfocate che
 /// vanno alla deriva su cicli mai sincronizzati.
 class RewardCardView extends StatefulWidget {
-  const RewardCardView({super.key, required this.card, this.onDismiss});
+  const RewardCardView(
+      {super.key, required this.card, this.onDismiss, this.onShare});
 
   final FxCard? card;
   final VoidCallback? onDismiss;
+  final ValueChanged<ShareMoment>? onShare;
 
   @override
   State<RewardCardView> createState() => _RewardCardViewState();
@@ -147,8 +153,12 @@ class _RewardCardViewState extends State<RewardCardView>
     final c = context.c;
     final visible = card != null;
 
+    final share = widget.onShare == null ? null : card?.share;
+
     return Positioned.fill(
       child: IgnorePointer(
+        // Senza tasto il cartellino non ruba mai il tocco a cio' che copre.
+        ignoring: share == null,
         child: Center(
           child: AnimatedSlide(
             duration: const Duration(milliseconds: 420),
@@ -161,7 +171,11 @@ class _RewardCardViewState extends State<RewardCardView>
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 260),
                 opacity: visible ? 1 : 0,
-                child: visible ? _card(context, c, card) : const SizedBox.shrink(),
+                child: visible
+                    ? GestureDetector(
+                        onTap: widget.onDismiss,
+                        child: _card(context, c, card, share))
+                    : const SizedBox.shrink(),
               ),
             ),
           ),
@@ -170,7 +184,8 @@ class _RewardCardViewState extends State<RewardCardView>
     );
   }
 
-  Widget _card(BuildContext context, WayColors c, FxCard card) {
+  Widget _card(
+      BuildContext context, WayColors c, FxCard card, ShareMoment? share) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 300, minWidth: 252),
       child: ClipRRect(
@@ -247,6 +262,14 @@ class _RewardCardViewState extends State<RewardCardView>
                             letterSpacing: 0.9,
                           ),
                         ),
+                      ),
+                    ],
+                    if (share != null) ...[
+                      const SizedBox(height: 14),
+                      PrimaryButton(
+                        label: context.s.shareAction,
+                        icon: Icons.ios_share_rounded,
+                        onPressed: () => widget.onShare!(share),
                       ),
                     ],
                   ],

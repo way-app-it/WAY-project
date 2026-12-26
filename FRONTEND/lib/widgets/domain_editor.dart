@@ -16,7 +16,7 @@ class DomainEditor extends StatelessWidget {
     required this.startMin,
     required this.endMin,
     required this.onToggleDay,
-    required this.onPeriod,
+    this.onPeriod,
     required this.onWindow,
     this.allowAllDay = false,
   });
@@ -27,7 +27,9 @@ class DomainEditor extends StatelessWidget {
   final int startMin;
   final int endMin;
   final void Function(int index) onToggleDay;
-  final void Function(DomainPeriod period) onPeriod;
+
+  /// null = la frequenza non si cambia da qui e non si mostra.
+  final void Function(DomainPeriod period)? onPeriod;
   final void Function(int startMin, int endMin) onWindow;
 
   /// Mostra il pulsante "Tutto il giorno" ([kindAllowsAllDay]).
@@ -93,22 +95,25 @@ class DomainEditor extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 18),
-        Text(context.s.frequencyCaps, style: WayFonts.label(color: c.inkFaint, size: 9.5)),
-        const SizedBox(height: 8),
-        Segmented<DomainPeriod>(
-          values: DomainPeriod.values,
-          labels: [context.s.periodDaily, context.s.periodWeekly],
-          selected: period,
-          onChanged: onPeriod,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          period == DomainPeriod.daily
-              ? context.s.periodDailyNote
-              : context.s.periodWeeklyNote,
-          style: WayFonts.mono(size: 10, color: c.inkFaint),
-        ),
+        if (onPeriod != null) ...[
+          const SizedBox(height: 18),
+          Text(context.s.frequencyCaps,
+              style: WayFonts.label(color: c.inkFaint, size: 9.5)),
+          const SizedBox(height: 8),
+          Segmented<DomainPeriod>(
+            values: DomainPeriod.values,
+            labels: [context.s.periodDaily, context.s.periodWeekly],
+            selected: period,
+            onChanged: onPeriod!,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            period == DomainPeriod.daily
+                ? context.s.periodDailyNote
+                : context.s.periodWeeklyNote,
+            style: WayFonts.mono(size: 10, color: c.inkFaint),
+          ),
+        ],
         const SizedBox(height: 18),
         Text(context.s.hoursCaps, style: WayFonts.label(color: c.inkFaint, size: 9.5)),
         const SizedBox(height: 8),
