@@ -300,7 +300,7 @@ class NotificationService {
     if (data.windowPassedToday(t)) return null; // gia' fallita
     final w = data.windowNow(t);
     if (!w.open) return null;
-    final trigMin = data.doneMinute(t.triggerId!, day) ?? 0;
+    final trigMin = data.doneMinute(data.triggerOn(t, day)!.id, day) ?? 0;
     final closeMin = w.closesAt ?? 24 * 60;
     return (
       open: DateTime(day.year, day.month, day.day, 0, trigMin),

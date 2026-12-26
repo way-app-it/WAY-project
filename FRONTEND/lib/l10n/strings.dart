@@ -1495,6 +1495,37 @@ class S {
       'Détacher des variantes');
   String get variantLinked => _p('Collegata come variante',
       'Linked as a variant', 'Vinculada como variante', 'Liée comme variante');
+  /// Dopo un collegamento che lascia piu' varianti nello stesso posto.
+  String get variantLinkedOverlap => _p(
+      'Varianti collegate: dove ce n\'è più di una ne vale una sola',
+      'Variants linked: where there is more than one, only one counts',
+      'Variantes vinculadas: donde hay más de una, solo cuenta una',
+      'Variantes liées : là où il y en a plusieurs, une seule compte');
+  String variantReplaced(String name, int level, String old, int oldLevel) => _p(
+      '"$name" (LV$level) prende il posto di "$old" (LV$oldLevel)',
+      '"$name" (LV$level) takes the place of "$old" (LV$oldLevel)',
+      '"$name" (LV$level) ocupa el lugar de "$old" (LV$oldLevel)',
+      '« $name » (LV$level) remplace « $old » (LV$oldLevel)');
+  String variantCovered(String name, int level) => _p(
+      'In pausa: qui vale "$name" (LV$level)',
+      'Paused: "$name" (LV$level) counts here',
+      'En pausa: aquí cuenta "$name" (LV$level)',
+      'En pause : ici compte « $name » (LV$level)');
+  String variantCoveredIn(String name, int level, String place) => _p(
+      'In pausa: in $place vale "$name" (LV$level)',
+      'Paused: "$name" (LV$level) counts in $place',
+      'En pausa: en $place cuenta "$name" (LV$level)',
+      'En pause : dans $place compte « $name » (LV$level)');
+  String variantDoneToday(String name, int level) => _p(
+      'Già fatta oggi con "$name" (LV$level)',
+      'Already done today with "$name" (LV$level)',
+      'Ya hecha hoy con "$name" (LV$level)',
+      'Déjà faite aujourd\'hui avec « $name » (LV$level)');
+  String variantCoversCore(String name, int level) => _p(
+      'Al posto di "$name" (LV$level) della Core Session',
+      'Instead of "$name" (LV$level) from the Core Session',
+      'En lugar de "$name" (LV$level) de la Core Session',
+      'À la place de « $name » (LV$level) de la Core Session');
   String get variantUnlinked => _p('Ora è una task a sé',
       'Now a task of its own', 'Ahora es una tarea independiente',
       'C\'est maintenant une tâche à part');

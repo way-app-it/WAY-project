@@ -883,9 +883,16 @@ class AppController extends Notifier<AppData> {
 
   // --- Core Session ---------------------------------------------------------
 
+  /// Nel nucleo, come in un ambiente, sta una sola variante per abitudine:
+  /// [taskId] prende il posto di quella che c'era.
   void addToCore(String taskId) {
     if (state.coreIds.contains(taskId)) return;
-    _write(state.copyWith(coreIds: [...state.coreIds, taskId]));
+    final out = {for (final t in state.variantsIn(state.coreIds, taskId)) t.id};
+    _write(state.copyWith(coreIds: [
+      for (final id in state.coreIds)
+        if (!out.contains(id)) id,
+      taskId,
+    ]));
   }
 
   void removeFromCore(String taskId) => _write(
@@ -906,17 +913,23 @@ class AppController extends Notifier<AppData> {
   }
 
   /// Aggiunge una task a un ambiente (dedup). Se e' codipendente, trascina
-  /// anche il trigger, cosi' la dipendente puo' sbloccarsi davvero.
+  /// anche il trigger, cosi' la dipendente puo' sbloccarsi davvero (basta una
+  /// sua variante gia' li'). In un ambiente sta una sola variante per
+  /// abitudine: [taskId] prende il posto di quella che c'era, che resta tra le
+  /// task col suo livello e il suo storico.
   void addTaskToPlace(String placeId, String taskId, {String? alsoTrigger}) {
+    Set<String> replaced(Place p) =>
+        {for (final t in state.variantsIn(p.taskIds, taskId)) t.id};
     _write(state.copyWith(
       places: [
         for (final p in state.places)
           if (p.id == placeId)
             p.copyWith(
               taskIds: <String>{
-                ...p.taskIds,
+                ...p.taskIds.toSet().difference(replaced(p)),
                 taskId,
                 if (alsoTrigger != null &&
+                    state.variantsIn(p.taskIds, alsoTrigger).isEmpty &&
                     !(p.useCore && state.isCore(alsoTrigger)))
                   alsoTrigger,
               }.toList(),
@@ -1348,7 +1361,11 @@ class AppController extends Notifier<AppData> {
       while (queue.isNotEmpty) {
         final trigId = queue.removeLast();
         for (final dep in state.tasks) {
-          if (dep.triggerId != trigId || !undone.add(dep.id)) continue;
+          if (dep.triggerId == null ||
+              state.triggerOn(dep, when)?.id != trigId ||
+              !undone.add(dep.id)) {
+            continue;
+          }
           if ((entry[dep.id] ?? 0) > 0) entry[dep.id] = 0.0;
           queue.add(dep.id);
         }
