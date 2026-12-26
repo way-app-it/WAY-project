@@ -292,7 +292,7 @@ Future<void> showTaskContextSheet(
               );
             },
           ),
-        if (task.editable && !task.isPackTask)
+        if (!task.isPackTask)
           SheetAction(
             icon: Icons.edit_outlined,
             label: context.s.editTask,
@@ -520,6 +520,27 @@ Future<void> showDeleteTaskSheet(
   );
 }
 
+String _fixedWindow(S s, int startMin, int endMin) =>
+    isAllDayWindow(startMin, endMin)
+        ? s.allDay
+        : '${hhmm(startMin)} – ${hhmm(endMin)}';
+
+/// Durata della finestra di una task collegata a un'altra.
+String _linkedWindow(S s, int minutes) => minutes <= 0
+    ? s.winUntilEod
+    : (minutes < 60 ? s.winMinutes(minutes) : s.winHours(minutes ~/ 60));
+
+/// "Lun, Mer · 08:00 – 10:00": i giorni e gli orari in arrivo di [t].
+String _scheduleSummary(S s, Task t, DatedSchedule next) {
+  final days = next.days.length == 7
+      ? s.everyDay
+      : [for (final d in next.days) s.daysShort[d]].join(', ');
+  final window = t.isCodependent
+      ? _linkedWindow(s, next.windowMinutes)
+      : _fixedWindow(s, next.startMin, next.endMin);
+  return '$days · $window';
+}
+
 Future<void> showTaskDetailSheet(
   BuildContext context,
   WidgetRef ref,
@@ -604,11 +625,7 @@ Future<void> showTaskDetailSheet(
             final trigId = task.triggerId;
             final trig = data.tasks.where((t) => t.id == trigId);
             final trigName = trig.isNotEmpty ? trig.first.name : '';
-            final win = task.windowMinutes <= 0
-                ? context.s.winUntilEod
-                : (task.windowMinutes < 60
-                    ? context.s.winMinutes(task.windowMinutes)
-                    : context.s.winHours(task.windowMinutes ~/ 60));
+            final win = _linkedWindow(context.s, task.windowMinutes);
             return Text(context.s.codepDesc(trigName, win),
                 style: WayFonts.ui(size: 12.5, color: c.inkSoft));
           }),
@@ -616,9 +633,17 @@ Future<void> showTaskDetailSheet(
           Text(context.s.hoursCaps, style: WayFonts.label(color: c.inkFaint, size: 9.5)),
           const SizedBox(height: 6),
           Text(
-            '${isAllDayWindow(task.startMin, task.endMin) ? context.s.allDay : '${hhmm(task.startMin)} – ${hhmm(task.endMin)}'} · ${task.period == DomainPeriod.daily ? context.s.periodDaily : context.s.periodWeekly}',
+            '${_fixedWindow(context.s, task.startMin, task.endMin)} · ${task.period == DomainPeriod.daily ? context.s.periodDaily : context.s.periodWeekly}',
             style: WayFonts.ui(size: 12.5, color: c.inkSoft),
           ),
+        ],
+        if (task.nextSchedule != null) ...[
+          const SizedBox(height: 16),
+          Text(context.s.fromTomorrowCaps,
+              style: WayFonts.label(color: c.inkFaint, size: 9.5)),
+          const SizedBox(height: 6),
+          Text(_scheduleSummary(context.s, task, task.nextSchedule!),
+              style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
         ],
         // Ruggine: se la task è trascurata, lo diciamo e come si ripara.
         Builder(builder: (_) {
