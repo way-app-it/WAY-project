@@ -364,6 +364,7 @@ class Goal {
     List<ReachedStep>? reached,
     GoalStatus? status,
     String? reachedOn,
+    bool clearReachedOn = false,
     List<GoalLeg>? legs,
   }) =>
       Goal(
@@ -382,7 +383,7 @@ class Goal {
         fitWeek: fitWeek ?? this.fitWeek,
         reached: reached ?? this.reached,
         status: status ?? this.status,
-        reachedOn: reachedOn ?? this.reachedOn,
+        reachedOn: clearReachedOn ? null : (reachedOn ?? this.reachedOn),
         legs: legs ?? this.legs,
         mastery: mastery,
       );
@@ -634,6 +635,25 @@ List<GoalStep> roadmap(Goal g) {
 
 bool passes(Goal g, double v, double step) =>
     g.descending ? v <= step : v >= step;
+
+/// Quanto deve saltare un valore, rispetto al tratto partenza-arrivo, perche'
+/// sembri un errore di battitura: da solo, oppure insieme a un ordine di
+/// grandezza diverso (7,5 al posto di 75).
+const double oddJumpShare = 1.2;
+const double oddJumpShareWithRatio = 0.5;
+const double oddRatio = 3;
+
+/// [v] sembra scritto male, dopo [prev]? Serve solo a chiedere conferma: il
+/// valore si puo' sempre salvare.
+bool readingLooksOff(Goal g, double prev, double v) {
+  final span = (g.target - g.start).abs();
+  final jump = (v - prev).abs();
+  if (span <= 0 || jump <= 0) return false;
+  if (jump > span * oddJumpShare) return true;
+  final lo = math.min(v.abs(), prev.abs());
+  final hi = math.max(v.abs(), prev.abs());
+  return lo > 0 && hi / lo >= oddRatio && jump > span * oddJumpShareWithRatio;
+}
 
 // ---------------------------------------------------------------------------
 // Calibrazione sui dati

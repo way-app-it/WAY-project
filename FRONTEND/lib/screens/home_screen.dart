@@ -660,9 +660,8 @@ class _MaintenanceRow extends ConsumerWidget {
                 ]),
           ),
           const SizedBox(width: 10),
-          evolve ??
-              Icon(compromised ? Icons.cancel : Icons.verified,
-                  color: compromised ? c.hard : c.easy, size: 22),
+          Icon(compromised ? Icons.cancel : Icons.verified,
+              color: compromised ? c.hard : c.easy, size: 22),
         ]),
         if (task.criteria.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -703,6 +702,7 @@ class _MaintenanceRow extends ConsumerWidget {
               ),
           ]),
         ],
+        if (evolve != null) _evolveLine(evolve),
       ]),
     ),
     );
@@ -729,7 +729,8 @@ class _AbstinenceRow extends ConsumerWidget {
         border: Border.all(color: relapsed ? c.hard : c.line),
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
         _cardIcon(context, data, task, fg: relapsed ? c.hard : null),
         const SizedBox(width: 12),
         Expanded(
@@ -743,7 +744,8 @@ class _AbstinenceRow extends ConsumerWidget {
                   Icon(Icons.local_fire_department,
                       size: 12, color: relapsed ? c.inkFaint : c.easy),
                   const SizedBox(width: 3),
-                  Text(
+                  Flexible(
+                    child: Text(
                       relapsed
                           ? context.s.relapseToday
                           : context.s.cleanStreak(streak,
@@ -751,11 +753,14 @@ class _AbstinenceRow extends ConsumerWidget {
                                   .toStringAsFixed(1)),
                       style: WayFonts.mono(
                           size: 10.5, color: relapsed ? c.hard : c.easy)),
+                  ),
                 ]),
               ]),
         ),
         const SizedBox(width: 10),
-        evolve ??
+        // "Ricaduta" resta sempre: concludere e' una proposta a parte.
+        _lockedWrap(
+            evolve != null && !data.inWindowNow(task),
             GestureDetector(
               onTap: () {
                 relapsed ? WayHaptics.light() : WayHaptics.warning();
@@ -774,7 +779,9 @@ class _AbstinenceRow extends ConsumerWidget {
                         weight: FontWeight.w700,
                         color: relapsed ? c.inkSoft : c.hard)),
               ),
-            ),
+            )),
+        ]),
+        if (evolve != null) _evolveLine(evolve),
       ]),
     );
   }
@@ -857,7 +864,8 @@ class _ExecutionRow extends ConsumerWidget {
             color: failed ? c.hard : (complete ? c.accentSoft : c.line)),
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
         _cardIcon(context, data, task),
         const SizedBox(width: 12),
         Expanded(
@@ -917,15 +925,16 @@ class _ExecutionRow extends ConsumerWidget {
               ]),
         ),
         const SizedBox(width: 10),
-        if (evolve != null)
-          evolve
-        else if (!measure)
-          CheckButton(
+        // Il controllo del giorno resta sempre al suo posto: level up e review
+        // stanno nella riga sotto. Fuori orario si blocca solo lui.
+        _lockedWrap(
+          evolve != null && !data.inWindowNow(task),
+          !measure
+          ? CheckButton(
               on: value > 0,
               label: task.name,
               onTap: () => onCommit(value > 0 ? 0 : 1))
-        else
-          Column(
+          : Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -941,21 +950,28 @@ class _ExecutionRow extends ConsumerWidget {
                       style: WayFonts.mono(size: 9, color: c.accent)),
                 ],
               ]),
+        ),
+        ]),
+        if (evolve != null) _evolveLine(evolve),
       ]),
     ),
     );
   }
 }
 
+/// Riga sotto la card con l'azione di [evolveControl]: non toglie mai il posto
+/// al comando con cui si segna la giornata.
+Widget _evolveLine(Widget evolve) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Align(alignment: Alignment.centerRight, child: evolve),
+    );
 
-
-
-/// Pulsante d'azione (Level up / Rivedi / Archivia) da mostrare nella card al
-/// posto dei controlli, quando la task e' in stato di evoluzione. null altrimenti.
+/// Pulsante d'azione (Level up / Rivedi / Archivia) da mostrare nella card,
+/// sotto i controlli, quando la task e' in stato di evoluzione. null altrimenti.
 Widget? evolveControl(
     BuildContext context, WidgetRef ref, Task task, AppData data) {
   final c = context.c;
-  if (data.abstinenceConcluded(task)) {
+  if (data.archiveSuggested(task)) {
     return _EvolvePill(
       label: context.s.archive,
       icon: Icons.emoji_events_outlined,
@@ -982,8 +998,8 @@ Widget? evolveControl(
       onTap: () => openLevelUp(context, task),
     );
   }
-  // Fuori orario il check-in e' chiuso: il level up anticipato prende il
-  // posto dei controlli, cosi' resta raggiungibile.
+  // Fuori orario il check-in e' chiuso: il level up anticipato passa qui,
+  // cosi' resta raggiungibile.
   if (data.earlyUpgradeAvailable(task) && !data.inWindowNow(task)) {
     return _EvolvePill(
       label: context.s.levelUpEarly,
@@ -1202,7 +1218,7 @@ Widget? _upgradeLine(BuildContext context, AppData data, Task task) {
   if (!upgradeable || data.upgradeReady(task)) return null;
   final rem = data.upgradeRemaining(task);
   final early = data.earlyUpgradeAvailable(task);
-  // Fuori orario il "Sali prima" sta gia' al posto dei controlli.
+  // Fuori orario il "Sali prima" sta gia' nella riga sotto i controlli.
   final chip = early && data.inWindowNow(task);
   final prog = data.earlyUpgradeProgress(task);
   final base = data.upgradeThreshold(task);

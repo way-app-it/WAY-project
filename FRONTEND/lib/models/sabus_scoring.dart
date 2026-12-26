@@ -619,7 +619,7 @@ extension SabusScoring on AppData {
   /// Usata per NON bloccare la card quando esce dalla finestra: review e
   /// upgrade restano eseguibili a prescindere dal timeframe.
   bool evolvePending(Task t) =>
-      abstinenceConcluded(t) || reconfigReady(t) || levelUpOpen(t);
+      archiveSuggested(t) || reconfigReady(t) || levelUpOpen(t);
   /// Task da mostrare in Home oggi: previste oggi, ma le settimanali gia'
   /// completate questa settimana spariscono dal pool disponibili.
   /// La task e' dentro la sua finestra oraria in questo momento?
@@ -687,6 +687,12 @@ extension SabusScoring on AppData {
       t.kind == TaskKind.abstinence &&
       !t.archived &&
       derivedStreak(t) >= (absEndK * t.tau).round();
+
+  /// Proporre di archiviare l'astinenza? Mai finche' alimenta un obiettivo
+  /// ancora aperto: li' la fine la decide il traguardo, non la fase critica.
+  bool archiveSuggested(Task t) =>
+      abstinenceConcluded(t) &&
+      !goals.any((g) => g.active && g.sourceTaskId == t.id);
 
   double sabusMult(Task t) => 1 + _levelK * t.level; // livello 0 = base
 

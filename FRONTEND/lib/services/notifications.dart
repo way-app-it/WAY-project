@@ -11,11 +11,33 @@ import '../models/models.dart';
 import '../models/sabus_scoring.dart';
 
 class Reminder {
-  const Reminder(this.when, this.text, {this.taskId});
+  const Reminder(this.when, this.text, {this.taskId, this.maintenance = false});
   final DateTime when;
   final String text;
-  final String? taskId; // se presente, la notifica porta il pulsante "Fatto"
+  final String? taskId; // se presente, la notifica porta i pulsanti di risposta
+
+  /// Mantenimento: i pulsanti sono "Rispettata" e "Infranta", non "Fatto".
+  final bool maintenance;
+
+  /// Cio' che torna indietro col tocco: il giorno a cui si riferisce la
+  /// domanda e la task. Una notifica puo' essere toccata anche il giorno dopo.
+  String? get payload =>
+      taskId == null ? null : '${Dates.key(when)}|$taskId';
 }
+
+/// Risposta data dai pulsanti di una notifica.
+enum ReminderAnswer {
+  done('check_done'),
+  kept('check_kept'),
+  broken('check_broken');
+
+  const ReminderAnswer(this.actionId);
+  final String actionId;
+}
+
+/// Il pulsante toccato: quale task, quale risposta e di che giorno si parlava
+/// (null nelle notifiche programmate da versioni precedenti dell'app).
+typedef ReminderReply = ({String taskId, ReminderAnswer answer, String? dayKey});
 
 /// Notifiche locali per-task ricavate dai domini (giorni + finestra oraria):
 /// "è il momento" all'ora di inizio, "scade tra 30/10 minuti" prima della fine.
@@ -44,9 +66,21 @@ class NotificationService {
     ),
   );
 
-  // Dettagli per le notifiche AZIONABILI (pulsante "Fatto"): usate per la
-  // scadenza delle complete/measure e il check serale del mantenimento.
-  NotificationDetails get _actionDetails => NotificationDetails(
+  // Pulsanti delle notifiche AZIONABILI: "Fatto" alla scadenza delle
+  // complete/measure, "Rispettata"/"Infranta" al check serale del mantenimento.
+  List<(ReminderAnswer, String)> _answers({required bool maintenance}) =>
+      maintenance
+          ? [
+              (ReminderAnswer.kept, _s.notifKept),
+              (ReminderAnswer.broken, _s.notifBroken),
+            ]
+          : [(ReminderAnswer.done, _s.notifDone)];
+
+  static String _category({required bool maintenance}) =>
+      maintenance ? 'way_keep' : 'way_check';
+
+  NotificationDetails _actionDetails({required bool maintenance}) =>
+      NotificationDetails(
     android: AndroidNotificationDetails(
       'way_reminders',
       _s.notifChannel,
@@ -55,38 +89,53 @@ class NotificationService {
       priority: Priority.high,
       icon: 'ic_stat_image',
       actions: <AndroidNotificationAction>[
-        AndroidNotificationAction('check_done', _s.notifDone,
-            showsUserInterface: true, cancelNotification: true),
+        for (final (answer, label) in _answers(maintenance: maintenance))
+          AndroidNotificationAction(answer.actionId, label,
+              showsUserInterface: true, cancelNotification: true),
       ],
     ),
-    iOS: const DarwinNotificationDetails(
+    iOS: DarwinNotificationDetails(
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
-      categoryIdentifier: 'way_check',
+      categoryIdentifier: _category(maintenance: maintenance),
     ),
   );
 
-  /// Chiamata quando l'utente tocca "Fatto" nella notifica. La imposta main()
-  /// per instradare al provider (marca la task). Il payload e' l'id della task.
-  static void Function(String taskId)? onCheck;
+  /// Chiamata quando l'utente risponde coi pulsanti della notifica. La
+  /// imposta main() per instradare al provider (segna la task).
+  static void Function(ReminderReply reply)? onReply;
 
-  static void _onResponse(NotificationResponse resp) {
-    final p = resp.payload;
-    if (resp.actionId == 'check_done' && p != null && p.isNotEmpty) {
-      onCheck?.call(p);
-    }
-  }
-
-  /// Se l'app e' stata aperta toccando "Fatto" da chiusa, torna l'id task da
-  /// marcare (main lo passa a onCheck dopo aver creato il container).
-  Future<String?> pendingCheckOnLaunch() async {
-    final d = await _plugin.getNotificationAppLaunchDetails();
-    final r = d?.notificationResponse;
-    if (d?.didNotificationLaunchApp == true && r?.actionId == 'check_done') {
-      return r?.payload;
+  /// Legge la risposta da pulsante e payload. null = tocco sulla notifica
+  /// senza pulsante, o senza task.
+  static ReminderReply? parseReply(String? actionId, String? payload) {
+    if (payload == null || payload.isEmpty) return null;
+    for (final a in ReminderAnswer.values) {
+      if (a.actionId != actionId) continue;
+      final cut = payload.indexOf('|');
+      return cut < 0
+          ? (taskId: payload, answer: a, dayKey: null)
+          : (
+              taskId: payload.substring(cut + 1),
+              answer: a,
+              dayKey: payload.substring(0, cut),
+            );
     }
     return null;
+  }
+
+  static void _onResponse(NotificationResponse resp) {
+    final reply = parseReply(resp.actionId, resp.payload);
+    if (reply != null) onReply?.call(reply);
+  }
+
+  /// Se l'app e' stata aperta da chiusa toccando un pulsante, torna la
+  /// risposta da segnare (main la applica dopo aver creato il container).
+  Future<ReminderReply?> pendingReplyOnLaunch() async {
+    final d = await _plugin.getNotificationAppLaunchDetails();
+    if (d?.didNotificationLaunchApp != true) return null;
+    final r = d?.notificationResponse;
+    return parseReply(r?.actionId, r?.payload);
   }
 
   Future<void> init() async {
@@ -115,7 +164,7 @@ class NotificationService {
   }
 
   /// Impostazioni del plugin. Si ripete al cambio di lingua: su iOS il testo
-  /// del pulsante "Fatto" si registra qui.
+  /// dei pulsanti si registra qui.
   Future<void> _initPlugin() async {
     const android = AndroidInitializationSettings('@drawable/ic_stat_image');
     // iOS: chiedo i permessi al primo avvio (alert/badge/suono). Senza le
@@ -126,10 +175,14 @@ class NotificationService {
       requestBadgePermission: true,
       requestSoundPermission: true,
       notificationCategories: [
-        DarwinNotificationCategory('way_check', actions: [
-          DarwinNotificationAction.plain('check_done', _s.notifDone,
-              options: {DarwinNotificationActionOption.foreground}),
-        ]),
+        for (final maintenance in const [false, true])
+          DarwinNotificationCategory(_category(maintenance: maintenance),
+              actions: [
+                for (final (answer, label)
+                    in _answers(maintenance: maintenance))
+                  DarwinNotificationAction.plain(answer.actionId, label,
+                      options: {DarwinNotificationActionOption.foreground}),
+              ]),
       ],
     );
     await _plugin.initialize(
@@ -187,7 +240,7 @@ class NotificationService {
 
     // Messaggi gia' formattati, raggruppati per istante.
     final startMsgs = <DateTime, List<String>>{}; // inizio finestra
-    // Promemoria AZIONABILI per-task (pulsante "Fatto"): scadenza complete/
+    // Promemoria AZIONABILI per-task (pulsanti di risposta): scadenza complete/
     // measure e check serale del mantenimento. Non raggruppati: ognuno ha il
     // suo pulsante, quindi la sua singola task.
     final actionable = <Reminder>[];
@@ -249,14 +302,14 @@ class NotificationService {
             if (oldEnough && data.recentStats(t).successRate < 0.6) {
               final alreadyDone = isToday && data.percentOf(t, day) >= 100;
               // Fix: una task di mantenimento gia' INFRANTA oggi (fallita) non
-              // deve ricevere il check serale "l'hai fatto oggi?". Per il
+              // deve ricevere il check serale "rispettata oggi?". Per il
               // mantenimento valueOf != 0 = infranta; l'esito di oggi e' sempre
               // deciso (intatta o infranta), quindi non si ricorda piu' nulla.
               final brokenToday = isToday && data.valueOf(t, day) != 0;
               final e = DateTime(day.year, day.month, day.day, 20, 0);
               if (!alreadyDone && !brokenToday && e.isAfter(now)) {
-                actionable.add(
-                    Reminder(e, _s.notifEvening(t.name), taskId: t.id));
+                actionable.add(Reminder(e, _s.notifEvening(t.name),
+                    taskId: t.id, maintenance: true));
               }
             }
           case TaskKind.abstinence:
@@ -388,11 +441,13 @@ class NotificationService {
 
   Future<void> _one(int id, Reminder r) async {
     final when = tz.TZDateTime.from(r.when, tz.local);
-    // Con taskId: notifica col pulsante "Fatto" e payload = id task.
-    final details = r.taskId != null ? _actionDetails : _details;
+    // Con taskId: notifica coi pulsanti di risposta.
+    final details = r.taskId != null
+        ? _actionDetails(maintenance: r.maintenance)
+        : _details;
     Future<void> go(AndroidScheduleMode mode) => _plugin.zonedSchedule(
         id, 'WAY', r.text, when, details,
-        payload: r.taskId,
+        payload: r.payload,
         androidScheduleMode: mode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime);

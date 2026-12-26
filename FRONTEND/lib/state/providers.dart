@@ -1215,12 +1215,8 @@ class AppController extends Notifier<AppData> {
     final before = state.goalValue(g);
     final steps = g.reached.length;
     final k = Dates.key(day ?? Dates.today());
-    final readings = [
-      for (final r in g.readings)
-        if (r.day != k) r,
-      GoalReading(day: k, value: value, confirmed: confirmed),
-    ]..sort((a, b) => a.day.compareTo(b.day));
-    _replaceGoal(g.copyWith(readings: readings));
+    _write(state.withReading(goalId, k,
+        GoalReading(day: k, value: value, confirmed: confirmed)));
     final after = state.goalById(goalId)!;
     final v = state.goalValue(after);
     final dir = g.descending ? -1 : 1;
@@ -1231,6 +1227,16 @@ class AppController extends Notifier<AppData> {
       milestone: after.reached.length > steps,
       reached: reached,
     );
+  }
+
+  /// Corregge la rilevazione di un giorno, o la toglie se [value] e' null.
+  /// Restituisce true se l'obiettivo, chiuso per errore, si e' riaperto.
+  bool correctGoalReading(String goalId, String dayKey, double? value) {
+    final before = state.goalById(goalId);
+    if (before == null) return false;
+    _write(state.withReading(goalId, dayKey,
+        value == null ? null : GoalReading(day: dayKey, value: value)));
+    return !before.active && state.goalById(goalId)!.active;
   }
 
   /// Obiettivo raggiunto: va nella collezione degli obiettivi raggiunti.
@@ -1374,6 +1380,28 @@ class AppController extends Notifier<AppData> {
     if (isTrig && isDone && !wasDone && key == Dates.key(Dates.today())) {
       Analytics.track('task completed', {'kind': task.kind.name});
     }
+  }
+
+  /// Risposta data dai pulsanti di una notifica. Vale solo per il giorno
+  /// della domanda: toccata il giorno dopo non segna oggi al posto di ieri,
+  /// per quello c'e' la review.
+  void answerReminder(ReminderReply reply) {
+    final t = state.taskById(reply.taskId);
+    if (t == null) return;
+    final today = Dates.today();
+    if (reply.dayKey != null && reply.dayKey != Dates.key(today)) return;
+    if (t.kind == TaskKind.maintenance) {
+      // Qui 0 = intatta. "Fatto" arriva ancora dalle notifiche programmate
+      // prima dell'aggiornamento: voleva dire "rispettata".
+      if (reply.answer != ReminderAnswer.broken) {
+        setValue(t, 0);
+      } else if (state.valueOf(t, today) == 0) {
+        setValue(t, 1);
+      }
+      return;
+    }
+    if (reply.answer != ReminderAnswer.done) return;
+    setValue(t, t.kind == TaskKind.measure ? t.target : 1);
   }
 
   /// Mantenimento: accende/spegne il bit della condizione i (0 = intatta).
