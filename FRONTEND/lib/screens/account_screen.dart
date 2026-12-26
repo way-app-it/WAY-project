@@ -10,11 +10,13 @@ import '../data/dates.dart';
 import '../fx/haptics.dart';
 import '../l10n/strings.dart';
 import '../models/app_data.dart';
+import '../models/backup_diff.dart';
 import '../models/sabus_scoring.dart';
 import '../models/wrapped.dart';
 import '../services/analytics.dart';
 import '../services/backup_file.dart';
 import '../services/share_origin.dart';
+import '../sheets/restore_sheet.dart';
 import '../state/providers.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
@@ -38,6 +40,11 @@ class AccountScreen extends ConsumerStatefulWidget {
 class _AccountScreenState extends ConsumerState<AccountScreen> {
   int _taps = 0;
   bool _debug = false;
+
+  /// Data della copia di sicurezza, letta una volta sola: il testo puo' pesare
+  /// qualche MB e non va riletto a ogni ridisegno.
+  String? _safetyRaw;
+  DateTime? _safetySavedAt;
   late String _name;
 
   @override
@@ -336,6 +343,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Widget _backupButtons(WayColors c, S s) {
+    // Il ripristino cambia lo stato: la riga per tornare indietro compare (o
+    // sparisce) insieme ai dati.
+    ref.watch(appProvider);
+    final safety = ref.read(appProvider.notifier).safetyCopy;
     return Column(children: [
       GhostButton(
         label: s.saveBackupFile,
@@ -380,7 +391,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           }
           if (!mounted || pick.status == BackupPickStatus.cancelled) return;
           if (pick.status == BackupPickStatus.unreadable) {
-            showToast(context, context.s.backupFileUnreadable);
+            await showBackupProblemSheet(
+                context, context.s.backupFileUnreadable, context.s.backupInvalidBody);
             return;
           }
           await _restoreBackup(pick.text!);
@@ -395,36 +407,86 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           await _restoreBackup(d?.text ?? '');
         },
       ),
+      if (safety != null) ...[
+        const SizedBox(height: 8),
+        _undoRestoreRow(c, s, safety),
+      ],
     ]);
   }
 
-  /// Controlla la forma del backup, chiede conferma (sovrascrive tutto) e lo
-  /// importa. Usato sia dal file sia dagli appunti.
-  Future<void> _restoreBackup(String raw) async {
-    final text = normalizeBackupText(raw);
-    if (!looksLikeBackup(text)) {
-      showToast(context, context.s.backupInvalid);
-      return;
+  /// Torna ai dati di prima dell'ultimo ripristino. Passa dallo stesso
+  /// confronto: se nel frattempo si e' registrato altro, l'avviso lo dice.
+  Widget _undoRestoreRow(WayColors c, S s, String safety) {
+    if (!identical(safety, _safetyRaw)) {
+      _safetyRaw = safety;
+      _safetySavedAt = readBackup(safety).savedAt;
     }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dctx) => AlertDialog(
-        title: Text(dctx.s.backupReplaceTitle),
-        content: Text(dctx.s.backupReplaceBody),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(dctx).pop(false),
-              child: Text(dctx.s.cancel)),
-          TextButton(
-              onPressed: () => Navigator.of(dctx).pop(true),
-              child: Text(dctx.s.restore)),
-        ],
+    final savedAt = _safetySavedAt;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: c.surface2,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _restoreBackup(safety),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: BoxDecoration(
+              border: Border.all(color: c.accentSoft),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(children: [
+              Icon(Icons.history, size: 20, color: c.accent),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.backupUndoRestore,
+                        style: WayFonts.ui(
+                            size: 13.5,
+                            weight: FontWeight.w600,
+                            color: c.ink)),
+                    if (savedAt != null)
+                      Text(s.backupUndoSub(backupMoment(s, savedAt)),
+                          style: WayFonts.ui(size: 11.5, color: c.inkSoft)),
+                  ],
+                ),
+              ),
+            ]),
+          ),
+        ),
       ),
     );
-    if (ok != true || !mounted) return;
-    final imported = ref.read(appProvider.notifier).importState(text);
-    showToast(
-        context, imported ? context.s.backupRestored : context.s.backupInvalid);
+  }
+
+  /// Legge il backup, mostra il confronto con i dati attuali e lo importa solo
+  /// dopo la conferma. Usato dal file, dagli appunti e dal ritorno indietro.
+  Future<void> _restoreBackup(String raw) async {
+    final text = normalizeBackupText(raw);
+    final app = ref.read(appProvider.notifier);
+    final read = app.previewBackup(text);
+    if (read.status != BackupReadStatus.ok) {
+      final tooNew = read.status == BackupReadStatus.tooNew;
+      final s = context.s;
+      await showBackupProblemSheet(
+          context,
+          tooNew ? s.backupTooNewTitle : s.backupInvalid,
+          tooNew ? s.backupTooNewBody : s.backupInvalidBody);
+      return;
+    }
+    final diff = BackupDiff.between(ref.read(appProvider), read.data!);
+    final ok = await showRestoreSheet(context, diff, savedAt: read.savedAt);
+    if (!ok || !mounted) return;
+    final restored = await app.restoreBackup(text);
+    if (!mounted) return;
+    if (restored) {
+      showToast(context, context.s.backupRestored);
+    } else {
+      await showBackupProblemSheet(
+          context, context.s.backupInvalid, context.s.backupRestoreFailed);
+    }
   }
 
   Widget _debugTools(WayColors c, S s) {

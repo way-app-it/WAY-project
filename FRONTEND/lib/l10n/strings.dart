@@ -447,10 +447,128 @@ class S {
       '¿Restaurar esta copia?',
       'Restaurer cette sauvegarde ?');
   String get backupReplaceBody => _p(
-      'I dati attuali su questo telefono verranno sostituiti da quelli del backup.',
-      'The data currently on this phone will be replaced by the backup.',
-      'Los datos actuales de este teléfono se sustituirán por los de la copia.',
-      'Les données actuelles de ce téléphone seront remplacées par la sauvegarde.');
+      'I dati su questo telefono verranno sostituiti da quelli del backup.',
+      'The data on this phone will be replaced by the backup.',
+      'Los datos de este teléfono se sustituirán por los de la copia.',
+      'Les données de ce téléphone seront remplacées par la sauvegarde.');
+  String get backupOverwriteTitle => _p(
+      'Stai per sostituire i tuoi dati',
+      'You are about to replace your data',
+      'Vas a sustituir tus datos',
+      'Tu vas remplacer tes données');
+  String get backupIsEmpty => _p(
+      'Questo backup è vuoto: sul telefono non resterebbe niente.',
+      'This backup is empty: nothing would be left on the phone.',
+      'Esta copia está vacía: no quedaría nada en el teléfono.',
+      'Cette sauvegarde est vide : il ne resterait rien sur le téléphone.');
+  String get backupIsOlder => _p(
+      'Questo backup è più vecchio dei dati sul telefono.',
+      'This backup is older than the data on the phone.',
+      'Esta copia es más antigua que los datos del teléfono.',
+      'Cette sauvegarde est plus ancienne que les données du téléphone.');
+  String get backupIsConflict => _p(
+      'Questo backup è diverso dai dati sul telefono.',
+      'This backup is different from the data on the phone.',
+      'Esta copia es distinta de los datos del teléfono.',
+      'Cette sauvegarde est différente des données du téléphone.');
+  String get backupOnPhone => _p('Su questo telefono', 'On this phone',
+      'En este teléfono', 'Sur ce téléphone');
+  String get backupInFile =>
+      _p('Nel backup', 'In the backup', 'En la copia', 'Dans la sauvegarde');
+  String get backupRowTasks => _p('Task', 'Tasks', 'Tareas', 'Tâches');
+  String get backupRowGoals =>
+      _p('Obiettivi', 'Goals', 'Objetivos', 'Objectifs');
+  String get backupRowPlaces =>
+      _p('Ambienti', 'Places', 'Ambientes', 'Environnements');
+  String get backupRowDays => _p('Giorni registrati', 'Days logged',
+      'Días registrados', 'Jours enregistrés');
+  String get backupRowLastDay =>
+      _p('Ultimo giorno', 'Last day', 'Último día', 'Dernier jour');
+  String get backupWouldLose => _p('Che cosa perderesti', 'What you would lose',
+      'Lo que perderías', 'Ce que tu perdrais');
+  String backupLostTasks(int n) => _p(
+      n == 1 ? '1 task' : '$n task',
+      n == 1 ? '1 task' : '$n tasks',
+      n == 1 ? '1 tarea' : '$n tareas',
+      n == 1 ? '1 tâche' : '$n tâches');
+  String backupLostGoals(int n) => _p(
+      n == 1 ? '1 obiettivo' : '$n obiettivi',
+      n == 1 ? '1 goal' : '$n goals',
+      n == 1 ? '1 objetivo' : '$n objetivos',
+      n == 1 ? '1 objectif' : '$n objectifs');
+  String backupLostPlaces(int n) => _p(
+      n == 1 ? '1 ambiente' : '$n ambienti',
+      n == 1 ? '1 place' : '$n places',
+      n == 1 ? '1 ambiente' : '$n ambientes',
+      n == 1 ? '1 environnement' : '$n environnements');
+  String backupLostDays(int n) => _p(
+      n == 1 ? 'le registrazioni di 1 giorno' : 'le registrazioni di $n giorni',
+      n == 1 ? 'the entries of 1 day' : 'the entries of $n days',
+      n == 1 ? 'los registros de 1 día' : 'los registros de $n días',
+      n == 1
+          ? 'les enregistrements d’1 jour'
+          : 'les enregistrements de $n jours');
+  String backupLostReadings(int n) => _p(
+      n == 1 ? '1 misurazione degli obiettivi' : '$n misurazioni degli obiettivi',
+      n == 1 ? '1 goal reading' : '$n goal readings',
+      n == 1 ? '1 medición de objetivos' : '$n mediciones de objetivos',
+      n == 1 ? '1 mesure d’objectif' : '$n mesures d’objectifs');
+  String backupLostBadges(int n) => _p(
+      '$n badge',
+      n == 1 ? '1 badge' : '$n badges',
+      n == 1 ? '1 insignia' : '$n insignias',
+      n == 1 ? '1 badge' : '$n badges');
+  String get backupLostEdits => _p(
+      'modifiche a task, obiettivi o ambienti che non sono nel backup',
+      'changes to tasks, goals or places that are not in the backup',
+      'los cambios en tareas, objetivos o ambientes que no están en la copia',
+      'les modifications des tâches, objectifs ou environnements absentes de la sauvegarde');
+  String get backupSafetyNote => _p(
+      'Prima di sostituirli mettiamo da parte i dati attuali: potrai riprenderli da Account.',
+      'Before replacing it we set your current data aside: you can get it back from Account.',
+      'Antes de sustituirlos guardamos aparte los datos actuales: podrás recuperarlos desde Cuenta.',
+      'Avant de les remplacer, nous mettons de côté les données actuelles : tu pourras les récupérer depuis Compte.');
+
+  /// Parola da scrivere per confermare la sovrascrittura.
+  String get backupConfirmWord =>
+      _p('CONFERMA', 'CONFIRM', 'CONFIRMAR', 'CONFIRMER');
+  String get backupConfirmHint => _p(
+      'Scrivi $backupConfirmWord per continuare',
+      'Type $backupConfirmWord to continue',
+      'Escribe $backupConfirmWord para continuar',
+      'Écris $backupConfirmWord pour continuer');
+  String get backupKeepCurrent => _p('Tieni i dati attuali',
+      'Keep current data', 'Conservar los datos actuales',
+      'Garder les données actuelles');
+  String get backupReplaceAction => _p('Sostituisci i dati', 'Replace data',
+      'Sustituir los datos', 'Remplacer les données');
+  String get backupInvalidBody => _p(
+      'Non è un backup di WAY, oppure è incompleto. I tuoi dati non sono stati toccati.',
+      'This is not a WAY backup, or it is incomplete. Your data has not been touched.',
+      'No es una copia de WAY o está incompleta. Tus datos no se han tocado.',
+      'Ce n’est pas une sauvegarde WAY, ou elle est incomplète. Tes données n’ont pas été touchées.');
+  String get backupTooNewTitle => _p('Aggiorna WAY', 'Update WAY',
+      'Actualiza WAY', 'Mets WAY à jour');
+  String get backupTooNewBody => _p(
+      'Questo backup viene da una versione più recente dell’app. Aggiornala e riprova: i tuoi dati non sono stati toccati.',
+      'This backup comes from a newer version of the app. Update it and try again: your data has not been touched.',
+      'Esta copia viene de una versión más reciente de la app. Actualízala y vuelve a intentarlo: tus datos no se han tocado.',
+      'Cette sauvegarde vient d’une version plus récente de l’app. Mets-la à jour et réessaie : tes données n’ont pas été touchées.');
+  String get backupRestoreFailed => _p(
+      'Ripristino non riuscito. I tuoi dati non sono stati toccati.',
+      'Restore failed. Your data has not been touched.',
+      'No se pudo restaurar. Tus datos no se han tocado.',
+      'Échec de la restauration. Tes données n’ont pas été touchées.');
+  String backupSavedOn(String when) => _p('Backup salvato il $when',
+      'Backup saved on $when', 'Copia guardada el $when',
+      'Sauvegarde enregistrée le $when');
+  String get backupUndoRestore => _p(
+      'Riprendi i dati di prima del ripristino',
+      'Get back the data from before the restore',
+      'Recuperar los datos de antes de restaurar',
+      'Récupérer les données d’avant la restauration');
+  String backupUndoSub(String when) => _p('Messi da parte il $when',
+      'Set aside on $when', 'Guardados el $when', 'Mises de côté le $when');
   String get restore =>
       _p('Ripristina', 'Restore', 'Restaurar', 'Restaurer');
 
