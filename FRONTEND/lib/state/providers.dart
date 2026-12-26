@@ -18,7 +18,9 @@ import '../models/goal_engine.dart';
 import '../models/app_data.dart';
 import '../models/sabus_scoring.dart';
 import '../theme/way_colors.dart';
+import '../models/backup_diff.dart';
 import '../services/analytics.dart';
+import '../services/backup_file.dart';
 import '../services/notifications.dart';
 import '../fx/haptics.dart';
 import '../fx/progress_alerts.dart';
@@ -32,6 +34,10 @@ const modeKey = 'way.prototype.mode.v1';
 /// serve creazione, modifica, upgrade e riconfigurazione; cambia solo cosa
 /// succede allo stato di progressione al salvataggio.
 enum TaskEditMode { create, edit, upgrade, reconfig }
+
+/// Copia dei dati messa da parte prima dell'ultimo ripristino, una per
+/// modalita' come gli archivi.
+String safetyCopyKeyFor(PrototypeMode mode) => 'way.restore.safety.${mode.name}';
 
 String storageKeyFor(PrototypeMode mode) =>
     mode == PrototypeMode.zero ? zeroKey : proxyKey;
@@ -207,20 +213,47 @@ class AppController extends Notifier<AppData> {
 
   /// Esporta lo stato corrente come JSON (backup manuale).
   String exportState() =>
-      jsonEncode({'schema': 2, 'mode': _mode.name, 'data': state.toJson()});
+      encodeBackup(state, mode: _mode, savedAt: DateTime.now());
+
+  /// Legge un backup, gia' riparato se vecchio, senza importarlo: serve al
+  /// confronto con i dati attuali.
+  BackupRead previewBackup(String raw) => readBackup(raw, _migrateImported);
 
   /// Importa uno stato da JSON. Ritorna false se il backup non e' valido.
   bool importState(String raw) {
     try {
-      final j = jsonDecode(raw) as Map<String, dynamic>;
-      final data =
-          _migrateImported(AppData.fromJson(j['data'] as Map<String, dynamic>));
+      final data = previewBackup(raw).data;
+      if (data == null) return false;
       _write(data);
       Analytics.track('backup imported');
       return true;
     } catch (_) {
       return false;
     }
+  }
+
+  /// I dati di prima dell'ultimo ripristino, se ci sono.
+  String? get safetyCopy =>
+      ref.read(prefsProvider).getString(safetyCopyKeyFor(_mode));
+
+  /// Ripristino scelto dall'utente: mette da parte i dati attuali e solo dopo
+  /// li sostituisce. Se la copia non riesce non tocca niente.
+  Future<bool> restoreBackup(String raw) async {
+    if (previewBackup(raw).status != BackupReadStatus.ok) return false;
+    final prefs = ref.read(prefsProvider);
+    final key = safetyCopyKeyFor(_mode);
+    if (!isEmptyData(state)) {
+      try {
+        if (!await prefs.setString(key, exportState())) return false;
+      } catch (_) {
+        return false;
+      }
+    } else if (raw == prefs.getString(key)) {
+      // Si sta tornando indietro da un archivio vuoto: la copia e' di nuovo
+      // lo stato attuale, non serve piu'.
+      await prefs.remove(key);
+    }
+    return importState(raw);
   }
 
   /// Ripara i backup vecchi: le task di un pack salvate prima che la

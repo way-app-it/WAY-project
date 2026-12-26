@@ -54,19 +54,63 @@ void main() {
     });
   });
 
-  group('controllo di forma', () {
-    test('accetta un oggetto con sezione data', () {
-      expect(looksLikeBackup('{"schema":2,"data":{}}'), isTrue);
+  group('formato', () {
+    BackupReadStatus status(String raw) => readBackup(raw).status;
+    const empty = '{"tasks":[],"places":[],"log":{}}';
+
+    test('accetta il formato attuale, con firma e data', () {
+      final at = DateTime(2026, 12, 26, 21, 3);
+      final raw =
+          encodeBackup(buildProxyData(), mode: PrototypeMode.zero, savedAt: at);
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      expect(j['app'], 'way');
+      expect(j['kind'], 'backup');
+      final read = readBackup(raw);
+      expect(read.status, BackupReadStatus.ok);
+      expect(read.savedAt, at);
     });
 
-    test('rifiuta testo vuoto, JSON non oggetto, data mancante o rotto', () {
-      expect(looksLikeBackup(''), isFalse);
-      expect(looksLikeBackup('ciao'), isFalse);
-      expect(looksLikeBackup('[1,2]'), isFalse);
-      expect(looksLikeBackup('{"schema":2}'), isFalse);
-      expect(looksLikeBackup('{"data":[]}'), isFalse);
-      // backup troncato, come succede quando gli appunti tagliano il testo
-      expect(looksLikeBackup('{"schema":2,"data":{"tasks":[{"id":'), isFalse);
+    test('accetta i backup salvati prima della firma', () {
+      final raw = jsonEncode({
+        'schema': 2,
+        'mode': 'zero',
+        'data': buildProxyData().toJson(),
+      });
+      final read = readBackup(raw);
+      expect(read.status, BackupReadStatus.ok);
+      expect(read.savedAt, isNull);
+      expect(read.data!.tasks.length, buildProxyData().tasks.length);
+    });
+
+    test('un backup vuoto ma ben formato si legge: decide il confronto', () {
+      expect(status('{"schema":2,"data":$empty}'), BackupReadStatus.ok);
+    });
+
+    test('rifiuta tutto cio\' che non e\' un backup WAY', () {
+      for (final raw in [
+        '',
+        'ciao',
+        '[1,2]',
+        '{"schema":2}',
+        '{"data":[]}',
+        '{"data":{}}',
+        '{"schema":2,"data":{}}',
+        '{"data":$empty}',
+        '{"app":"altro","kind":"backup","schema":2,"data":$empty}',
+        '{"app":"way","kind":"altro","schema":2,"data":$empty}',
+        // backup troncato, come succede quando gli appunti tagliano il testo
+        '{"schema":2,"data":{"tasks":[{"id":',
+        // task senza campi obbligatori e giorno illeggibile
+        '{"schema":2,"data":{"tasks":[{}],"places":[],"log":{}}}',
+        '{"schema":2,"data":{"tasks":[],"places":[],"log":{"ieri":{"a":1}}}}',
+      ]) {
+        expect(status(raw), BackupReadStatus.invalid, reason: raw);
+      }
+    });
+
+    test('riconosce un formato piu\' recente', () {
+      expect(status('{"app":"way","kind":"backup","schema":3,"data":{}}'),
+          BackupReadStatus.tooNew);
     });
   });
 
@@ -77,7 +121,7 @@ void main() {
       final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(json)];
 
       final text = decodeBackupBytes(bytes)!;
-      expect(looksLikeBackup(text), isTrue);
+      expect(readBackup(text).status, BackupReadStatus.ok);
 
       final dst = await _container(PrototypeMode.zero);
       expect(dst.read(appProvider.notifier).importState(text), isTrue);
@@ -98,7 +142,7 @@ void main() {
       expect(bytes.length, greaterThan(5 * 1024 * 1024));
 
       final text = decodeBackupBytes(bytes)!;
-      expect(looksLikeBackup(text), isTrue);
+      expect(readBackup(text).status, BackupReadStatus.ok);
       final dst = await _container(PrototypeMode.zero);
       expect(dst.read(appProvider.notifier).importState(text), isTrue);
       expect(dst.read(appProvider).tasks.length,

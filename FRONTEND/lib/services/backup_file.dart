@@ -4,11 +4,13 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 
+import '../models/app_data.dart';
+
 /// Backup su file: salvataggio in una cartella scelta dall'utente e import
 /// scegliendo il file .json dal dispositivo. Serve perche' il copia/incolla
 /// degli appunti non regge i backup lunghi (limiti di clipboard e chat).
 ///
-/// La logica pura (nome file, decodifica, controllo forma) e' separata dalle
+/// La logica pura (nome file, decodifica, formato) e' separata dalle
 /// chiamate al file picker per poterla testare senza piattaforma.
 
 /// Nome del file di backup, con la data cosi' i salvataggi non si sovrascrivono.
@@ -35,16 +37,91 @@ String normalizeBackupText(String raw) {
   return s.trim();
 }
 
-/// Controllo di forma, senza toccare i dati: e' un backup WAY se e' un oggetto
-/// JSON con la sezione "data". La validazione completa resta in importState.
-bool looksLikeBackup(String raw) {
+/// Versione del formato scritta nei backup. Va alzata solo se le versioni
+/// vecchie dell'app non saprebbero piu' leggere il file.
+const backupSchema = 2;
+
+/// Firma dei backup WAY. I file salvati prima della firma non ce l'hanno e
+/// restano validi: li si riconosce da 'schema' e dalle sezioni di 'data'.
+const _backupApp = 'way';
+const _backupKind = 'backup';
+
+/// Scrive un backup nel formato ufficiale.
+String encodeBackup(AppData data,
+        {required PrototypeMode mode, required DateTime savedAt}) =>
+    jsonEncode({
+      'app': _backupApp,
+      'kind': _backupKind,
+      'schema': backupSchema,
+      'savedAt': savedAt.toIso8601String(),
+      'mode': mode.name,
+      'data': data.toJson(),
+    });
+
+/// invalid: non e' un backup WAY (o e' rotto). tooNew: lo e', ma l'ha scritto
+/// una versione dell'app piu' recente di questa.
+enum BackupReadStatus { ok, invalid, tooNew }
+
+class BackupRead {
+  const BackupRead._(this.status, [this.data, this.savedAt]);
+
+  final BackupReadStatus status;
+
+  /// Presente solo con [BackupReadStatus.ok].
+  final AppData? data;
+
+  /// Quando e' stato salvato; null nei backup precedenti alla firma.
+  final DateTime? savedAt;
+}
+
+/// Legge un backup senza toccare lo stato dell'app. Accetta solo il formato
+/// WAY: un JSON qualsiasi, anche con una sezione "data", viene rifiutato.
+/// [repair] sistema i dati dei salvataggi vecchi: se fallisce, il backup non
+/// e' utilizzabile.
+BackupRead readBackup(String raw, [AppData Function(AppData)? repair]) {
+  const invalid = BackupRead._(BackupReadStatus.invalid);
   try {
-    final j = jsonDecode(raw);
-    return j is Map<String, dynamic> && j['data'] is Map<String, dynamic>;
+    final j = jsonDecode(normalizeBackupText(raw));
+    if (j is! Map<String, dynamic>) return invalid;
+    if (j.containsKey('app') &&
+        (j['app'] != _backupApp || j['kind'] != _backupKind)) {
+      return invalid;
+    }
+    final schema = j['schema'];
+    if (schema is! int || schema < 1) return invalid;
+    final data = j['data'];
+    if (data is! Map<String, dynamic>) return invalid;
+    if (schema > backupSchema) {
+      return const BackupRead._(BackupReadStatus.tooNew);
+    }
+    // Ogni versione dell'app ha sempre scritto queste sezioni, anche vuote.
+    if (data['tasks'] is! List ||
+        data['places'] is! List ||
+        data['log'] is! Map) {
+      return invalid;
+    }
+    final parsed = AppData.fromJson(data);
+    if (!_hasValidDays(parsed)) return invalid;
+    final savedAt = j['savedAt'];
+    return BackupRead._(BackupReadStatus.ok, repair?.call(parsed) ?? parsed,
+        savedAt is String ? DateTime.tryParse(savedAt) : null);
   } catch (_) {
-    return false;
+    return invalid;
   }
 }
+
+final _dayKey = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// Una data illeggibile farebbe fallire i calcoli a ogni avvio: meglio
+/// fermarla qui che ritrovarsi con l'app che non si apre.
+bool _hasValidDays(AppData d) => [
+      ...d.log.keys,
+      ...d.ledger.keys,
+      ...d.presentDays,
+      if (d.lastLifecycleDay.isNotEmpty) d.lastLifecycleDay,
+      for (final g in d.goals) ...g.readings.map((r) => r.day),
+      for (final p in d.pauses) ...[p.from, if (p.to != null) p.to!],
+    ].every((k) => _dayKey.hasMatch(k) && DateTime.tryParse(k) != null);
 
 /// Esito della scelta di un file di backup.
 enum BackupPickStatus { ok, cancelled, unreadable }
