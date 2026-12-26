@@ -5,20 +5,23 @@ import 'package:way/screens/wizard_scaffold.dart';
 import '../fx/fx_controller.dart';
 import '../l10n/strings.dart';
 import '../fx/reward.dart';
+import '../data/dates.dart';
 import '../data/glyphs.dart';
 import '../data/icon_keywords.dart';
 import '../models/app_data.dart';
 import '../models/models.dart';
 import '../models/sabus_scoring.dart';
 import '../state/providers.dart';
+import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/domain_editor.dart';
 
 /// Editor unico e compatto di una task (una sola schermata), riusato per
 /// modifica / upgrade / riconfigurazione. In modifica e riconfigurazione nome e
-/// icona stanno in cima e si cambiano sempre; le condizioni (requisiti, orari,
-/// tipo) solo finche' la task e' modificabile o al level up.
+/// icona stanno in cima e si cambiano sempre; i requisiti e il tipo solo
+/// finche' la task e' modificabile o al level up. Dopo, giorni e orari restano
+/// modificabili ma valgono dal giorno dopo.
 ///
 /// Il level up si concentra sui requisiti: niente nome e icona (si cambiano
 /// quando vuoi dalla modifica), il target in primo piano (e' l'upgrade piu'
@@ -84,16 +87,18 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     if (_reqs.isEmpty) _reqs.add(TextEditingController());
     _target = TextEditingController(
         text: t.target % 1 == 0 ? t.target.toStringAsFixed(0) : '${t.target}');
-    _days = {...t.days};
+    // Una modifica gia' in attesa: si riparte da quella, non da oggi.
+    final next = t.nextSchedule;
+    _days = {...next?.days ?? t.days};
     _period = t.period;
-    _start = t.startMin;
-    _end = t.endMin;
+    _start = next?.startMin ?? t.startMin;
+    _end = next?.endMin ?? t.endMin;
     _kind = t.kind;
     _reward = t.reward;
     _tau = t.tau;
     _codependent = t.triggerId != null;
     _triggerId = t.triggerId;
-    _windowMinutes = t.windowMinutes;
+    _windowMinutes = next?.windowMinutes ?? t.windowMinutes;
     _fromTarget = t.target;
     if (widget.mode == TaskEditMode.upgrade) _applyHint(t);
     _init = true;
@@ -171,7 +176,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
       _canCodep && _codependent;
 
   /// In modifica semplice, fuori dalla finestra di edit (o per le task di un
-  /// pack) le condizioni restano ferme: si cambiano solo nome e icona.
+  /// pack) requisiti e tipo restano fermi: si cambiano nome, icona e, da
+  /// domani, giorni e orari ([Task.canReschedule]).
   bool _locked(Task t) =>
       widget.mode == TaskEditMode.edit && !(t.editable && !t.isPackTask);
 
@@ -232,7 +238,15 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                         label: context.s.name,
                         controller: _name,
                         hint: context.s.nameHint),
-                    const SizedBox(height: 12),
+                    if (_locked(t)) ...[
+                      const SizedBox(height: 18),
+                      ..._lockedConditions(c, t),
+                      const SizedBox(height: 18),
+                      Text(context.s.icon,
+                          style: WayFonts.label(color: c.inkFaint, size: 9.5)),
+                      const SizedBox(height: 8),
+                    ] else
+                      const SizedBox(height: 12),
                     IconPicker(
                       icons: taskIcons,
                       selected: _iconKey,
@@ -240,20 +254,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                     ),
                     const SizedBox(height: 18),
                   ],
-                  if (_locked(t)) ...[
-                    Text(context.s.conditionsLocked,
-                        style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
-                    if (t.period == DomainPeriod.weekly) ...[
-                      const SizedBox(height: 12),
-                      GhostButton(
-                        label: context.s.convertToDaily,
-                        onPressed: () {
-                          ref.read(appProvider.notifier).convertToDaily(t);
-                          showToast(context, context.s.convertToDaily);
-                        },
-                      ),
-                    ],
-                  ] else ...[
+                  if (!_locked(t)) ...[
                   if (_hintText(context) != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -400,7 +401,12 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                 border: Border(top: BorderSide(color: c.lineSoft)),
               ),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                PrimaryButton(label: _saveLabel(context), onPressed: _save),
+                PrimaryButton(
+                  label: _saveLabel(context),
+                  onPressed: _locked(t) && t.canReschedule && _days.isEmpty
+                      ? null
+                      : _save,
+                ),
                 if (widget.mode == TaskEditMode.upgrade) ...[
                   const SizedBox(height: 10),
                   GhostButton(
@@ -425,6 +431,40 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           _downgrade ? context.s.levelDownAction : context.s.confirm,
         _ => context.s.save,
       };
+
+  /// Fuori dalle 12 ore: giorni e orari (da domani) prima della griglia delle
+  /// icone, cosi' si trovano senza scorrere; il resto e' fermo.
+  List<Widget> _lockedConditions(WayColors c, Task t) => [
+        if (t.canReschedule) ...[
+          Text(context.s.whenCaps,
+              style: WayFonts.label(color: c.inkFaint, size: 9.5)),
+          const SizedBox(height: 6),
+          Text(context.s.scheduleFromTomorrow,
+              style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
+          const SizedBox(height: 14),
+          if (t.isCodependent)
+            _codepEditor(c, t, onlyWhen: true)
+          else
+            _fixedEditor(onlyWhen: true),
+          if (_days.isEmpty) ...[
+            const SizedBox(height: 10),
+            Text(context.s.pickOneDay,
+                style: WayFonts.ui(size: 12.5, color: c.hard)),
+          ],
+        ] else
+          Text(context.s.conditionsLocked,
+              style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
+        if (t.period == DomainPeriod.weekly) ...[
+          const SizedBox(height: 12),
+          GhostButton(
+            label: context.s.convertToDaily,
+            onPressed: () {
+              ref.read(appProvider.notifier).convertToDaily(t);
+              showToast(context, context.s.convertToDaily);
+            },
+          ),
+        ],
+      ];
 
   // ---- Sotto-editor ------------------------------------------------------
 
@@ -456,7 +496,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     ]);
   }
 
-  Widget _fixedEditor() => DomainEditor(
+  /// [onlyWhen]: solo giorni e orari, la frequenza resta ferma.
+  Widget _fixedEditor({bool onlyWhen = false}) => DomainEditor(
         days: _days.toList()..sort(),
         period: _period,
         startMin: _start,
@@ -464,14 +505,15 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
         allowAllDay: kindAllowsAllDay(_kind),
         onToggleDay: (i) => setState(
             () => _days.contains(i) ? _days.remove(i) : _days.add(i)),
-        onPeriod: (p) => setState(() => _period = p),
+        onPeriod: onlyWhen ? null : (p) => setState(() => _period = p),
         onWindow: (s, e) => setState(() {
           _start = s;
           _end = e;
         }),
       );
 
-  Widget _codepEditor(dynamic c, Task self) {
+  /// [onlyWhen]: solo durata e giorni, la task a cui e' collegata resta quella.
+  Widget _codepEditor(dynamic c, Task self, {bool onlyWhen = false}) {
     final data = ref.watch(appProvider);
     final triggers = data.tasks
         .where((t) =>
@@ -479,12 +521,14 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
             t.triggerId != self.id &&
             (t.kind == TaskKind.complete || t.kind == TaskKind.measure))
         .toList();
-    final Task? trig = triggers.isEmpty
-        ? null
-        : triggers.firstWhere((t) => t.id == _triggerId,
-            orElse: () => triggers.first);
+    final Task? trig = onlyWhen
+        ? data.taskById(self.triggerId!)
+        : triggers.isEmpty
+            ? null
+            : triggers.firstWhere((t) => t.id == _triggerId,
+                orElse: () => triggers.first);
     if (trig != null && _triggerId != trig.id) _triggerId = trig.id;
-    if (triggers.isEmpty) {
+    if (triggers.isEmpty && !onlyWhen) {
       return ExplainBox(context.s.codepNoTriggers);
     }
 
@@ -506,13 +550,16 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           ),
         );
 
-    final allowed = trig?.days ?? const [0, 1, 2, 3, 4, 5, 6];
+    final trigConfig = onlyWhen
+        ? trig?.configOn(Dates.addDays(Dates.today(), 1))
+        : trig;
+    final allowed = trigConfig?.days ?? const [0, 1, 2, 3, 4, 5, 6];
     final dayNames = context.s.dayShort;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ...[
+        if (!onlyWhen) ...[
           Text(context.s.codepTrigger,
               style: WayFonts.label(color: c.inkFaint, size: 9)),
           const SizedBox(height: 6),
@@ -837,6 +884,20 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     }
 
     if (_locked(t)) {
+      if (t.canReschedule) {
+        final before = t.nextSchedule;
+        notifier.rescheduleTask(
+          t,
+          days: _days.toList(),
+          startMin: _start,
+          endMin: _end,
+          windowMinutes: _windowMinutes,
+        );
+        final next = _task?.nextSchedule;
+        if (next != null && !identical(next, before)) {
+          showToast(context, context.s.scheduleSaved);
+        }
+      }
       rename();
       Navigator.of(context).maybePop();
       return;

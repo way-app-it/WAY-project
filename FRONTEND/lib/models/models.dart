@@ -110,6 +110,40 @@ class Criterion {
       Criterion(id: j['id'] as String, text: j['text'] as String);
 }
 
+/// Giorni e orari di una task legati a una data ([day], dataKey). In
+/// [Task.nextSchedule] e' il giorno DA cui valgono, in
+/// [Task.scheduleHistory] quello FINO a cui sono valsi (escluso).
+class DatedSchedule {
+  const DatedSchedule({
+    required this.day,
+    required this.days,
+    required this.startMin,
+    required this.endMin,
+    required this.windowMinutes,
+  });
+
+  final String day;
+  final List<int> days;
+  final int startMin;
+  final int endMin;
+  final int windowMinutes;
+
+  Map<String, dynamic> toJson() => {
+        'day': day,
+        'days': days,
+        ...windowJson(startMin, endMin),
+        'windowMinutes': windowMinutes,
+      };
+
+  factory DatedSchedule.fromJson(Map<String, dynamic> j) => DatedSchedule(
+        day: j['day'] as String,
+        days: (j['days'] as List).map((e) => (e as num).toInt()).toList(),
+        startMin: windowMinuteFromJson(j, 'start') ?? defaultStartMin,
+        endMin: windowMinuteFromJson(j, 'end') ?? defaultEndMin,
+        windowMinutes: (j['windowMinutes'] as num?)?.toInt() ?? 120,
+      );
+}
+
 class Task {
   const Task({
     required this.id,
@@ -139,6 +173,8 @@ class Task {
     this.packId,
     this.packSeedKey,
     this.levelHistory = const [],
+    this.nextSchedule,
+    this.scheduleHistory = const [],
     this.anchorKey,
     this.triggerAnchorKey,
     this.rust = 0,
@@ -281,6 +317,23 @@ class Task {
   /// giorni, orario, periodo, finestra). Il level down lo ripristina.
   final List<Map<String, dynamic>> levelHistory;
 
+  /// Giorni e orari gia' scelti ma non ancora in vigore: fuori dalle 12 ore di
+  /// modifica valgono dal giorno dopo. [days], [startMin], [endMin] e
+  /// [windowMinutes] restano quelli di oggi. null = nessuna modifica in attesa.
+  final DatedSchedule? nextSchedule;
+
+  /// Giorni e orari passati, dal piu' vecchio: tengono fermo lo storico quando
+  /// cambiano senza un level up.
+  final List<DatedSchedule> scheduleHistory;
+
+  /// Giorni e orari si possono cambiare a qualunque livello, dal giorno dopo.
+  /// Esclusi i pack (immutabili) e chi un orario non ce l'ha.
+  bool get canReschedule =>
+      !isPackTask &&
+      !isRecord &&
+      kind != TaskKind.abstinence &&
+      boost != TaskBoost.occasionSignal;
+
   Difficulty get difficulty => difficultyForLevel(level);
 
   bool activeOn(DateTime day) => days.contains(Dates.weekdayIndex(day));
@@ -314,6 +367,9 @@ class Task {
     String? packId,
     String? packSeedKey,
     List<Map<String, dynamic>>? levelHistory,
+    DatedSchedule? nextSchedule,
+    bool clearNextSchedule = false,
+    List<DatedSchedule>? scheduleHistory,
     String? anchorKey,
     String? triggerAnchorKey,
     double? rust,
@@ -358,6 +414,9 @@ class Task {
       packId: packId ?? this.packId,
       packSeedKey: packSeedKey ?? this.packSeedKey,
       levelHistory: levelHistory ?? this.levelHistory,
+      nextSchedule:
+          clearNextSchedule ? null : (nextSchedule ?? this.nextSchedule),
+      scheduleHistory: scheduleHistory ?? this.scheduleHistory,
       rust: rust ?? this.rust,
       rustSince: clearRustSince ? null : (rustSince ?? this.rustSince),
       companionOf: clearCompanion ? null : (companionOf ?? this.companionOf),
@@ -395,6 +454,9 @@ class Task {
         'packId': packId,
         'packSeedKey': packSeedKey,
         'levelHistory': levelHistory,
+        if (nextSchedule != null) 'nextSchedule': nextSchedule!.toJson(),
+        if (scheduleHistory.isNotEmpty)
+          'scheduleHistory': [for (final s in scheduleHistory) s.toJson()],
         'anchorKey': anchorKey,
         'triggerAnchorKey': triggerAnchorKey,
         'rust': rust,
@@ -458,6 +520,14 @@ class Task {
         levelHistory: (j['levelHistory'] as List<dynamic>? ?? const [])
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList(),
+        nextSchedule: j['nextSchedule'] != null
+            ? DatedSchedule.fromJson(
+                Map<String, dynamic>.from(j['nextSchedule'] as Map))
+            : null,
+        scheduleHistory: [
+          for (final e in j['scheduleHistory'] as List<dynamic>? ?? const [])
+            DatedSchedule.fromJson(Map<String, dynamic>.from(e as Map)),
+        ],
         anchorKey: j['anchorKey'] as String?,
         triggerAnchorKey: j['triggerAnchorKey'] as String?,
         rust: (j['rust'] as num?)?.toDouble() ?? 0,
@@ -519,17 +589,56 @@ class Task {
 
   /// Configurazione valida in [day]: se il giorno precede un upgrade, quella
   /// del livello di allora. Cosi' alzare il target non riscrive la storia
-  /// (i giorni a 5 restano riusciti anche dopo il passaggio a 6).
+  /// (i giorni a 5 restano riusciti anche dopo il passaggio a 6). Lo stesso
+  /// vale per giorni e orari cambiati senza level up ([scheduleHistory]) e per
+  /// quelli che entreranno in vigore ([nextSchedule]).
   Task configOn(DateTime day) {
-    if (levelHistory.isEmpty) return this;
-    final k = Dates.key(day);
-    final last = _snapshotUntil(levelHistory.length - 1);
-    if (last == null || k.compareTo(last) >= 0) return this;
-    for (var i = 0; i < levelHistory.length; i++) {
-      final u = _snapshotUntil(i);
-      if (u != null && k.compareTo(u) < 0) return restoredFrom(levelHistory[i]);
+    if (levelHistory.isEmpty &&
+        scheduleHistory.isEmpty &&
+        nextSchedule == null) {
+      return this;
     }
-    return this;
+    final k = Dates.key(day);
+    final next = nextSchedule;
+    if (next != null && k.compareTo(next.day) >= 0) return _withSchedule(next);
+    final i = configIndexOn(day);
+    final current = i == levelHistory.length;
+    final config = current ? this : restoredFrom(levelHistory[i]);
+    for (final s in scheduleHistory) {
+      if (k.compareTo(s.day) >= 0) continue;
+      // Un level up arrivato prima del cambio: i giorni di allora sono gia'
+      // nello snapshot del livello.
+      final replaced = !current && _snapshotUntil(i)!.compareTo(s.day) < 0;
+      return replaced ? config : config._withSchedule(s);
+    }
+    return config;
+  }
+
+  Task _withSchedule(DatedSchedule s) => copyWith(
+        days: s.days,
+        startMin: s.startMin,
+        endMin: s.endMin,
+        windowMinutes: s.windowMinutes,
+      );
+
+  /// [nextSchedule] entra in vigore se il suo giorno e' arrivato; quello che
+  /// sostituisce passa nello storico.
+  Task withScheduleDue(DateTime today) {
+    final next = nextSchedule;
+    if (next == null || Dates.key(today).compareTo(next.day) < 0) return this;
+    return _withSchedule(next).copyWith(
+      clearNextSchedule: true,
+      scheduleHistory: [
+        ...scheduleHistory,
+        DatedSchedule(
+          day: next.day,
+          days: days,
+          startMin: startMin,
+          endMin: endMin,
+          windowMinutes: windowMinutes,
+        ),
+      ],
+    );
   }
 
   /// Indice della configurazione valida in [day] nella pila dei livelli:

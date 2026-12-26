@@ -1720,6 +1720,26 @@ class S {
       'Exigences, horaires et type sont figés : ils changent au prochain '
           'niveau. Le nom et l’icône se changent à tout moment.');
 
+  /// Editor fuori dalle 12 ore, per le task di cui si cambiano giorni e orari.
+  String get scheduleFromTomorrow => _p(
+      'Giorni e orari si cambiano quando vuoi: la modifica vale da domani. '
+          'Requisiti e tipo cambiano al prossimo level up.',
+      'You can change days and times whenever you like: the change starts '
+          'tomorrow. Requirements and type change at the next level up.',
+      'Los días y horarios se cambian cuando quieras: el cambio vale desde '
+          'mañana. Los requisitos y el tipo cambian en la próxima subida de '
+          'nivel.',
+      'Les jours et horaires se changent quand tu veux : le changement vaut '
+          'dès demain. Les exigences et le type changent au prochain niveau.');
+  String get scheduleSaved => _p('Giorni e orari cambiano da domani',
+      'Days and times change from tomorrow',
+      'Los días y horarios cambian desde mañana',
+      'Les jours et horaires changent dès demain');
+  String get fromTomorrowCaps => _p('DA DOMANI', 'FROM TOMORROW',
+      'DESDE MAÑANA', 'DÈS DEMAIN');
+  String get pickOneDay => _p('Scegli almeno un giorno', 'Pick at least one day',
+      'Elige al menos un día', 'Choisis au moins un jour');
+
   String get growthCurve => _p('CURVA DI CRESCITA', 'GROWTH CURVE',
       'CURVA DE CRECIMIENTO', 'COURBE DE CROISSANCE');
 

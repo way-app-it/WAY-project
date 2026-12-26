@@ -432,6 +432,17 @@ class AppData {
 /// Tutte le letture derivate stanno qui: nessuna schermata ricalcola a
 /// modo suo, e la regola del prodotto vive in un posto solo.
 extension AppStats on AppData {
+  /// Fa entrare in vigore i giorni e gli orari il cui giorno e' arrivato
+  /// ([Task.nextSchedule]).
+  AppData withSchedulesDue() {
+    final today = Dates.today();
+    final next = [for (final t in tasks) t.withScheduleDue(today)];
+    for (var i = 0; i < next.length; i++) {
+      if (!identical(next[i], tasks[i])) return copyWith(tasks: next);
+    }
+    return this;
+  }
+
   /// C'e' la giornata di ieri da rivedere (non ancora rivista)?
   bool get reviewAvailable {
     final y = Dates.addDays(Dates.today(), -1);
@@ -583,7 +594,7 @@ extension AppStats on AppData {
       tasks.where((t) => t.packId == packId).toList(growable: false);
 
   List<Task> tasksFor(DateTime day) => tasksInScopeOn(day)
-      .where((t) => !t.archived && t.activeOn(day))
+      .where((t) => !t.archived && t.configOn(day).activeOn(day))
       .toList(growable: false);
 
   double valueOf(Task task, DateTime day) => log[Dates.key(day)]?[task.id] ?? 0;
@@ -707,7 +718,7 @@ extension AppStats on AppData {
   bool variantGroupExpectedOn(List<Task> group, DateTime day) {
     final d = Dates.dayOf(day);
     return group.any((t) =>
-        t.activeOn(d) &&
+        t.configOn(d).activeOn(d) &&
         (t.createdOn == null || !Dates.dayOf(t.createdOn!).isAfter(d)));
   }
 
@@ -720,7 +731,7 @@ extension AppStats on AppData {
     final l = log[Dates.key(d)];
     var sum = 0.0;
     for (final t in group) {
-      if (!t.activeOn(d)) continue;
+      if (!t.configOn(d).activeOn(d)) continue;
       sum += l?[t.id] ?? 0;
     }
     return sum;

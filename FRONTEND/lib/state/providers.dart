@@ -139,7 +139,7 @@ class AppController extends Notifier<AppData> {
   Timer? _backupTimer;
 
   void _write(AppData next) {
-    final reconciled = _reconcileDormancy(next)
+    final reconciled = _reconcileDormancy(next.withSchedulesDue())
         .withScopeRecorded()
         // Passi, arrivo, ritmo e badge degli obiettivi (spec 6, 17).
         .withGoalsRefreshed();
@@ -200,7 +200,8 @@ class AppController extends Notifier<AppData> {
   }
 
   void loadFor(PrototypeMode mode) {
-    state = Bootstrap.readData(ref.read(prefsProvider), mode);
+    state =
+        Bootstrap.readData(ref.read(prefsProvider), mode).withSchedulesDue();
   }
 
   void resetCurrentMode() => _write(Bootstrap.freshData(_mode));
@@ -260,7 +261,8 @@ class AppController extends Notifier<AppData> {
       d.dayPoints(Dates.parse(dateKey));
 
   /// Consolida i giorni passati non ancora sigillati (ledger dai valori del log).
-  AppData _consolidate(AppData d) {
+  AppData _consolidate(AppData data) {
+    final d = data.withSchedulesDue();
     final todayKey = Dates.key(Dates.today());
     final ledger = Map<String, double>.from(d.ledger);
     final ledgerPct = Map<String, int>.from(d.ledgerPct);
@@ -413,6 +415,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
     );
     if (newKind == TaskKind.measure) {
       up = up.copyWith(
@@ -538,6 +541,39 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
+    ));
+  }
+
+  /// Cambia giorni e orari fuori dalle 12 ore di modifica: valgono da domani,
+  /// cosi' la giornata in corso non si aggira e lo storico resta com'era.
+  /// Rimettere quelli di oggi annulla la modifica in attesa.
+  void rescheduleTask(
+    Task t, {
+    required List<int> days,
+    required int startMin,
+    required int endMin,
+    required int windowMinutes,
+  }) {
+    if (!t.canReschedule || days.isEmpty) return;
+    final sorted = [...days]..sort();
+    final unchanged = sorted.length == t.days.length &&
+        sorted.every(t.days.contains) &&
+        startMin == t.startMin &&
+        endMin == t.endMin &&
+        windowMinutes == t.windowMinutes;
+    if (unchanged) {
+      if (t.nextSchedule != null) updateTask(t.copyWith(clearNextSchedule: true));
+      return;
+    }
+    updateTask(t.copyWith(
+      nextSchedule: DatedSchedule(
+        day: Dates.key(Dates.addDays(Dates.today(), 1)),
+        days: sorted,
+        startMin: startMin,
+        endMin: endMin,
+        windowMinutes: windowMinutes,
+      ),
     ));
   }
 
@@ -562,12 +598,19 @@ class AppController extends Notifier<AppData> {
       return;
     }
     final snap = hist.removeLast();
+    // I cambi di giorni e orari fatti nel livello perso non valgono prima.
+    final until = snap['until'];
     final r = t.restoredFrom(snap).copyWith(
           level: t.level - 1,
           fail: 0,
           streakSince: Dates.today(),
           editableUntil: DateTime.now().add(const Duration(hours: 12)),
           levelHistory: hist,
+          clearNextSchedule: true,
+          scheduleHistory: [
+            for (final s in t.scheduleHistory)
+              if (until is! String || s.day.compareTo(until) <= 0) s,
+          ],
           rust: 0,
           rustSince: Dates.today(), // foglio pulito: il fold riparte da oggi
         );
@@ -610,6 +653,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
     );
     if (newKind == TaskKind.measure) {
       r = r.copyWith(

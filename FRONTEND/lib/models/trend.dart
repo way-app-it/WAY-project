@@ -211,7 +211,10 @@ extension TrendStats on AppData {
       return group.any((t) => outcomeOn(t, day) == false) ? 0 : null;
     }
     // Zero in un ambiente dove l'abitudine non c'e': non e' una mancanza.
-    return group.any((t) => t.activeOn(day) && inScopeOn(t, day)) ? 0 : null;
+    return group.any((t) =>
+            t.configOn(day).activeOn(day) && inScopeOn(t, day))
+        ? 0
+        : null;
   }
 
   /// Esito di un'abitudine in [day], varianti unite: riuscita se lo e' almeno

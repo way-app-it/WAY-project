@@ -314,7 +314,8 @@ extension SabusScoring on AppData {
     final done = doneMinute(t.id, day);
     final trigDone = trigId != null ? doneMinute(trigId, day) : null;
     if (done == null || trigDone == null) return null;
-    final len = t.windowMinutes > 0 ? t.windowMinutes : (24 * 60 - trigDone);
+    final window = t.configOn(day).windowMinutes;
+    final len = window > 0 ? window : (24 * 60 - trigDone);
     if (len <= 0) return null;
     final f = ((done - trigDone) / len).clamp(0.0, 1.0);
     return 1 - f * f;
@@ -1146,7 +1147,8 @@ extension SabusScoring on AppData {
   /// Serie giornaliera del valore registrato per una task (per il plot dei number).
   /// null sui giorni in cui la task non è prevista.
   List<double?> valueSeries(Task t, List<DateTime> days) => [
-        for (final d in days) t.activeOn(d) ? valueOf(t, d) : null,
+        for (final d in days)
+          t.configOn(d).activeOn(d) ? valueOf(t, d) : null,
       ];
 
   // ---- Ruggine (trascuramento) --------------------------------------------
