@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/dates.dart';
-import '../data/day_cache.dart';
 import '../data/glyphs.dart';
 import '../l10n/strings.dart';
 import '../models/goal_engine.dart';
@@ -25,16 +24,17 @@ import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/progress_ring.dart';
-import '../widgets/day_chart.dart';
-import '../widgets/env_marks.dart';
 import '../widgets/rust_bonus_card.dart';
 import '../widgets/rust_dot.dart';
+import '../widgets/week_glance.dart';
 
 /// Home: dove si esegue. Le task non si creano qui, si registrano.
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, required this.onOpenPlaces});
+  const HomeScreen(
+      {super.key, required this.onOpenPlaces, required this.onOpenTrend});
 
   final VoidCallback onOpenPlaces;
+  final VoidCallback onOpenTrend;
 
   /// Un solo punto di scrittura per l'esecuzione: calcola il prima e il
   /// dopo, aggiorna, e decide quanto festeggiare.
@@ -276,17 +276,16 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 18),
         _TodayCard(
+          data: data,
           score: score,
           bonus: bonusPts,
           done: done,
           total: scheduled.length,
           place: place,
           onOpenPlaces: onOpenPlaces,
+          onOpenTrend: onOpenTrend,
         ),
-        const SizedBox(height: 12),
-        // Il grafico e' il rinforzo principale: sempre visibile, niente flip.
-        _ChartGlance(data: data),
-        const SizedBox(height: 22),
+        const SizedBox(height: 16),
         if (data.reviewAvailable) ...[
           _ReviewBanner(
             onOpen: () => Navigator.of(context).push(
@@ -391,25 +390,30 @@ Widget _emptyAvailable(BuildContext context, AppData data) {
 
 class _TodayCard extends StatelessWidget {
   const _TodayCard({
+    required this.data,
     required this.score,
     required this.bonus,
     required this.done,
     required this.total,
     required this.place,
     required this.onOpenPlaces,
+    required this.onOpenTrend,
   });
 
+  final AppData data;
   final int score;
   final int bonus;
   final int done;
   final int total;
   final Place? place;
   final VoidCallback onOpenPlaces;
+  final VoidCallback onOpenTrend;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final today = Dates.today();
+    final week = lastWeekPoints(data);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -489,82 +493,17 @@ class _TodayCard extends StatelessWidget {
           ),
         ],
           ),
+          if (week.length > 1) ...[
+            const SizedBox(height: 14),
+            Container(height: 1, color: c.line),
+            const SizedBox(height: 6),
+            WeekGlance(points: week, onTap: onOpenTrend),
+          ],
         ],
       ),
     );
   }
 }
-
-/// Grafico "andamento" per il lato retro della card in alto, con selettore
-/// del timeframe (settimana/mese/anno).
-class _ChartGlance extends ConsumerStatefulWidget {
-  const _ChartGlance({required this.data});
-
-  final AppData data;
-
-  @override
-  ConsumerState<_ChartGlance> createState() => _ChartGlanceState();
-}
-
-class _ChartGlanceState extends ConsumerState<_ChartGlance> {
-  @override
-  Widget build(BuildContext context) {
-    final data = widget.data;
-    final c = context.c;
-    final today = Dates.today();
-    // Un punto per giorno con dato (mai medie): finestra fissa di due
-    // settimane, scorrevole all'indietro. I giorni senza dato sono esclusi e
-    // il taglio e' segnato nel grafico.
-    // Punti del giorno (bonus incluso), non %: la % si riscala a ogni
-    // upgrade, i punti no, quindi la crescita nel lungo termine si vede.
-    final points = buildDayPoints(
-      first: data.firstLoggedDay,
-      last: today,
-      value: (d) => DayStatCache.of(data, d)?.points,
-      // Cambi d'ambiente: segnati sul grafico per dare contesto ai salti.
-      env: envOfDay(context, data),
-      // Colore per punto: quanto bonus effettivo aveva quel giorno.
-      tone: (d) => DayStatCache.of(data, d)?.bonus ?? 0,
-    );
-    final best = points.isEmpty
-        ? null
-        : points.map((p) => p.value).reduce((a, b) => a > b ? a : b);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        border: Border.all(color: c.lineSoft),
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(
-            child: Text(context.s.trend,
-                style: WayFonts.label(color: c.inkFaint, size: 9.5)),
-          ),
-          InfoButton(
-            title: context.s.chartLegendTitle,
-            body: '${context.s.chartLegendBody}\n\n${context.s.chartScrollHint}'
-                '\n\n${context.s.chartEnvHint}',
-            extra: const ChartLegend(),
-          ),
-        ]),
-        ScrollDayChart(
-          points: points,
-          toneColor: (b) => chartColor(c, b),
-          // Scala fissa su tutto lo storico; la guida e' il record.
-          fixedScale: true,
-          guide: best,
-          guideLabel: best == null ? null : context.s.chartBest(_pts(best)),
-          height: 140,
-          format: (v) => '${_pts(v)} pt',
-        ),
-      ]),
-    );
-  }
-}
-String _pts(double v) =>
-    v >= 10 ? v.round().toString() : v.toStringAsFixed(1);
 
 class _ReviewBanner extends StatelessWidget {
   const _ReviewBanner({required this.onOpen});
