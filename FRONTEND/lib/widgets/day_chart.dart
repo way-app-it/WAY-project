@@ -946,7 +946,7 @@ class _DayChartPainter extends CustomPainter {
             ..color = tint.at(x0)
             ..shader = x1 > x0 ? tint.shader(1) : null
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.8
+            ..strokeWidth = 2
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round);
       // Pallini: quelli fini svaniscono, quelli aggregati compaiono.
@@ -954,7 +954,7 @@ class _DayChartPainter extends CustomPainter {
       if (fineA > 0.02) {
         for (final p in pts) {
           if (p.dx < -6 || p.dx > size.width + 6) continue;
-          canvas.drawCircle(p, 2.4,
+          canvas.drawCircle(p, 2.2,
               Paint()..color = tint.at(p.dx).withValues(alpha: fineA));
         }
       }
@@ -962,7 +962,7 @@ class _DayChartPainter extends CustomPainter {
         for (final b in coarse) {
           final x = xAt(b.center);
           if (x < -6 || x > size.width + 6) continue;
-          canvas.drawCircle(Offset(x, yAt(b.value)), 2.4,
+          canvas.drawCircle(Offset(x, yAt(b.value)), 2.2,
               Paint()..color = tint.at(x).withValues(alpha: e));
         }
       }

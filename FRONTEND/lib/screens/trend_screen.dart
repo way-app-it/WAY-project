@@ -152,19 +152,17 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           format: fmt,
           onWindowChanged: (a, b) => setState(() => _visible = (a, b)),
         ),
-        Row(children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: InfoButton(
-                title: s.chartHowTo,
-                body: s.trendInfo,
-                extra: ChartGuide(colors: points),
-                showTitle: true,
-              ),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          // L'icona sta al centro di un'area di tocco da 40: cosi' si allinea
+          // al bordo sinistro del grafico.
+          Transform.translate(
+            offset: const Offset(-11, 0),
+            child: InfoButton(
+              title: s.chartHowTo,
+              body: s.trendInfo,
+              extra: ChartGuide(colors: points),
             ),
           ),
-          const SizedBox(width: 12),
           Text(s.perPoint(_grain.days),
               style: WayFonts.mono(size: 11, color: c.inkFaint)),
         ]),

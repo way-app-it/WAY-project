@@ -678,7 +678,7 @@ class _SignPainter extends CustomPainter {
               ..shader = LinearGradient(colors: cols)
                   .createShader(Offset.zero & size)
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 2.4);
+              ..strokeWidth = 2);
         for (var i = 0; i < dots.length; i++) {
           canvas.drawCircle(dots[i], 2.6, Paint()..color = cols[i]);
         }

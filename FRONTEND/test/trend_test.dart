@@ -13,6 +13,7 @@ import 'package:way/screens/trend_screen.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
 import 'package:way/widgets/day_chart.dart';
+import 'package:way/widgets/rust_bonus_card.dart';
 import 'package:way/widgets/trend_parts.dart';
 
 DateTime _ago(int n) => Dates.addDays(Dates.today(), -n);
@@ -351,7 +352,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
-      await tester.tap(find.text(s.chartHowTo));
+      await tester.tap(find.byWidgetPredicate(
+          (w) => w is InfoButton && w.title == s.chartHowTo));
       await tester.pumpAndSettle();
       expect(find.text(s.guideEnv), findsOneWidget);
       expect(find.text(s.chartLegendBody), findsOneWidget);
