@@ -1098,16 +1098,19 @@ class _PlaceDetailSheet extends ConsumerWidget {
 }
 
 /// Nel nucleo: la variante e' coperta da un'altra del nucleo, o da quella
-/// dell'ambiente attivo.
+/// dell'ambiente attivo, o e' gia' stata svolta oggi con un'altra.
 String? _coreVariantNote(S s, AppData data, Task t) {
   final inCore = data.coveredBy(t, null);
   if (inCore != null) return s.variantCovered(inCore.name, inCore.level);
   final place = data.activePlace;
-  if (place == null || !place.useCore) return null;
-  final here = data.coveredBy(t, place);
-  return here == null
-      ? null
-      : s.variantCoveredIn(here.name, here.level, place.name);
+  if (place != null && place.useCore) {
+    final here = data.coveredBy(t, place);
+    if (here != null) {
+      return s.variantCoveredIn(here.name, here.level, place.name);
+    }
+  }
+  final done = data.doneInsteadOf(t);
+  return done == null ? null : s.variantDoneToday(done.name, done.level);
 }
 
 /// In un ambiente: la variante e' coperta da un'altra dello stesso ambiente,

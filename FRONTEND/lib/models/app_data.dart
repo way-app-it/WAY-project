@@ -458,13 +458,20 @@ extension AppStats on AppData {
 
   /// Le task in carico nell'ambiente attivo, nucleo incluso quando previsto.
   /// Senza ambiente attivo resta solo la Core Session. Di ogni abitudine c'e'
-  /// al massimo una variante, vedi [_onePerHabit].
+  /// al massimo una variante, vedi [_onePerHabit]; una del nucleo gia' svolta
+  /// oggi con un'altra variante lascia il posto a quella, vedi [doneInsteadOf].
   List<Task> tasksInScope() {
     final place = activePlace;
     final ids = place == null
         ? _onePerHabit(const [], coreIds)
         : _onePerHabit(place.taskIds, place.useCore ? coreIds : const []);
-    final scoped = ids.map(taskById).whereType<Task>().toList();
+    final own = {...?place?.taskIds};
+    final scoped = <Task>[];
+    for (final id in ids) {
+      final t = taskById(id);
+      if (t == null) continue;
+      scoped.add(own.contains(id) ? t : doneInsteadOf(t) ?? t);
+    }
     // Le task dei pack applicati (non sospesi) stanno SEMPRE in scope, sopra
     // l'ambiente attivo: un pack e' una routine che porti con te ovunque.
     for (final t in tasks) {
@@ -524,7 +531,7 @@ extension AppStats on AppData {
     final covered = _coveredIds();
     final merged = {
       for (final id in prev)
-        if (!covered.contains(id) || (log[k]?[id] ?? 0) > 0) id,
+        if (!covered.contains(id) || _settledToday(id)) id,
       ...now,
     };
     final last = scopeLast[k];
@@ -674,9 +681,42 @@ extension AppStats on AppData {
   /// Le task dell'ambiente attivo (o del nucleo) coperte da un'altra variante.
   Set<String> _coveredIds() {
     final place = activePlace;
-    final own = place?.taskIds ?? const <String>[];
-    final core = place == null || place.useCore ? coreIds : const <String>[];
-    return {...own, ...core}.difference(_onePerHabit(own, core).toSet());
+    return {
+      ...?place?.taskIds,
+      if (place == null || place.useCore) ...coreIds,
+    }.difference({for (final t in tasksInScope()) t.id});
+  }
+
+  static bool _isDoable(Task t) =>
+      t.kind == TaskKind.complete || t.kind == TaskKind.measure;
+
+  /// Oggi [id] ha gia' un esito suo: fatta (check, number) o infranta.
+  bool _settledToday(String id) {
+    final t = taskById(id);
+    if (t == null) return false;
+    final today = Dates.today();
+    return _isDoable(t)
+        ? percentOf(t, today) >= 100
+        : valueOf(t, today) > 0;
+  }
+
+  /// La variante con cui oggi l'abitudine di [t] (del nucleo) e' gia' stata
+  /// svolta: fino a fine giornata resta lei in vista, fatta, coi suoi punti, e
+  /// [t] non va rifatta ne' conta come mancata. null se nessuna e' stata
+  /// fatta, o se e' stata fatta proprio [t].
+  Task? doneInsteadOf(Task t) {
+    if (t.archived || !_isDoable(t) || _settledToday(t.id)) return null;
+    final today = Dates.today();
+    for (final x in variantGroupOf(t)) {
+      if (x.id != t.id &&
+          !x.archived &&
+          _isDoable(x) &&
+          x.activeOn(today) &&
+          _settledToday(x.id)) {
+        return x;
+      }
+    }
+    return null;
   }
 
   /// La variante che vale al posto di [t] in [place] (null = la sola Core

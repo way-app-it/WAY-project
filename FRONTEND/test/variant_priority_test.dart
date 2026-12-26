@@ -202,6 +202,52 @@ void main() {
     expect(d().valueOf(d().taskById('dep')!, _today), 0);
   });
 
+  test('fatta in ufficio, spento l ambiente: il nucleo non la richiede', () async {
+    final c = await _container(_data(tasks: [
+      _task('a', level: 3),
+      _task('b', variantOf: 'a'),
+      _task('x'),
+      _task('dep', triggerId: 'a'),
+    ], core: const ['a', 'x', 'dep']));
+    final n = c.read(appProvider.notifier);
+    AppData d() => c.read(appProvider);
+    n.setValue(d().taskById('b')!, 1);
+    final points = d().dayPoints(_today);
+    for (final leave in [n.clearActivePlace, () => n.activatePlace('home')]) {
+      leave();
+      expect(_scope(d()), ['b', 'x', 'dep']);
+      expect(d().dayPoints(_today), points);
+      expect(d().scopeDays[_k], isNot(contains('a')));
+      expect(d().scopeLast[_k]!.toSet(), {'b', 'x', 'dep'});
+      expect(d().outcomeOn(d().taskById('a')!, _today), isNull);
+      expect(d().outcomeOn(d().taskById('b')!, _today), isTrue);
+      expect(d().doneInsteadOf(d().taskById('a')!)!.id, 'b');
+      expect(d().windowNow(d().taskById('dep')!).open, isTrue);
+    }
+    // tolta la spunta, quella del nucleo torna da fare
+    n.setValue(d().taskById('b')!, 0);
+    expect(_scope(d()), ['a', 'x', 'dep']);
+  });
+
+  test('non fatta in ufficio: spento l ambiente, il nucleo la richiede', () async {
+    final c = await _container(_data());
+    c.read(appProvider.notifier).clearActivePlace();
+    expect(_scope(c.read(appProvider)), ['a', 'x']);
+  });
+
+  test('un numero a meta non vale come fatto, e vale solo per oggi', () {
+    Task m(String id, {String? variantOf}) => _task(id, variantOf: variantOf)
+        .copyWith(kind: TaskKind.measure, target: 20);
+    final base = _data(
+        tasks: [m('a'), m('b', variantOf: 'a')], core: const ['a'], active: null);
+    AppData on(DateTime day, double v) => base.copyWith(log: {
+          Dates.key(day): {'b': v}
+        });
+    expect(_scope(on(_today, 10)), ['a']);
+    expect(_scope(on(_today, 20)), ['b']);
+    expect(_scope(on(Dates.addDays(_today, -1), 20)), ['a']);
+  });
+
   testWidgets('i fogli dicono quale variante vale', (tester) async {
     final c = await _container(_data());
     late BuildContext ctx;

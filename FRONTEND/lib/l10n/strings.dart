@@ -1516,6 +1516,11 @@ class S {
       'Paused: "$name" (LV$level) counts in $place',
       'En pausa: en $place cuenta "$name" (LV$level)',
       'En pause : dans $place compte « $name » (LV$level)');
+  String variantDoneToday(String name, int level) => _p(
+      'Già fatta oggi con "$name" (LV$level)',
+      'Already done today with "$name" (LV$level)',
+      'Ya hecha hoy con "$name" (LV$level)',
+      'Déjà faite aujourd\'hui avec « $name » (LV$level)');
   String variantCoversCore(String name, int level) => _p(
       'Al posto di "$name" (LV$level) della Core Session',
       'Instead of "$name" (LV$level) from the Core Session',
