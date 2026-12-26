@@ -321,17 +321,17 @@ class S {
 
   String get info => _p('Info', 'Info', 'Info', 'Info');
   String get bonusRustInfo => _p(
-      'Il bonus nasce dalle serie (da 3 giorni di fila) e da quello che le number fanno oltre il target. Sale in modo lineare: veloce fino al 30%, poi a metà velocità fino al tetto del +60%.\n\n'
-          'La ruggine lo mette in pausa: cresce quando salti una task e conta come somma, quindi una o due task trascurate bastano a fermarne gran parte.\n\n'
+      'Il bonus nasce dalle serie (da 3 giorni di fila) e da quello che le number fanno oltre il target. Sale in modo lineare: veloce fino al 30%, poi a metà velocità fino al tetto del +60%. Una task da sola arriva al massimo al +30%.\n\n'
+          'La ruggine lo mette in pausa: cresce quando salti una task e conta come somma, quindi una o due task trascurate bastano a fermarne gran parte. Se hai costanza oltre il tetto, quel margine ne assorbe un po\'.\n\n'
           'Per toglierla completa la task più volte di fila. Superare il target o farla subito dopo il trigger la toglie più in fretta.',
-      'The bonus comes from streaks (from 3 days in a row) and from what number tasks do beyond the target. It grows linearly: fast up to 30%, then at half speed up to the +60% cap.\n\n'
-          'Rust pauses it: it grows when you skip a task and adds up, so one or two neglected tasks are enough to stop most of it.\n\n'
+      'The bonus comes from streaks (from 3 days in a row) and from what number tasks do beyond the target. It grows linearly: fast up to 30%, then at half speed up to the +60% cap. A single task can bring +30% at most.\n\n'
+          'Rust pauses it: it grows when you skip a task and adds up, so one or two neglected tasks are enough to stop most of it. If your streaks go beyond the cap, that margin absorbs some of it.\n\n'
           'To remove it, complete the task several times in a row. Beating the target or doing it right after the trigger removes it faster.',
-      'El bonus nace de las rachas (desde 3 días seguidos) y de lo que las tareas numéricas hacen más allá del objetivo. Sube de forma lineal: rápido hasta el 30%, luego a mitad de velocidad hasta el tope de +60%.\n\n'
-          'El óxido lo pausa: crece cuando saltas una tarea y se suma, así que una o dos tareas descuidadas bastan para frenar gran parte.\n\n'
+      'El bonus nace de las rachas (desde 3 días seguidos) y de lo que las tareas numéricas hacen más allá del objetivo. Sube de forma lineal: rápido hasta el 30%, luego a mitad de velocidad hasta el tope de +60%. Una sola tarea aporta como máximo +30%.\n\n'
+          'El óxido lo pausa: crece cuando saltas una tarea y se suma, así que una o dos tareas descuidadas bastan para frenar gran parte. Si tus rachas superan el tope, ese margen absorbe un poco.\n\n'
           'Para quitarlo, completa la tarea varias veces seguidas. Superar el objetivo o hacerla justo después del disparador lo quita más rápido.',
-      'Le bonus vient des séries (dès 3 jours d’affilée) et de ce que les tâches chiffrées font au-delà de l’objectif. Il monte de façon linéaire : vite jusqu’à 30 %, puis deux fois moins vite jusqu’au plafond de +60 %.\n\n'
-          'La rouille le met en pause : elle grandit quand tu sautes une tâche et s’additionne, donc une ou deux tâches négligées suffisent à en bloquer l’essentiel.\n\n'
+      'Le bonus vient des séries (dès 3 jours d’affilée) et de ce que les tâches chiffrées font au-delà de l’objectif. Il monte de façon linéaire : vite jusqu’à 30 %, puis deux fois moins vite jusqu’au plafond de +60 %. Une seule tâche apporte au plus +30 %.\n\n'
+          'La rouille le met en pause : elle grandit quand tu sautes une tâche et s’additionne, donc une ou deux tâches négligées suffisent à en bloquer l’essentiel. Si tes séries dépassent le plafond, cette marge en absorbe un peu.\n\n'
           'Pour l’enlever, fais la tâche plusieurs fois d’affilée. Dépasser l’objectif ou la faire juste après le déclencheur l’enlève plus vite.');
   String bonusState(int active, int paused) => _p(
       'Bonus +$active%${paused > 0 ? ', +$paused% in pausa' : ''}',
@@ -1322,6 +1322,9 @@ class S {
   String get alertRustClean => _p('Ambiente pulito: bonus pieno',
       'Clean environment: full bonus', 'Ambiente limpio: bonus completo',
       'Environnement propre : bonus complet');
+  String get alertRustAbsorbed => _p('Il tuo margine la assorbe: bonus pieno',
+      'Your margin absorbs it: full bonus', 'Tu margen lo absorbe: bonus completo',
+      'Ta marge l’absorbe : bonus complet');
   String alertBonusPaused(int p) => _p('Bonus in pausa: $p%',
       'Bonus paused: $p%', 'Bonus en pausa: $p%', 'Bonus en pause : $p %');
   String alertBonusWas(int now, int was) => _p('Bonus attivo +$now% (era +$was%)',

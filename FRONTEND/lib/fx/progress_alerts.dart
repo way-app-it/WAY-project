@@ -117,7 +117,13 @@ class ProgressAlerts {
       } else if (!up && rust <= 0.001) {
         sub = s.alertRustClean;
       } else {
-        sub = s.alertBonusPaused(pct(rust));
+        // Quota del bonus persa davvero: il margine oltre il tetto puo'
+        // assorbire la ruggine. Senza bonus resta la ruggine dell'ambiente.
+        final full = data.dayBonusFraction(Dates.today());
+        final lost = full > 0
+            ? pct(data.dayBonusPaused(Dates.today()) / full)
+            : pct(rust);
+        sub = lost > 0 ? s.alertBonusPaused(lost) : s.alertRustAbsorbed;
       }
       String? worst;
       if (up) {
