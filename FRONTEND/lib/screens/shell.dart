@@ -106,10 +106,13 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   /// mentre la pagina scorreva.
   late final List<Widget> _pages = [
     _KeepAlive(
-      child: HomeScreen(onOpenPlaces: () {
-        ref.read(habitsViewProvider.notifier).state = HabitsView.places;
-        goTo(1);
-      }),
+      child: HomeScreen(
+        onOpenPlaces: () {
+          ref.read(habitsViewProvider.notifier).state = HabitsView.places;
+          goTo(1);
+        },
+        onOpenTrend: () => goTo(3),
+      ),
     ),
     const _KeepAlive(child: HabitsScreen()),
     // Obiettivi (docs/obiettivi.md, 20.4): tra Abitudini e Trend.
