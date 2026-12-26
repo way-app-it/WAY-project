@@ -17,7 +17,6 @@ import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../data/glyphs.dart' show taskIcon;
 import 'task_wizard.dart';
-import 'weekly_recap_screen.dart';
 
 // Sezione Obiettivi v2: obiettivi liberi (nome, partenza, arrivo, unita'),
 // pagina dell'obiettivo con tracker, energia delle task, seed consigliate e
@@ -233,10 +232,6 @@ class GoalsScreen extends ConsumerWidget {
                 TrackingCard(compact: false, pending: toTrack.length),
                 const SizedBox(height: 12),
               ],
-              if (data.recapAvailable) ...[
-                _RecapCard(seen: data.recapSeen),
-                const SizedBox(height: 12),
-              ],
               for (final g in choosing) ...[
                 GoalChoiceCard(goal: g),
                 const SizedBox(height: 12),
@@ -317,53 +312,6 @@ class _EmptyGoals extends StatelessWidget {
                 'A goal is a number to reach: 75 kg, 60 credits, 10 km, 30 days clean. The tasks you link put in the energy, the tracker measures where you are.'),
             style: WayFonts.ui(size: 13, color: c.inkSoft)),
       ]),
-    );
-  }
-}
-
-/// Riepilogo dell'ultima settimana chiusa: in evidenza finche' non lo apri,
-/// poi resta qui piu' discreto per riaprirlo quando vuoi.
-class _RecapCard extends StatelessWidget {
-  const _RecapCard({required this.seen});
-  final bool seen;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-                settings: const RouteSettings(name: 'weekly_recap'),
-                builder: (_) => const WeeklyRecapScreen())),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: seen
-              ? BoxDecoration(
-                  color: c.surface,
-                  border: Border.all(color: c.line),
-                  borderRadius: BorderRadius.circular(18),
-                )
-              : _glow(context, c.accent, radius: 18),
-          child: Row(children: [
-            Icon(Icons.insights_rounded, color: seen ? c.inkSoft : c.accent),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                  seen
-                      ? tr(context, 'Riepilogo della scorsa settimana',
-                          'Last week’s recap')
-                      : tr(context, 'Il riepilogo della settimana è pronto',
-                          'Your weekly recap is ready'),
-                  style: WayFonts.ui(
-                      size: 14, weight: FontWeight.w600, color: c.ink)),
-            ),
-            Icon(Icons.chevron_right_rounded, color: c.inkSoft),
-          ]),
-        ),
-      ),
     );
   }
 }
