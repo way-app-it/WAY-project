@@ -163,12 +163,13 @@ void main() {
     expect(light, closeTo(0.0, 1e-9));
   });
 
-  test('peso della ruggine: zero sopra l 80%, ripido sotto il 30%', () {
+  test('peso della ruggine: zero sopra l 80%, poi lineare', () {
     double w(double health) => SabusScoring.rustPressure(1 - health);
     expect(w(0.9), 0.0);
     expect(w(0.8), 0.0);
-    expect(w(0.5), closeTo(0.2296, 1e-3));
-    expect(w(0.3), closeTo(0.4941, 1e-3));
+    expect(w(0.7), closeTo(0.125, 1e-9)); // una sola mancata
+    expect(w(0.5), closeTo(0.375, 1e-9));
+    expect(w(0.3), closeTo(0.625, 1e-9));
     expect(w(0.0), closeTo(1.0, 1e-9));
   });
 
@@ -764,13 +765,14 @@ void main() {
     expect(buildEmptyData().dayTotalPoints(Dates.today()), isNull);
   });
 
-  test('bonus lineare a tratti: 30% a 0.4, tetto 60% a 1.2', () {
+  test('bonus lineare a tratti: 30% a 0.4, 60% a 1.2, massimo 80%', () {
     double f(double g) => SabusScoring.bonusCurve(g);
     expect(f(0), 0);
     expect(f(0.2), closeTo(0.15, 1e-9));
     expect(f(0.4), closeTo(0.30, 1e-9));
     expect(f(0.8), closeTo(0.45, 1e-9));
     expect(f(1.2), closeTo(0.60, 1e-9));
-    expect(f(3), 0.60);
+    expect(f(2), 0.80);
+    expect(f(3), 0.80);
   });
 }
