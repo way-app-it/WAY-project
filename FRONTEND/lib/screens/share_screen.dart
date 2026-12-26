@@ -124,7 +124,7 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
       await precacheImage(img, context, onError: (_, __) => ok = false);
       if (!mounted) return;
       if (!ok) {
-        _say(failed);
+        showToast(context, failed);
         return;
       }
       setState(() {
@@ -132,16 +132,11 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
         _style = ShareStyle.photo;
       });
     } catch (_) {
-      if (mounted) _say(failed);
+      if (mounted) showToast(context, failed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
-
-  /// La capsula degli avvisi vive nella Shell, sotto questa pagina: qui non
-  /// si vedrebbe.
-  void _say(String text) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _share(Rect origin) async {
     if (_busy) return;
@@ -165,7 +160,7 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
             'result shared', {'kind': m.kind.name, 'style': _style.name});
       }
     } catch (_) {
-      if (mounted) _say(s.shareFailed);
+      if (mounted) showToast(context, s.shareFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

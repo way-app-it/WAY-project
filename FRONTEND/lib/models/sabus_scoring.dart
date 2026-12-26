@@ -314,7 +314,8 @@ extension SabusScoring on AppData {
     final done = doneMinute(t.id, day);
     final trigDone = trig != null ? doneMinute(trig.id, day) : null;
     if (done == null || trigDone == null) return null;
-    final len = t.windowMinutes > 0 ? t.windowMinutes : (24 * 60 - trigDone);
+    final window = t.configOn(day).windowMinutes;
+    final len = window > 0 ? window : (24 * 60 - trigDone);
     if (len <= 0) return null;
     final f = ((done - trigDone) / len).clamp(0.0, 1.0);
     return 1 - f * f;
@@ -617,7 +618,7 @@ extension SabusScoring on AppData {
   /// Usata per NON bloccare la card quando esce dalla finestra: review e
   /// upgrade restano eseguibili a prescindere dal timeframe.
   bool evolvePending(Task t) =>
-      abstinenceConcluded(t) || reconfigReady(t) || levelUpOpen(t);
+      archiveSuggested(t) || reconfigReady(t) || levelUpOpen(t);
   /// Task da mostrare in Home oggi: previste oggi, ma le settimanali gia'
   /// completate questa settimana spariscono dal pool disponibili.
   /// La task e' dentro la sua finestra oraria in questo momento?
@@ -685,6 +686,12 @@ extension SabusScoring on AppData {
       t.kind == TaskKind.abstinence &&
       !t.archived &&
       derivedStreak(t) >= (absEndK * t.tau).round();
+
+  /// Proporre di archiviare l'astinenza? Mai finche' alimenta un obiettivo
+  /// ancora aperto: li' la fine la decide il traguardo, non la fase critica.
+  bool archiveSuggested(Task t) =>
+      abstinenceConcluded(t) &&
+      !goals.any((g) => g.active && g.sourceTaskId == t.id);
 
   double sabusMult(Task t) => 1 + _levelK * t.level; // livello 0 = base
 
@@ -1180,7 +1187,8 @@ extension SabusScoring on AppData {
   /// Serie giornaliera del valore registrato per una task (per il plot dei number).
   /// null sui giorni in cui la task non è prevista.
   List<double?> valueSeries(Task t, List<DateTime> days) => [
-        for (final d in days) t.activeOn(d) ? valueOf(t, d) : null,
+        for (final d in days)
+          t.configOn(d).activeOn(d) ? valueOf(t, d) : null,
       ];
 
   // ---- Ruggine (trascuramento) --------------------------------------------

@@ -141,7 +141,7 @@ class AppController extends Notifier<AppData> {
   Timer? _backupTimer;
 
   void _write(AppData next) {
-    final reconciled = _reconcileDormancy(next)
+    final reconciled = _reconcileDormancy(next.withSchedulesDue())
         .withScopeRecorded()
         // Passi, arrivo, ritmo e badge degli obiettivi (spec 6, 17).
         .withGoalsRefreshed();
@@ -202,7 +202,8 @@ class AppController extends Notifier<AppData> {
   }
 
   void loadFor(PrototypeMode mode) {
-    state = Bootstrap.readData(ref.read(prefsProvider), mode);
+    state =
+        Bootstrap.readData(ref.read(prefsProvider), mode).withSchedulesDue();
   }
 
   void resetCurrentMode() => _write(Bootstrap.freshData(_mode));
@@ -262,7 +263,8 @@ class AppController extends Notifier<AppData> {
       d.dayPoints(Dates.parse(dateKey));
 
   /// Consolida i giorni passati non ancora sigillati (ledger dai valori del log).
-  AppData _consolidate(AppData d) {
+  AppData _consolidate(AppData data) {
+    final d = data.withSchedulesDue();
     final todayKey = Dates.key(Dates.today());
     final ledger = Map<String, double>.from(d.ledger);
     final ledgerPct = Map<String, int>.from(d.ledgerPct);
@@ -352,6 +354,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
     );
     if (newKind == TaskKind.measure) {
       up = up.copyWith(
@@ -477,6 +480,39 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
+    ));
+  }
+
+  /// Cambia giorni e orari fuori dalle 12 ore di modifica: valgono da domani,
+  /// cosi' la giornata in corso non si aggira e lo storico resta com'era.
+  /// Rimettere quelli di oggi annulla la modifica in attesa.
+  void rescheduleTask(
+    Task t, {
+    required List<int> days,
+    required int startMin,
+    required int endMin,
+    required int windowMinutes,
+  }) {
+    if (!t.canReschedule || days.isEmpty) return;
+    final sorted = [...days]..sort();
+    final unchanged = sorted.length == t.days.length &&
+        sorted.every(t.days.contains) &&
+        startMin == t.startMin &&
+        endMin == t.endMin &&
+        windowMinutes == t.windowMinutes;
+    if (unchanged) {
+      if (t.nextSchedule != null) updateTask(t.copyWith(clearNextSchedule: true));
+      return;
+    }
+    updateTask(t.copyWith(
+      nextSchedule: DatedSchedule(
+        day: Dates.key(Dates.addDays(Dates.today(), 1)),
+        days: sorted,
+        startMin: startMin,
+        endMin: endMin,
+        windowMinutes: windowMinutes,
+      ),
     ));
   }
 
@@ -500,11 +536,18 @@ class AppController extends Notifier<AppData> {
       return;
     }
     final snap = hist.removeLast();
+    // I cambi di giorni e orari fatti nel livello perso non valgono prima.
+    final until = snap['until'];
     final r = t.restoredFrom(snap).copyWith(
           level: t.level - 1,
           streakSince: Dates.today(),
           editableUntil: DateTime.now().add(const Duration(hours: 12)),
           levelHistory: hist,
+          clearNextSchedule: true,
+          scheduleHistory: [
+            for (final s in t.scheduleHistory)
+              if (until is! String || s.day.compareTo(until) <= 0) s,
+          ],
         ).withCleanRust(cleanFrom);
     updateTask(r);
   }
@@ -546,6 +589,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
     );
     if (newKind == TaskKind.measure) {
       r = r.copyWith(
@@ -1160,12 +1204,8 @@ class AppController extends Notifier<AppData> {
     final before = state.goalValue(g);
     final steps = g.reached.length;
     final k = Dates.key(day ?? Dates.today());
-    final readings = [
-      for (final r in g.readings)
-        if (r.day != k) r,
-      GoalReading(day: k, value: value, confirmed: confirmed),
-    ]..sort((a, b) => a.day.compareTo(b.day));
-    _replaceGoal(g.copyWith(readings: readings));
+    _write(state.withReading(goalId, k,
+        GoalReading(day: k, value: value, confirmed: confirmed)));
     final after = state.goalById(goalId)!;
     final v = state.goalValue(after);
     final dir = g.descending ? -1 : 1;
@@ -1176,6 +1216,16 @@ class AppController extends Notifier<AppData> {
       milestone: after.reached.length > steps,
       reached: reached,
     );
+  }
+
+  /// Corregge la rilevazione di un giorno, o la toglie se [value] e' null.
+  /// Restituisce true se l'obiettivo, chiuso per errore, si e' riaperto.
+  bool correctGoalReading(String goalId, String dayKey, double? value) {
+    final before = state.goalById(goalId);
+    if (before == null) return false;
+    _write(state.withReading(goalId, dayKey,
+        value == null ? null : GoalReading(day: dayKey, value: value)));
+    return !before.active && state.goalById(goalId)!.active;
   }
 
   /// Obiettivo raggiunto: va nella collezione degli obiettivi raggiunti.
@@ -1323,6 +1373,28 @@ class AppController extends Notifier<AppData> {
     if (isTrig && isDone && !wasDone && key == Dates.key(Dates.today())) {
       Analytics.track('task completed', {'kind': task.kind.name});
     }
+  }
+
+  /// Risposta data dai pulsanti di una notifica. Vale solo per il giorno
+  /// della domanda: toccata il giorno dopo non segna oggi al posto di ieri,
+  /// per quello c'e' la review.
+  void answerReminder(ReminderReply reply) {
+    final t = state.taskById(reply.taskId);
+    if (t == null) return;
+    final today = Dates.today();
+    if (reply.dayKey != null && reply.dayKey != Dates.key(today)) return;
+    if (t.kind == TaskKind.maintenance) {
+      // Qui 0 = intatta. "Fatto" arriva ancora dalle notifiche programmate
+      // prima dell'aggiornamento: voleva dire "rispettata".
+      if (reply.answer != ReminderAnswer.broken) {
+        setValue(t, 0);
+      } else if (state.valueOf(t, today) == 0) {
+        setValue(t, 1);
+      }
+      return;
+    }
+    if (reply.answer != ReminderAnswer.done) return;
+    setValue(t, t.kind == TaskKind.measure ? t.target : 1);
   }
 
   /// Mantenimento: accende/spegne il bit della condizione i (0 = intatta).

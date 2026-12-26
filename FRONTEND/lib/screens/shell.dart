@@ -107,10 +107,13 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   /// mentre la pagina scorreva.
   late final List<Widget> _pages = [
     _KeepAlive(
-      child: HomeScreen(onOpenPlaces: () {
-        ref.read(habitsViewProvider.notifier).state = HabitsView.places;
-        goTo(1);
-      }),
+      child: HomeScreen(
+        onOpenPlaces: () {
+          ref.read(habitsViewProvider.notifier).state = HabitsView.places;
+          goTo(1);
+        },
+        onOpenTrend: () => goTo(3),
+      ),
     ),
     const _KeepAlive(child: HabitsScreen()),
     // Obiettivi (docs/obiettivi.md, 20.4): tra Abitudini e Trend.
@@ -274,18 +277,13 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           Positioned.fill(child: RewardLayer(controller: fx)),
           AnimatedBuilder(
             animation: fx,
-            builder: (_, __) => Stack(
-              children: [
-                RewardCardView(
-                  card: fx.card,
-                  onDismiss: fx.dismissCard,
-                  onShare: (m) {
-                    fx.dismissCard();
-                    openShare(context, m);
-                  },
-                ),
-                IslandBanner(notification: fx.notification),
-              ],
+            builder: (_, __) => RewardCardView(
+              card: fx.card,
+              onDismiss: fx.dismissCard,
+              onShare: (m) {
+                fx.dismissCard();
+                openShare(context, m);
+              },
             ),
           ),
         ],

@@ -253,7 +253,7 @@ void main() {
     for (final (run, n) in [(5, 1), (0, 0)]) {
       final c = await _container(_data([_task('a')], run: run));
       await tester.pumpWidget(_wrap(
-          c, Scaffold(key: ValueKey(run), body: HomeScreen(onOpenPlaces: () {}))));
+          c, Scaffold(key: ValueKey(run), body: HomeScreen(onOpenPlaces: () {}, onOpenTrend: () {}))));
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(SharePill), findsNWidgets(n));
       expect(tester.takeException(), isNull);

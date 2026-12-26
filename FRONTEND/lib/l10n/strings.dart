@@ -56,6 +56,9 @@ class S {
       'Task availability and deadlines', 'Disponibilidad y plazos de las tareas',
       'Disponibilité et échéances des tâches');
   String get notifDone => _p('Fatto', 'Done', 'Hecho', 'Fait');
+  // Mantenimento: "Fatto" sarebbe ambiguo, si risponde se e' stata rispettata.
+  String get notifKept => _p('Rispettata', 'Kept', 'Cumplida', 'Respectée');
+  String get notifBroken => _p('Infranta', 'Broken', 'Incumplida', 'Rompue');
   String notifStart(String task) => _p('$task: è il momento',
       '$task: it’s time', '$task: es el momento', '$task : c’est le moment');
   String notifDeadline(String task, int minutes) => _p(
@@ -69,10 +72,10 @@ class S {
       ' · no pierdas tu racha de $days días',
       ' · garde ta série de $days jours');
   String notifEvening(String task) => _p(
-      '$task: l\'hai fatto oggi?',
-      '$task: did you do it today?',
-      '$task: ¿lo has hecho hoy?',
-      '$task : tu l’as fait aujourd’hui ?');
+      '$task: rispettata oggi?',
+      '$task: did you keep to it today?',
+      '$task: ¿la has cumplido hoy?',
+      '$task : respectée aujourd’hui ?');
   String notifCleanDay(String task) => _p(
       '$task: un altro giorno pulito',
       '$task: another clean day',
@@ -582,7 +585,6 @@ class S {
       'Últimamente nunca bajaste de $v: el nuevo objetivo parte de ahí.',
       'Ces derniers jours tu n’es jamais descendu sous $v : la nouvelle cible part de là.');
 
-  String get trend => _p('ANDAMENTO', 'TREND', 'TENDENCIA', 'TENDANCE');
   String get bonusLabel => _p('BONUS COSTANZA', 'CONSISTENCY BONUS',
       'BONUS DE CONSTANCIA', 'BONUS DE RÉGULARITÉ');
   String get levelUpNow => _p('Sali ora', 'Level up now', 'Sube ya', 'Monte maintenant');
@@ -673,8 +675,6 @@ class S {
   String get healthy =>
       _p('SENZA RUGGINE', 'NO RUST', 'SIN ÓXIDO', 'SANS ROUILLE');
   String get backToToday => _p('Oggi', 'Today', 'Hoy', 'Aujourd’hui');
-  String chartBest(String pts) =>
-      _p('record $pts pt', 'best $pts pt', 'récord $pts pt', 'record $pts pt');
   String perPoint(int n) => _p('1 punto = $n g', '1 point = $n d',
       '1 punto = $n d', '1 point = $n j');
   String daysCut(int n) => _p('${n}g', '${n}d', '${n}d', '${n}j');
@@ -683,16 +683,6 @@ class S {
       'CAMBIO DE ENTORNO', 'CHANGEMENT D\'ENVIRONNEMENT');
   String get envRemoved => _p('ambiente eliminato', 'deleted environment',
       'entorno eliminado', 'environnement supprimé');
-  String get chartEnvHint => _p(
-      'La linea verticale azzurra segna un cambio d’ambiente da un giorno all’altro, con l’icona dell’ambiente in cui sei entrato: aiuta a leggere salti e cali nel trend.',
-      'The blue vertical line marks an environment change from one day to the next, with the icon of the environment you moved to: it helps explain jumps and drops in the trend.',
-      'La línea vertical azul marca un cambio de entorno de un día a otro, con el icono del entorno al que pasaste: ayuda a entender subidas y bajadas en la tendencia.',
-      'La ligne verticale bleue marque un changement d’environnement d’un jour à l’autre, avec l’icône de l’environnement rejoint : elle aide à lire les sauts et les baisses de la tendance.');
-  String get chartScrollHint => _p(
-      'Punti del giorno, bonus incluso: a differenza della % non si riscalano con gli upgrade, e la scala è la stessa per tutto lo storico, così vedi la crescita nel tempo. La linea tratteggiata è il tuo record. Trascina verso destra per tornare indietro nel tempo. Lo slider sotto il grafico comprime lo storico: ogni punto diventa la media di più giorni, per una visione d’insieme. I giorni senza dati sono esclusi: il tratteggio verticale segna il taglio e quanti giorni mancano.',
-      'Daily points, bonus included: unlike the % they do not rescale with upgrades, and the scale is the same across your whole history, so you see growth over time. The dashed line is your best day. Drag right to go back in time. The slider below compresses the history: each point becomes the average of several days, for an overview. Days without data are left out: the dashed vertical line marks the cut and how many days are missing.',
-      'Puntos del día, bonus incluido: a diferencia del % no se reescalan con las mejoras, y la escala es la misma en todo el historial, así ves el crecimiento. La línea discontinua es tu récord. Arrastra a la derecha para ir atrás en el tiempo. El control bajo el gráfico comprime el historial: cada punto pasa a ser la media de varios días. Los días sin datos se excluyen: la línea discontinua vertical marca el corte y cuántos días faltan.',
-      'Points du jour, bonus inclus : contrairement au %, ils ne se recalibrent pas avec les montées, et l’échelle est la même sur tout l’historique, pour voir la progression. Le trait pointillé est ton record. Glisse vers la droite pour remonter le temps. Le curseur sous le graphique compresse l’historique : chaque point devient la moyenne de plusieurs jours. Les jours sans données sont exclus : le trait vertical en pointillé marque la coupure et le nombre de jours manquants.');
   String get rangeWeek => _p('7 giorni', '7 days', '7 días', '7 jours');
   String get rangeMonth => _p('30 giorni', '30 days', '30 días', '30 jours');
   String get rangeYear => _p('Storico', 'All', 'Histórico', 'Historique');
@@ -720,6 +710,8 @@ class S {
       _p('$v in meno', '$v less', '$v menos', '$v de moins');
   String get pointsPerDay => _p('punti al giorno', 'points a day',
       'puntos al día', 'points par jour');
+  String get lastWeek => _p('Ultimi 7 giorni', 'Last 7 days',
+      'Últimos 7 días', '7 derniers jours');
   String get bonusPerDay => _p('di bonus al giorno', 'bonus a day',
       'de bonus al día', 'de bonus par jour');
   String get onAverage => _p('in media', 'on average', 'de media', 'en moyenne');
@@ -1812,6 +1804,26 @@ class S {
           'de nivel. El nombre y el icono se cambian siempre.',
       'Exigences, horaires et type sont figés : ils changent au prochain '
           'niveau. Le nom et l’icône se changent à tout moment.');
+
+  /// Editor fuori dalle 12 ore, per le task di cui si cambiano giorni e orari.
+  String get scheduleFromTomorrow => _p(
+      'Giorni e orari si cambiano quando vuoi: la modifica vale da domani. '
+          'Requisiti e tipo cambiano al prossimo level up.',
+      'You can change days and times whenever you like: the change starts '
+          'tomorrow. Requirements and type change at the next level up.',
+      'Los días y horarios se cambian cuando quieras: el cambio vale desde '
+          'mañana. Los requisitos y el tipo cambian en la próxima subida de '
+          'nivel.',
+      'Les jours et horaires se changent quand tu veux : le changement vaut '
+          'dès demain. Les exigences et le type changent au prochain niveau.');
+  String get scheduleSaved => _p('Giorni e orari cambiano da domani',
+      'Days and times change from tomorrow',
+      'Los días y horarios cambian desde mañana',
+      'Les jours et horaires changent dès demain');
+  String get fromTomorrowCaps => _p('DA DOMANI', 'FROM TOMORROW',
+      'DESDE MAÑANA', 'DÈS DEMAIN');
+  String get pickOneDay => _p('Scegli almeno un giorno', 'Pick at least one day',
+      'Elige al menos un día', 'Choisis au moins un jour');
 
   String get growthCurve => _p('CURVA DI CRESCITA', 'GROWTH CURVE',
       'CURVA DE CRECIMIENTO', 'COURBE DE CROISSANCE');
