@@ -209,7 +209,12 @@ class _VariantHintCard extends ConsumerWidget {
                   label: s.variantMerge,
                   onPressed: () {
                     ref.read(appProvider.notifier).mergeVariants(group);
-                    showToast(context, s.variantsMerged);
+                    final d = ref.read(appProvider);
+                    showToast(
+                        context,
+                        group.any(d.variantsOverlap)
+                            ? s.variantLinkedOverlap
+                            : s.variantsMerged);
                   },
                 ),
               ),

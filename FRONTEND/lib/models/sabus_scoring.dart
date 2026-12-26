@@ -310,9 +310,9 @@ extension SabusScoring on AppData {
   /// (f piccolo -> ~1), cala dopo. Monotona.
   double? promptnessOn(Task t, DateTime day) {
     if (!t.isCodependent) return null;
-    final trigId = t.triggerId;
+    final trig = triggerOn(t, day);
     final done = doneMinute(t.id, day);
-    final trigDone = trigId != null ? doneMinute(trigId, day) : null;
+    final trigDone = trig != null ? doneMinute(trig.id, day) : null;
     if (done == null || trigDone == null) return null;
     final len = t.windowMinutes > 0 ? t.windowMinutes : (24 * 60 - trigDone);
     if (len <= 0) return null;
@@ -402,8 +402,8 @@ extension SabusScoring on AppData {
     if (done == null) return null;
     int open, len;
     if (t.isCodependent) {
-      final trig = t.triggerId;
-      final td = trig == null ? null : doneMinute(trig, day);
+      final trig = triggerOn(t, day);
+      final td = trig == null ? null : doneMinute(trig.id, day);
       if (td == null || c.windowMinutes <= 0) return null;
       open = td;
       len = c.windowMinutes;
@@ -585,10 +585,8 @@ extension SabusScoring on AppData {
     if (!scheduledOn(t, today)) return false;
     if (taskCounts(t, today)) return false;
     if (t.isCodependent) {
-      final trig = t.triggerId;
-      if (trig == null) return false;
-      final tt = taskById(trig);
-      if (doneMinute(trig, today) != null &&
+      final tt = triggerOn(t, today);
+      if (doneMinute(tt?.id ?? t.triggerId!, today) != null &&
           (tt == null || taskCounts(tt, today))) {
         return !windowNow(t).open;
       }
@@ -734,7 +732,7 @@ extension SabusScoring on AppData {
     if (!t.configOn(day).activeOn(day)) return false;
     final trig = t.triggerId;
     if (trig == null) return true;
-    final tt = taskById(trig);
+    final tt = triggerOn(t, day);
     if (tt == null) return true; // trigger cancellato: non bloccare la task
     return existsOn(tt, day) && taskCounts(tt, day);
   }
@@ -755,7 +753,7 @@ extension SabusScoring on AppData {
     if (!t.configOn(day).activeOn(day)) return false;
     final trig = t.triggerId;
     if (trig == null) return true;
-    final tt = taskById(trig);
+    final tt = triggerOn(t, day);
     if (tt == null) return true;
     // Trigger archiviato: la finestra non puo' piu' aprirsi, la codipendente
     // resta neutra (non deve arrugginire per una cosa impossibile).
@@ -767,16 +765,34 @@ extension SabusScoring on AppData {
     return depth >= 8 ? true : scheduledOn(tt, day, depth + 1);
   }
 
+  /// Il trigger di [t] che vale in [day]: di norma quello scelto; se quel
+  /// giorno era coperto da un'altra variante (vedi [AppStats.tasksInScope]) e
+  /// non era gia' stato fatto, la variante che ne ha preso il posto. Senza,
+  /// la codipendente resterebbe bloccata da una task che non si vede.
+  Task? triggerOn(Task t, DateTime day) {
+    final id = t.triggerId;
+    final tt = id == null ? null : taskById(id);
+    if (tt == null) return null;
+    final group = variantGroupOf(tt);
+    if (group.length < 2 || taskCounts(tt, day)) return tt;
+    final scope = {for (final x in tasksInScopeOn(day)) x.id};
+    if (scope.contains(tt.id)) return tt;
+    for (final x in group) {
+      if (!x.archived && scope.contains(x.id)) return x;
+    }
+    return tt;
+  }
+
   /// Stato della finestra di codipendenza ADESSO (solo per oggi, uso live UI).
   /// Non codipendente -> sempre aperta. Trigger non ancora fatto oggi -> chiusa.
   /// Fatto -> aperta per windowMinutes dal minuto di completamento.
   ({bool open, int? closesAt}) windowNow(Task t) {
     final trig = t.triggerId;
     if (trig == null) return (open: true, closesAt: null);
-    final tt = taskById(trig);
-    if (tt == null) return (open: true, closesAt: null);
     final today = Dates.today();
-    final m = doneMinute(trig, today);
+    final tt = triggerOn(t, today);
+    if (tt == null) return (open: true, closesAt: null);
+    final m = doneMinute(tt.id, today);
     // L'orario del primo check resta anche dopo un uncheck (la finestra non si
     // allunga con uncheck/recheck): serve che il trigger sia fatto ADESSO.
     if (m == null || !taskCounts(tt, today)) {

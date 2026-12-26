@@ -820,7 +820,7 @@ class _ExecutionRow extends ConsumerWidget {
     final gated = task.isCodependent && !win.open && !alreadyDone;
     final failed = data.windowPassedToday(task); // finestra chiusa, non completata
     final trigName = task.isCodependent
-        ? (data.taskById(task.triggerId ?? '')?.name ?? '')
+        ? (data.triggerOn(task, Dates.today())?.name ?? '')
         : '';
     String two(int n) => n.toString().padLeft(2, '0');
     // Finestra aperta: timer compatto ("21m · 08:46") che entra anche nelle

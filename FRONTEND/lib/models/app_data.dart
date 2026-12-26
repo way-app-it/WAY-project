@@ -457,18 +457,13 @@ extension AppStats on AppData {
   bool isCore(String taskId) => coreIds.contains(taskId);
 
   /// Le task in carico nell'ambiente attivo, nucleo incluso quando previsto.
-  /// Senza ambiente attivo resta solo la Core Session.
+  /// Senza ambiente attivo resta solo la Core Session. Di ogni abitudine c'e'
+  /// al massimo una variante, vedi [_onePerHabit].
   List<Task> tasksInScope() {
     final place = activePlace;
-    final ids = <String>[];
-    if (place == null) {
-      ids.addAll(coreIds);
-    } else {
-      if (place.useCore) ids.addAll(coreIds);
-      for (final id in place.taskIds) {
-        if (!ids.contains(id)) ids.add(id);
-      }
-    }
+    final ids = place == null
+        ? _onePerHabit(const [], coreIds)
+        : _onePerHabit(place.taskIds, place.useCore ? coreIds : const []);
     final scoped = ids.map(taskById).whereType<Task>().toList();
     // Le task dei pack applicati (non sospesi) stanno SEMPRE in scope, sopra
     // l'ambiente attivo: un pack e' una routine che porti con te ovunque.
@@ -523,10 +518,20 @@ extension AppStats on AppData {
   AppData _withScopeOnly(String k, int keepDays) {
     final now = tasksInScope().map((t) => t.id).toList();
     final prev = scopeDays[k] ?? const <String>[];
-    final merged = {...prev, ...now};
+    // Una variante coperta da quella dell'ambiente e' neutra per oggi, anche se
+    // prima del cambio d'ambiente era in vista: non conta come mancata. Se
+    // invece l'avevi gia' segnata, il giorno le resta.
+    final covered = _coveredIds();
+    final merged = {
+      for (final id in prev)
+        if (!covered.contains(id) || (log[k]?[id] ?? 0) > 0) id,
+      ...now,
+    };
     final last = scopeLast[k];
     final sameUnion =
-        merged.length == prev.length && scopeDays.containsKey(k);
+        merged.length == prev.length &&
+        merged.containsAll(prev) &&
+        scopeDays.containsKey(k);
     final sameLast = last != null &&
         last.length == now.length &&
         {...last}.containsAll(now);
@@ -619,14 +624,11 @@ extension AppStats on AppData {
     return (v / task.target * 100).round();
   }
 
-  List<Task> tasksOf(Place place) {
-    final ids = <String>[];
-    if (place.useCore) ids.addAll(coreIds);
-    for (final id in place.taskIds) {
-      if (!ids.contains(id)) ids.add(id);
-    }
-    return ids.map(taskById).whereType<Task>().toList(growable: false);
-  }
+  List<Task> tasksOf(Place place) =>
+      _onePerHabit(place.taskIds, place.useCore ? coreIds : const [])
+          .map(taskById)
+          .whereType<Task>()
+          .toList(growable: false);
 
   int loadOf(Place place) => tasksOf(place).length;
 
@@ -646,6 +648,71 @@ extension AppStats on AppData {
     if (r != null && r != t.id && taskById(r) != null) return r;
     return t.id;
   }
+
+  /// Gli id di un ambiente ([own]) e del nucleo che vale li' ([core]), con al
+  /// massimo una variante per abitudine: quella dell'ambiente ha la priorita'
+  /// su quella del nucleo; se lo stesso posto ne contiene piu' d'una (varianti
+  /// collegate quando erano gia' li') vale la prima. Le altre restano salvate
+  /// dove sono, coperte. Le archiviate non coprono e non sono coperte.
+  List<String> _onePerHabit(List<String> own, List<String> core) {
+    final ids = {...core, ...own};
+    if (!tasks.any((t) => t.isVariant)) return ids.toList();
+    final winner = <String, String>{}; // principale -> id che vale
+    for (final id in [...own, ...core]) {
+      final t = taskById(id);
+      if (t == null || t.archived) continue;
+      winner.putIfAbsent(variantRootId(t), () => id);
+    }
+    bool stays(String id) {
+      final t = taskById(id);
+      return t == null || t.archived || winner[variantRootId(t)] == id;
+    }
+
+    return ids.where(stays).toList();
+  }
+
+  /// Le task dell'ambiente attivo (o del nucleo) coperte da un'altra variante.
+  Set<String> _coveredIds() {
+    final place = activePlace;
+    final own = place?.taskIds ?? const <String>[];
+    final core = place == null || place.useCore ? coreIds : const <String>[];
+    return {...own, ...core}.difference(_onePerHabit(own, core).toSet());
+  }
+
+  /// La variante che vale al posto di [t] in [place] (null = la sola Core
+  /// Session), o null se [t] non e' coperta li'.
+  Task? coveredBy(Task t, Place? place) {
+    if (t.archived) return null;
+    final ids = place == null
+        ? _onePerHabit(const [], coreIds)
+        : _onePerHabit(place.taskIds, place.useCore ? coreIds : const []);
+    if (ids.contains(t.id)) return null;
+    final root = variantRootId(t);
+    for (final id in ids) {
+      final x = taskById(id);
+      if (x != null && !x.archived && variantRootId(x) == root) return x;
+    }
+    return null;
+  }
+
+  /// Le altre varianti di [taskId] presenti in [ids]: quelle di cui prende il
+  /// posto entrando li'.
+  List<Task> variantsIn(Iterable<String> ids, String taskId) {
+    final t = taskById(taskId);
+    if (t == null) return const [];
+    final root = variantRootId(t);
+    return [
+      for (final id in ids)
+        if (id != taskId)
+          if (taskById(id) case final x?)
+            if (!x.archived && variantRootId(x) == root) x,
+    ];
+  }
+
+  /// Uno stesso posto (nucleo o ambiente) contiene piu' varianti di [t]?
+  bool variantsOverlap(Task t) => [coreIds, for (final p in places) p.taskIds]
+      .any((ids) =>
+          ids.contains(t.id) && variantsIn(ids, t.id).isNotEmpty);
 
   /// Il gruppo di varianti di [t]: principale per prima, poi le varianti
   /// nell'ordine della lista.
