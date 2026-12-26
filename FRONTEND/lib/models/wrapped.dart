@@ -21,6 +21,13 @@ const int wrappedMinPresentYear = 40;
 /// Quanti format del pool finiscono in un Wrapped (oltre ai fissi).
 const int wrappedPoolPicks = 6;
 
+/// Giorni di calendario tra due date. Passa da UTC: con l'ora legale un
+/// giorno dura 23 ore e `inDays` ne perderebbe uno.
+int wrappedDaysBetween(DateTime a, DateTime b) =>
+    DateTime.utc(b.year, b.month, b.day)
+        .difference(DateTime.utc(a.year, a.month, a.day))
+        .inDays;
+
 /// Periodo del Wrapped: un mese ('2026-11') o un anno ('2026').
 class WrappedPeriod {
   const WrappedPeriod.month(this.year, int m)
@@ -51,7 +58,7 @@ class WrappedPeriod {
   DateTime get end =>
       yearly ? DateTime(year, 12, 31) : DateTime(year, month + 1, 0);
 
-  int get days => end.difference(start).inDays + 1;
+  int get days => wrappedDaysBetween(start, end) + 1;
 
   /// Periodo precedente dello stesso tipo (per i confronti).
   WrappedPeriod get previous => yearly
@@ -149,6 +156,19 @@ class WrappedGoal {
   final double progress;
 }
 
+enum WrappedMetric { presence, average, pointsPerDay }
+
+/// Una riga di "Tu contro te": il valore di adesso e quello del periodo prima.
+class WrappedDuel {
+  const WrappedDuel(this.metric, this.now, this.before);
+  final WrappedMetric metric;
+  final double now;
+  final double before;
+
+  /// 1 vinta, 0 pari, -1 persa.
+  int get outcome => now.compareTo(before);
+}
+
 /// Tutto quello che il Wrapped racconta di un periodo.
 class WrappedStats {
   WrappedStats({
@@ -170,17 +190,25 @@ class WrappedStats {
     required this.abstinence,
     required this.consistency,
     required this.push,
+    this.trackedFrom,
     this.prev,
   });
 
   final WrappedPeriod period;
 
-  /// Giorni di presenza e giorni del periodo gia' trascorsi.
+  /// Giorni di presenza, su quelli che contano: dal primo giorno registrato
+  /// (o dall'inizio del periodo, se usavi gia' WAY) fino a ieri. I giorni
+  /// prima dell'installazione non sono assenze.
   final int present;
   final int counted;
   final int presentRun;
 
-  /// Presenza giorno per giorno (null = giorno non ancora arrivato).
+  /// Primo giorno contato quando hai iniziato a periodo gia' aperto; null se
+  /// il periodo conta dal suo inizio.
+  final DateTime? trackedFrom;
+
+  /// Presenza giorno per giorno (null = fuori dal conto: prima di iniziare a
+  /// usare WAY, o non ancora arrivato).
   final List<bool?> presence;
 
   /// % sigillata per giorno (null = nessun dato).
@@ -216,6 +244,43 @@ class WrappedStats {
   double get avgPct {
     final v = _validPcts;
     return v.isEmpty ? 0 : v.reduce((a, b) => a + b) / v.length;
+  }
+
+  /// Indice (in [presence] e [pcts]) del primo giorno contato.
+  int get firstIndex => trackedFrom == null
+      ? 0
+      : wrappedDaysBetween(period.start, trackedFrom!);
+
+  /// Quota di giorni in cui c'eri, in [0,1].
+  double get presenceShare => counted == 0 ? 0 : present / counted;
+
+  /// Punti per giorno contato: l'unico modo di confrontare periodi di durata
+  /// diversa (31 giorni contro 30, o contro un mese iniziato a meta').
+  double get pointsPerDay => counted == 0 ? 0 : points / counted;
+
+  /// Il periodo prima, se ha abbastanza presenza per un confronto onesto.
+  WrappedStats? get comparable {
+    final p = prev;
+    if (p == null) return null;
+    return p.present >= (period.yearly ? wrappedMinPresentYear : 5) ? p : null;
+  }
+
+  /// "Tu contro te" su valori che non dipendono dalla durata del periodo.
+  /// Si confrontano i numeri arrotondati come a schermo: due valori che si
+  /// leggono uguali sono un pareggio.
+  List<WrappedDuel> get duels {
+    final p = comparable;
+    if (p == null) return const [];
+    return [
+      WrappedDuel(WrappedMetric.presence, (presenceShare * 100).roundToDouble(),
+          (p.presenceShare * 100).roundToDouble()),
+      WrappedDuel(WrappedMetric.average, avgPct.roundToDouble(),
+          p.avgPct.roundToDouble()),
+      WrappedDuel(
+          WrappedMetric.pointsPerDay,
+          (pointsPerDay * 10).round() / 10,
+          (p.pointsPerDay * 10).round() / 10),
+    ];
   }
 
   int get perfectDays => _validPcts.where((p) => p >= 100).length;
@@ -257,10 +322,19 @@ class WrappedStats {
       ? 0
       : minutes.where((m) => m >= 19 * 60).length / minutes.length;
 
-  /// Allodola, gufo o diurno.
-  String get chronotype => morningShare >= 0.5
-      ? 'lark'
-      : (eveningShare >= 0.4 ? 'owl' : 'day');
+  double get dayShare =>
+      minutes.isEmpty ? 0 : math.max(0, 1 - morningShare - eveningShare);
+
+  /// Allodola, gufo o diurno. Il tipo scelto e' sempre una fascia in cui
+  /// chiudi davvero tanto: "diurno" non e' il ripiego quando le altre due non
+  /// arrivano alla soglia.
+  String get chronotype {
+    final m = morningShare, e = eveningShare, d = dayShare;
+    if (m >= 0.5) return 'lark';
+    if (e >= 0.4 && e >= m) return 'owl';
+    if (d >= m && d >= e) return 'day';
+    return m >= e ? 'lark' : 'owl';
+  }
 
   /// Minuto di punta: centro della fascia di 30' con piu' chiusure.
   int? get peakMinute {
@@ -279,16 +353,17 @@ class WrappedStats {
     return (avg / 5).round() * 5;
   }
 
-  /// Media % della prima e della seconda meta' del periodo.
+  /// Media % della prima e della seconda meta' dei giorni contati.
   ({double first, double second})? get halves {
-    final mid = pcts.length ~/ 2;
+    final window = pcts.skip(firstIndex).take(counted).toList();
+    final mid = window.length ~/ 2;
     double? avg(Iterable<int?> xs) {
       final v = [for (final x in xs) if (x != null) x];
       return v.length < 3 ? null : v.reduce((a, b) => a + b) / v.length;
     }
 
-    final a = avg(pcts.take(mid));
-    final b = avg(pcts.skip(mid));
+    final a = avg(window.take(mid));
+    final b = avg(window.skip(mid));
     if (a == null || b == null) return null;
     return (first: a, second: b);
   }
@@ -322,6 +397,14 @@ class WrappedStats {
       }
     }
     return best;
+  }
+
+  /// Quante volte il target (di oggi) sta nel volume di [topVolume].
+  int get topVolumeTimes {
+    final t = topVolume;
+    return t == null || t.task.target <= 0
+        ? 0
+        : (t.volume / t.task.target).round();
   }
 
   WrappedRust? get comeback {
@@ -386,7 +469,7 @@ class WrappedStats {
       case WrappedFormat.taskStreak:
         return (longestRun?.bestRun ?? 0) >= 5;
       case WrappedFormat.volume:
-        return topVolume != null;
+        return topVolumeTimes >= 2;
       case WrappedFormat.abstinence:
         return abstinence.any((a) => a.days >= 7);
       case WrappedFormat.levelUps:
@@ -400,7 +483,7 @@ class WrappedStats {
       case WrappedFormat.badges:
         return badges.isNotEmpty;
       case WrappedFormat.compare:
-        return prev != null && prev!.present >= 5;
+        return comparable != null;
     }
   }
 
@@ -488,9 +571,16 @@ extension WrappedData on AppData {
     return out;
   }
 
+  /// Il primo giorno in cui WAY e' stato usato davvero (stessi segnali di
+  /// [wasPresent]).
   DateTime? _firstDataDay() {
     String? min;
-    for (final k in [...log.keys, ...presentDays]) {
+    for (final k in [
+      for (final e in log.entries)
+        if (e.value.isNotEmpty) e.key,
+      ...presentDays,
+      ...reviewed,
+    ]) {
       if (min == null || k.compareTo(min) < 0) min = k;
     }
     return min == null ? null : Dates.parse(min);
@@ -500,6 +590,12 @@ extension WrappedData on AppData {
   /// precedente (presenza, media, tipo) per i confronti.
   WrappedStats wrappedStats(WrappedPeriod p, {bool withPrev = true}) {
     final yesterday = Dates.addDays(Dates.today(), -1);
+    // Prima di questo giorno WAY non c'era: ne' presenze ne' assenze.
+    final first = _firstDataDay();
+    final startedLate = first != null &&
+        first.isAfter(p.start) &&
+        !first.isAfter(p.end) &&
+        !first.isAfter(yesterday);
     final presence = <bool?>[];
     final pcts = <int?>[];
     final wdSum = List.filled(7, 0.0), wdN = List.filled(7, 0);
@@ -520,7 +616,7 @@ extension WrappedData on AppData {
     var measureOcc = 0, measureOver = 0;
 
     for (var d = p.start; !d.isAfter(p.end); d = Dates.addDays(d, 1)) {
-      if (d.isAfter(yesterday)) {
+      if (d.isAfter(yesterday) || first == null || d.isBefore(first)) {
         presence.add(null);
         pcts.add(null);
         continue;
@@ -683,6 +779,7 @@ extension WrappedData on AppData {
       abstinence: abst,
       consistency: consistency.clamp(0.0, 1.0),
       push: push.clamp(0.0, 1.0),
+      trackedFrom: startedLate ? first : null,
       prev: withPrev ? wrappedStats(p.previous, withPrev: false) : null,
     );
   }
