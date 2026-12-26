@@ -477,7 +477,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       return;
     }
     final diff = BackupDiff.between(ref.read(appProvider), read.data!);
-    final ok = await showRestoreSheet(context, diff, savedAt: read.savedAt);
+    final ok = await showRestoreSheet(context, diff);
     if (!ok || !mounted) return;
     final restored = await app.restoreBackup(text);
     if (!mounted) return;

@@ -85,16 +85,14 @@ void main() {
       final d = BackupDiff.between(demo, empty);
       expect(d.backupIsEmpty, isTrue);
       expect(d.needsWarning, isTrue);
-      expect(d.lostTasks, demo.tasks.length);
-      expect(d.hasOtherEdits, isFalse);
+      expect(d.currentDays, greaterThan(0));
+      expect(d.backupDays, 0);
     });
 
-    test('backup piu\' vecchio: conta i giorni persi', () {
+    test('backup piu\' vecchio: meno giorni registrati', () {
       final d = BackupDiff.between(demo, _until(demo, 5));
       expect(d.isOlder, isTrue);
-      expect(d.lostDays,
-          DataSummary.of(demo).days - DataSummary.of(_until(demo, 5)).days);
-      expect(d.lostDays, greaterThan(0));
+      expect(d.backupDays, lessThan(d.currentDays));
       expect(d.needsWarning, isTrue);
     });
 
@@ -114,13 +112,13 @@ void main() {
       ]);
       final d = BackupDiff.between(demo, other);
       expect(d.isOlder, isFalse);
-      expect(d.hasOtherEdits, isTrue);
+      expect(d.isConflict, isTrue);
       expect(d.needsWarning, isTrue);
     });
 
-    test('ruggine e contatori automatici non sono un conflitto', () {
+    test('la ruggine non e\' un conflitto', () {
       final other = demo.copyWith(
-          tasks: [for (final t in demo.tasks) t.copyWith(rust: 3, fail: 2)]);
+          tasks: [for (final t in demo.tasks) t.copyWith(rust: 3)]);
       expect(BackupDiff.between(demo, other).needsWarning, isFalse);
     });
   });
@@ -191,20 +189,17 @@ void main() {
       return c;
     }
 
-    testWidgets('backup vuoto: si sostituisce solo scrivendo la parola',
+    testWidgets('backup vuoto: avviso, sostituzione e ritorno indietro',
         (t) async {
       final c = await open(t, demo, _encode(empty));
       expect(find.text(s.backupOverwriteTitle), findsOneWidget);
       expect(find.text(s.backupIsEmpty), findsOneWidget);
 
-      await t.ensureVisible(find.text(s.backupReplaceAction));
-      await t.tap(find.text(s.backupReplaceAction));
-      await t.pumpAndSettle();
-      expect(c.read(appProvider).tasks, isNotEmpty);
+      // Solo i giorni a confronto: niente parola da scrivere.
+      expect(find.text(s.backupOnPhone), findsOneWidget);
+      expect(find.text(s.backupInFile), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
 
-      await t.enterText(find.byType(TextField), 'conferma ');
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.text(s.backupReplaceAction));
       await t.tap(find.text(s.backupReplaceAction));
       await t.pumpAndSettle();
       expect(c.read(appProvider).tasks, isEmpty);
@@ -222,12 +217,11 @@ void main() {
       await t.pump(const Duration(seconds: 10));
     });
 
-    testWidgets('tenere i dati attuali non cambia niente', (t) async {
+    testWidgets('annullare non cambia niente', (t) async {
       final c = await open(t, demo, _encode(_until(demo, 5)));
       final before = jsonEncode(c.read(appProvider).toJson());
       expect(find.text(s.backupIsOlder), findsOneWidget);
-      await t.ensureVisible(find.text(s.backupKeepCurrent));
-      await t.tap(find.text(s.backupKeepCurrent));
+      await t.tap(find.text(s.cancel));
       await t.pumpAndSettle();
       expect(jsonEncode(c.read(appProvider).toJson()), before);
       expect(find.text(s.backupUndoRestore), findsNothing);

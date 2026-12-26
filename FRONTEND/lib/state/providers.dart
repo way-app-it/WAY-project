@@ -13,6 +13,7 @@ import '../data/dates.dart';
 import '../l10n/strings.dart';
 import '../data/seed.dart';
 import '../data/packs.dart';
+import '../models/packs_off.dart';
 import '../models/goals.dart';
 import '../models/goal_engine.dart';
 import '../models/app_data.dart';
@@ -63,7 +64,8 @@ class Bootstrap {
     final raw = prefs.getString(storageKeyFor(mode));
     if (raw == null) return freshData(mode);
     try {
-      return AppData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final data = AppData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      return packsEnabled ? data : data.withPacksDetached();
     } catch (_) {
       // Archivio illeggibile (formato vecchio, dato corrotto): si riparte
       // pulito invece di aprire l'app su una schermata rotta.
@@ -145,7 +147,7 @@ class AppController extends Notifier<AppData> {
   Timer? _backupTimer;
 
   void _write(AppData next) {
-    final reconciled = _reconcileDormancy(next)
+    final reconciled = _reconcileDormancy(next.withSchedulesDue())
         .withScopeRecorded()
         // Passi, arrivo, ritmo e badge degli obiettivi (spec 6, 17).
         .withGoalsRefreshed();
@@ -206,7 +208,8 @@ class AppController extends Notifier<AppData> {
   }
 
   void loadFor(PrototypeMode mode) {
-    state = Bootstrap.readData(ref.read(prefsProvider), mode);
+    state =
+        Bootstrap.readData(ref.read(prefsProvider), mode).withSchedulesDue();
   }
 
   void resetCurrentMode() => _write(Bootstrap.freshData(_mode));
@@ -217,7 +220,10 @@ class AppController extends Notifier<AppData> {
 
   /// Legge un backup, gia' riparato se vecchio, senza importarlo: serve al
   /// confronto con i dati attuali.
-  BackupRead previewBackup(String raw) => readBackup(raw, _migrateImported);
+  BackupRead previewBackup(String raw) => readBackup(raw, (d) {
+        final data = _migrateImported(d);
+        return packsEnabled ? data : data.withPacksDetached();
+      });
 
   /// Importa uno stato da JSON. Ritorna false se il backup non e' valido.
   bool importState(String raw) {
@@ -293,7 +299,8 @@ class AppController extends Notifier<AppData> {
       d.dayPoints(Dates.parse(dateKey));
 
   /// Consolida i giorni passati non ancora sigillati (ledger dai valori del log).
-  AppData _consolidate(AppData d) {
+  AppData _consolidate(AppData data) {
+    final d = data.withSchedulesDue();
     final todayKey = Dates.key(Dates.today());
     final ledger = Map<String, double>.from(d.ledger);
     final ledgerPct = Map<String, int>.from(d.ledgerPct);
@@ -313,86 +320,24 @@ class AppController extends Notifier<AppData> {
       ledger[k] = b;
       ledgerPct[k] = d.sealPct(day, b);
     }
-    // Ciclo di vita: conta i fallimenti consecutivi sui giorni chiusi (< ieri).
-    // I successi non si salvano: l'upgrade usa derivedStreak (dal log).
-    final fail = {for (final t in d.tasks) t.id: t.fail};
     final rust = {for (final t in d.tasks) t.id: t.rust};
-    var last = d.lastLifecycleDay;
-    final yesterday = Dates.addDays(Dates.today(), -1);
-    // Punto di partenza: giorno dopo l'ultimo processato; alla prima volta il
-    // piu' vecchio giorno del log (o ieri se non c'e' storia).
-    DateTime cursor;
-    if (last.isEmpty) {
-      final keys = d.log.keys.toList()..sort();
-      cursor = keys.isEmpty ? yesterday : Dates.parse(keys.first);
-    } else {
-      cursor = Dates.addDays(Dates.parse(last), 1);
-    }
-    // Itera OGNI giorno di calendario fino a ieri (escluso): cosi' anche i
-    // giorni completamente saltati (senza voce nel log) contano come fallimenti.
-    for (var i = 0; i < 500 && cursor.isBefore(yesterday); i++) {
-      final day = cursor;
-      final k = Dates.key(day);
-      // Giorno assente = freeze: niente succ/fail (ne' inflazione mantenimenti
-      // ne' fallimenti da assenza). Si salta, resta neutro.
-      if (!d.wasPresent(day)) {
-        last = k;
-        cursor = Dates.addDays(cursor, 1);
-        continue;
-      }
-      for (final t in d.tasks) {
-        if (t.archived) continue;
-        if (!d.existsOn(t, day)) continue; // non esisteva ancora
-        // Fuori scope quel giorno (ambiente non attivo): neutro, niente fail.
-        if (t.period == DomainPeriod.weekly && t.kind != TaskKind.abstinence) {
-          if (!d.weekInScope(t, Dates.mondayOf(day))) continue;
-        } else if (!d.inScopeOn(t, day)) {
-          continue;
-        }
-        bool? counted; // null = oggi non e' un'occorrenza valutata
-        if (t.kind == TaskKind.abstinence) {
-          // L'astinenza non usa succ/fail (ha la sua curva), ma arrugginisce se
-          // si ricade: pulito = ok, ricaduta = mancata.
-          counted = d.taskCounts(t, day);
-        } else if (t.period == DomainPeriod.weekly) {
-          // Settimanale: valutata una volta, alla chiusura settimana (domenica).
-          if (day.weekday == DateTime.sunday) {
-            final monday = Dates.mondayOf(day);
-            if (d.weekHasScheduled(t, monday)) {
-              counted = d.weekCounted(t, monday);
-              fail[t.id] = counted ? 0 : (fail[t.id] ?? 0) + 1;
-            }
-          }
-        } else {
-          // scheduledOn: una codipendente col trigger saltato e' mancata.
-          if (d.scheduledOn(t, day)) {
-            counted = d.taskCounts(t, day);
-            fail[t.id] = counted ? 0 : (fail[t.id] ?? 0) + 1;
-          }
-        }
-      }
-      last = k;
-      cursor = Dates.addDays(cursor, 1);
-    }
     // Ruggine: ricalcolata foldando lo storico (niente cold-start, niente
-    // drift). Indipendente da lastLifecycleDay, quindi backfilla subito anche i
-    // backup vecchi. La riparazione richiede consistenza (vedi foldRust).
+    // drift): vale subito anche per i backup vecchi. La riparazione richiede
+    // consistenza (vedi foldRust). A [SabusScoring.reviewRust] sblocca la
+    // review della task.
     for (final t in d.tasks) {
       if (t.archived) continue;
       rust[t.id] = d.foldRust(t);
     }
     final tasks = d.tasks.map((t) {
       if (t.archived) return t;
-      final nr = rust[t.id] ?? t.rust;
-      if (t.kind == TaskKind.abstinence) return t.copyWith(rust: nr);
-      return t.copyWith(fail: fail[t.id], rust: nr);
+      return t.copyWith(rust: rust[t.id] ?? t.rust);
     }).toList();
     return d.copyWith(
         ledger: ledger,
         ledgerPct: ledgerPct,
         ledgerBonus: ledgerBonus,
-        tasks: tasks,
-        lastLifecycleDay: last);
+        tasks: tasks);
   }
 
   // ---- Ciclo di vita: azioni ----
@@ -427,7 +372,6 @@ class AppController extends Notifier<AppData> {
     var up = t.copyWith(
       level: nextLevel,
       peakLevel: nextLevel > t.peakLevel ? nextLevel : t.peakLevel,
-      fail: 0,
       streakSince: Dates.today(),
       editableUntil: DateTime.now().add(const Duration(hours: 12)),
       // Impila lo stato PRE-upgrade: il level down lo ripristina.
@@ -446,6 +390,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
     );
     if (newKind == TaskKind.measure) {
       up = up.copyWith(
@@ -532,7 +477,7 @@ class AppController extends Notifier<AppData> {
   /// "Mantieni": azzera i contatori e lo streak (ferma la crescita del bonus)
   /// senza toccare livello o configurazione.
   /// Consolida: blocca gli upgrade per sempre; lo streak prosegue a oltranza
-  /// (non azzera nulla). Resta comunque declassabile in caso di fallimenti.
+  /// (non azzera nulla). Resta comunque declassabile se si arrugginisce.
   void consolidateTask(Task t) => updateTask(t.copyWith(locked: true));
 
   /// Modifica nella finestra di 12h. L'editor unico (wizard) puo' riscrivere
@@ -571,6 +516,39 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
+    ));
+  }
+
+  /// Cambia giorni e orari fuori dalle 12 ore di modifica: valgono da domani,
+  /// cosi' la giornata in corso non si aggira e lo storico resta com'era.
+  /// Rimettere quelli di oggi annulla la modifica in attesa.
+  void rescheduleTask(
+    Task t, {
+    required List<int> days,
+    required int startMin,
+    required int endMin,
+    required int windowMinutes,
+  }) {
+    if (!t.canReschedule || days.isEmpty) return;
+    final sorted = [...days]..sort();
+    final unchanged = sorted.length == t.days.length &&
+        sorted.every(t.days.contains) &&
+        startMin == t.startMin &&
+        endMin == t.endMin &&
+        windowMinutes == t.windowMinutes;
+    if (unchanged) {
+      if (t.nextSchedule != null) updateTask(t.copyWith(clearNextSchedule: true));
+      return;
+    }
+    updateTask(t.copyWith(
+      nextSchedule: DatedSchedule(
+        day: Dates.key(Dates.addDays(Dates.today(), 1)),
+        days: sorted,
+        startMin: startMin,
+        endMin: endMin,
+        windowMinutes: windowMinutes,
+      ),
     ));
   }
 
@@ -583,30 +561,35 @@ class AppController extends Notifier<AppData> {
     Analytics.track('task leveled down', {'level': t.level});
     if (t.level <= 0) return;
     _releaseCompanions(t, t.level - 1);
+    // Foglio pulito: la ruggine riparte da qui.
+    final cleanFrom = state.cleanRustFrom(t);
     final hist = [...t.levelHistory];
     if (hist.isEmpty) {
       updateTask(t.copyWith(
         level: t.level - 1,
-        fail: 0,
         streakSince: Dates.today(),
-        rust: 0,
-        rustSince: Dates.today(), // foglio pulito: il fold riparte da oggi
-      ));
+      ).withCleanRust(cleanFrom));
       return;
     }
     final snap = hist.removeLast();
+    // I cambi di giorni e orari fatti nel livello perso non valgono prima.
+    final until = snap['until'];
     final r = t.restoredFrom(snap).copyWith(
           level: t.level - 1,
-          fail: 0,
           streakSince: Dates.today(),
           editableUntil: DateTime.now().add(const Duration(hours: 12)),
           levelHistory: hist,
-          rust: 0,
-          rustSince: Dates.today(), // foglio pulito: il fold riparte da oggi
-        );
+          clearNextSchedule: true,
+          scheduleHistory: [
+            for (final s in t.scheduleHistory)
+              if (until is! String || s.day.compareTo(until) <= 0) s,
+          ],
+        ).withCleanRust(cleanFrom);
     updateTask(r);
   }
 
+  /// Review di una task arrugginita: applica la nuova configurazione e
+  /// ripulisce la ruggine, anche se resta com'era.
   void applyReconfig(
     Task t, {
     String? name,
@@ -630,7 +613,6 @@ class AppController extends Notifier<AppData> {
     var r = t.copyWith(
       name: name ?? t.name,
       iconKey: iconKey ?? t.iconKey,
-      fail: 0,
       streakSince: Dates.today(),
       criteria: _mkCriteria(requirements),
       kind: newKind,
@@ -643,6 +625,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      clearNextSchedule: true,
     );
     if (newKind == TaskKind.measure) {
       r = r.copyWith(
@@ -658,7 +641,7 @@ class AppController extends Notifier<AppData> {
       final clamped = r.days.where(allowed.contains).toList();
       r = r.copyWith(days: clamped.isEmpty ? allowed : clamped);
     }
-    updateTask(r);
+    updateTask(r.withCleanRust(state.cleanRustFrom(t)));
   }
 
   /// Settimanale -> giornaliera (il log resta valido, cambia la valutazione).
@@ -674,11 +657,8 @@ class AppController extends Notifier<AppData> {
   /// pulito sulla ruggine: il fold riparte da oggi).
   void unarchiveTask(Task t) => updateTask(t.copyWith(
         archived: false,
-        fail: 0,
         streakSince: Dates.today(),
-        rust: 0,
-        rustSince: Dates.today(),
-      ));
+      ).withCleanRust(Dates.today()));
 
   /// Nasconde una task dalla Home per il giorno corrente (swipe).
   void hideTaskToday(String taskId) {
@@ -916,9 +896,16 @@ class AppController extends Notifier<AppData> {
 
   // --- Core Session ---------------------------------------------------------
 
+  /// Nel nucleo, come in un ambiente, sta una sola variante per abitudine:
+  /// [taskId] prende il posto di quella che c'era.
   void addToCore(String taskId) {
     if (state.coreIds.contains(taskId)) return;
-    _write(state.copyWith(coreIds: [...state.coreIds, taskId]));
+    final out = {for (final t in state.variantsIn(state.coreIds, taskId)) t.id};
+    _write(state.copyWith(coreIds: [
+      for (final id in state.coreIds)
+        if (!out.contains(id)) id,
+      taskId,
+    ]));
   }
 
   void removeFromCore(String taskId) => _write(
@@ -939,17 +926,23 @@ class AppController extends Notifier<AppData> {
   }
 
   /// Aggiunge una task a un ambiente (dedup). Se e' codipendente, trascina
-  /// anche il trigger, cosi' la dipendente puo' sbloccarsi davvero.
+  /// anche il trigger, cosi' la dipendente puo' sbloccarsi davvero (basta una
+  /// sua variante gia' li'). In un ambiente sta una sola variante per
+  /// abitudine: [taskId] prende il posto di quella che c'era, che resta tra le
+  /// task col suo livello e il suo storico.
   void addTaskToPlace(String placeId, String taskId, {String? alsoTrigger}) {
+    Set<String> replaced(Place p) =>
+        {for (final t in state.variantsIn(p.taskIds, taskId)) t.id};
     _write(state.copyWith(
       places: [
         for (final p in state.places)
           if (p.id == placeId)
             p.copyWith(
               taskIds: <String>{
-                ...p.taskIds,
+                ...p.taskIds.toSet().difference(replaced(p)),
                 taskId,
                 if (alsoTrigger != null &&
+                    state.variantsIn(p.taskIds, alsoTrigger).isEmpty &&
                     !(p.useCore && state.isCore(alsoTrigger)))
                   alsoTrigger,
               }.toList(),
@@ -1082,7 +1075,6 @@ class AppController extends Notifier<AppData> {
     var up = t.copyWith(
       level: nextLevel,
       peakLevel: nextLevel > t.peakLevel ? nextLevel : t.peakLevel,
-      fail: 0,
       streakSince: Dates.today(),
       editableUntil: DateTime.now().add(const Duration(hours: 12)),
       levelHistory: [
@@ -1381,7 +1373,11 @@ class AppController extends Notifier<AppData> {
       while (queue.isNotEmpty) {
         final trigId = queue.removeLast();
         for (final dep in state.tasks) {
-          if (dep.triggerId != trigId || !undone.add(dep.id)) continue;
+          if (dep.triggerId == null ||
+              state.triggerOn(dep, when)?.id != trigId ||
+              !undone.add(dep.id)) {
+            continue;
+          }
           if ((entry[dep.id] ?? 0) > 0) entry[dep.id] = 0.0;
           queue.add(dep.id);
         }

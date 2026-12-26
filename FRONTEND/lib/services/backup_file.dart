@@ -118,7 +118,6 @@ bool _hasValidDays(AppData d) => [
       ...d.log.keys,
       ...d.ledger.keys,
       ...d.presentDays,
-      if (d.lastLifecycleDay.isNotEmpty) d.lastLifecycleDay,
       for (final g in d.goals) ...g.readings.map((r) => r.day),
       for (final p in d.pauses) ...[p.from, if (p.to != null) p.to!],
     ].every((k) => _dayKey.hasMatch(k) && DateTime.tryParse(k) != null);

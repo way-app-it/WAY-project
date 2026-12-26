@@ -129,7 +129,8 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
       last: today,
       value: value,
       // Un giorno in cui non era prevista non e' un buco.
-      expected: (d) => group.any((t) => t.activeOn(d) && data.inScopeOn(t, d)),
+      expected: (d) => group
+          .any((t) => t.configOn(d).activeOn(d) && data.inScopeOn(t, d)),
       env: envOfDay(context, data),
     );
     final envs = data.envAverages(w, today, value);
@@ -140,8 +141,10 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
         BigNumber(
           value: cmp.now == null ? '—' : trendNum(cmp.now!),
           unit: s.onAverage,
-          below:
-              DeltaLine(compare: cmp, period: _period, format: trendNum),
+          below: DeltaLine(
+              compare: cmp,
+              versus: PeriodPicker.versus(s, _period),
+              format: trendNum),
         ),
         PeriodChart(
           key: ValueKey(_period),

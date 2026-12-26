@@ -460,6 +460,9 @@ boosted task editor, detailed benchmark, recap history.
 ×1 to ×2) multiplies **the task's points**, both earned and expected:
 it goes into the day's base, not into the bonus. Separately, the
 environment's rust pauses part of the **consistency bonus** (`bonusHealthOn`).
+The bonus can reach 80% before rust (`bonusReserve`) and 60% after it (`bonusCap`),
+so the margin above 60% absorbs light rust. One task brings at most 0.4 to the raw
+sum (`taskBonusCap`), its number excess included.
 So rust does not eat its own weight.
 
 The only exception: the **excess of number tasks** above the target is weighted by

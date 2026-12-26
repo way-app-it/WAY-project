@@ -21,17 +21,13 @@ String _day(S s, DateTime d) {
   return '${d.day} $name$year';
 }
 
-/// Confronto prima di un ripristino. Se si perde qualcosa e' un avviso di
-/// sovrascrizione, con la parola da scrivere; altrimenti basta un tocco.
-/// Chiudere il foglio in qualsiasi altro modo vale come annullare.
-Future<bool> showRestoreSheet(
-  BuildContext context,
-  BackupDiff diff, {
-  DateTime? savedAt,
-}) async =>
+/// Domanda prima di un ripristino, con i giorni registrati a confronto. Se si
+/// perde qualcosa e' un avviso di sovrascrizione. Chiudere il foglio in
+/// qualsiasi altro modo vale come annullare.
+Future<bool> showRestoreSheet(BuildContext context, BackupDiff diff) async =>
     await showAppSheet<bool>(
       context,
-      builder: (_) => _RestoreSheet(diff: diff, savedAt: savedAt),
+      builder: (_) => _RestoreSheet(diff: diff),
     ) ??
     false;
 
@@ -54,32 +50,16 @@ Future<void> showBackupProblemSheet(
       ),
     );
 
-class _RestoreSheet extends StatefulWidget {
-  const _RestoreSheet({required this.diff, this.savedAt});
+class _RestoreSheet extends StatelessWidget {
+  const _RestoreSheet({required this.diff});
 
   final BackupDiff diff;
-  final DateTime? savedAt;
-
-  @override
-  State<_RestoreSheet> createState() => _RestoreSheetState();
-}
-
-class _RestoreSheetState extends State<_RestoreSheet> {
-  final _word = TextEditingController();
-
-  @override
-  void dispose() {
-    _word.dispose();
-    super.dispose();
-  }
-
-  void _close(bool replace) => Navigator.of(context).pop(replace);
 
   @override
   Widget build(BuildContext context) {
+    final c = context.c;
     final s = context.s;
-    final d = widget.diff;
-    final warn = d.needsWarning;
+    final warn = diff.needsWarning;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -88,175 +68,76 @@ class _RestoreSheetState extends State<_RestoreSheet> {
           warn ? s.backupOverwriteTitle : s.backupReplaceTitle,
           subtitle: !warn
               ? s.backupReplaceBody
-              : d.backupIsEmpty
+              : diff.backupIsEmpty
                   ? s.backupIsEmpty
-                  : d.isOlder
+                  : diff.isOlder
                       ? s.backupIsOlder
                       : s.backupIsConflict,
         ),
-        const SizedBox(height: 14),
-        _comparison(context),
-        if (warn) ..._warning(context) else ..._simple(context),
-      ],
-    );
-  }
-
-  Widget _comparison(BuildContext context) {
-    final c = context.c;
-    final s = context.s;
-    final cur = widget.diff.current;
-    final bak = widget.diff.backup;
-    String day(String? key) => key == null ? '–' : _day(s, Dates.parse(key));
-    final saved = widget.savedAt;
-
-    TableRow row(String label, String here, String there) => TableRow(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(label,
-                  style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
-            ),
-            for (final v in [here, there])
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 0, 6),
-                child: Text(v,
-                    textAlign: TextAlign.right,
-                    style: WayFonts.ui(
-                        size: 13.5, weight: FontWeight.w700, color: c.ink)),
-              ),
-          ],
-        );
-
-    Widget head(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 0, 6),
-          child: Text(text,
-              textAlign: TextAlign.right,
-              style: WayFonts.ui(
-                  size: 11.5, weight: FontWeight.w600, color: c.accent)),
-        );
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Table(
-            columnWidths: const {
-              0: FlexColumnWidth(1.15),
-              1: FlexColumnWidth(),
-              2: FlexColumnWidth(),
-            },
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        const SizedBox(height: 16),
+        SectionLabel(s.backupRowDays),
+        const SizedBox(height: 8),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TableRow(children: [
-                const SizedBox.shrink(),
-                head(s.backupOnPhone),
-                head(s.backupInFile),
-              ]),
-              row(s.backupRowTasks, '${cur.tasks}', '${bak.tasks}'),
-              row(s.backupRowGoals, '${cur.goals}', '${bak.goals}'),
-              row(s.backupRowPlaces, '${cur.places}', '${bak.places}'),
-              row(s.backupRowDays, '${cur.days}', '${bak.days}'),
-              row(s.backupRowLastDay, day(cur.lastDay), day(bak.lastDay)),
+              Expanded(
+                  child: _DaysCard(
+                      label: s.backupOnPhone, days: diff.currentDays)),
+              const SizedBox(width: 8),
+              Expanded(
+                  child:
+                      _DaysCard(label: s.backupInFile, days: diff.backupDays)),
             ],
           ),
-          if (saved != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 4),
-              child: Text(s.backupSavedOn(backupMoment(s, saved)),
-                  style: WayFonts.ui(size: 11.5, color: c.inkSoft)),
-            ),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _simple(BuildContext context) => [
+        ),
         const SizedBox(height: 16),
         Row(children: [
           Expanded(
             child: GhostButton(
-                label: context.s.cancel, onPressed: () => _close(false)),
+                label: s.cancel,
+                onPressed: () => Navigator.of(context).pop(false)),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: PrimaryButton(
-                label: context.s.restore, onPressed: () => _close(true)),
+                label: warn ? s.backupReplaceAction : s.restore,
+                color: warn ? c.hard : null,
+                foreground: warn ? Colors.white : null,
+                onPressed: () => Navigator.of(context).pop(true)),
           ),
         ]),
-      ];
-
-  List<Widget> _warning(BuildContext context) {
-    final c = context.c;
-    final s = context.s;
-    final d = widget.diff;
-    final losses = [
-      if (d.lostTasks > 0) s.backupLostTasks(d.lostTasks),
-      if (d.lostGoals > 0) s.backupLostGoals(d.lostGoals),
-      if (d.lostPlaces > 0) s.backupLostPlaces(d.lostPlaces),
-      if (d.lostDays > 0) s.backupLostDays(d.lostDays),
-      if (d.lostReadings > 0) s.backupLostReadings(d.lostReadings),
-      if (d.lostBadges > 0) s.backupLostBadges(d.lostBadges),
-      if (d.hasOtherEdits) s.backupLostEdits,
-    ];
-    return [
-      if (losses.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: c.hardTint,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(s.backupWouldLose,
-                  style: WayFonts.ui(
-                      size: 13, weight: FontWeight.w700, color: c.ink)),
-              const SizedBox(height: 4),
-              for (final l in losses)
-                Text('• $l', style: WayFonts.ui(size: 13, color: c.ink)),
-            ],
-          ),
-        ),
       ],
-      const SizedBox(height: 12),
-      Text(s.backupSafetyNote,
-          style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
-      const SizedBox(height: 14),
-      Text(s.backupConfirmHint,
-          style: WayFonts.ui(size: 13, weight: FontWeight.w600, color: c.ink)),
-      const SizedBox(height: 6),
-      TextField(
-        controller: _word,
-        autocorrect: false,
-        enableSuggestions: false,
-        textCapitalization: TextCapitalization.characters,
-        style: WayFonts.ui(size: 14.5, color: c.ink),
-        decoration: fieldDecoration(context, s.backupConfirmWord),
+    );
+  }
+}
+
+class _DaysCard extends StatelessWidget {
+  const _DaysCard({required this.label, required this.days});
+
+  final String label;
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: c.surface2,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$days', style: WayFonts.display(size: 28, color: c.ink)),
+            const SizedBox(height: 4),
+            Text(label, style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
+          ],
+        ),
       ),
-      const SizedBox(height: 14),
-      PrimaryButton(
-          label: s.backupKeepCurrent, onPressed: () => _close(false)),
-      const SizedBox(height: 8),
-      ValueListenableBuilder<TextEditingValue>(
-        valueListenable: _word,
-        builder: (_, value, __) {
-          final typed = value.text.trim().toUpperCase() == s.backupConfirmWord;
-          return PrimaryButton(
-            label: s.backupReplaceAction,
-            color: c.hard,
-            foreground: Colors.white,
-            onPressed: typed ? () => _close(true) : null,
-          );
-        },
-      ),
-    ];
+    );
   }
 }

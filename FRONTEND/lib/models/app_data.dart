@@ -62,7 +62,6 @@ class AppData {
     this.ledger = const {},
     this.ledgerPct = const {},
     this.reviewed = const {},
-    this.lastLifecycleDay = '',
     this.hiddenDay = '',
     this.hidden = const [],
     this.presentDays = const {},
@@ -124,9 +123,6 @@ class AppData {
 
   /// dataKey dei giorni gia' rivisti (una review per giorno).
   final Set<String> reviewed;
-
-  /// Ultimo giorno processato per i contatori del ciclo di vita.
-  final String lastLifecycleDay;
 
   /// Task nascoste manualmente (swipe) e il giorno a cui si riferiscono.
   final String hiddenDay;
@@ -232,7 +228,6 @@ class AppData {
     Map<String, double>? ledger,
     Map<String, int>? ledgerPct,
     Set<String>? reviewed,
-    String? lastLifecycleDay,
     String? hiddenDay,
     List<String>? hidden,
     Set<String>? presentDays,
@@ -261,7 +256,6 @@ class AppData {
       ledger: ledger ?? this.ledger,
       ledgerPct: ledgerPct ?? this.ledgerPct,
       reviewed: reviewed ?? this.reviewed,
-      lastLifecycleDay: lastLifecycleDay ?? this.lastLifecycleDay,
       hiddenDay: hiddenDay ?? this.hiddenDay,
       hidden: hidden ?? this.hidden,
       presentDays: presentDays ?? this.presentDays,
@@ -294,7 +288,6 @@ class AppData {
         'ledger': ledger,
         'ledgerPct': ledgerPct,
         'reviewed': reviewed.toList(),
-        'lastLifecycleDay': lastLifecycleDay,
         'hiddenDay': hiddenDay,
         'hidden': hidden,
         'presentDays': presentDays.toList(),
@@ -378,7 +371,6 @@ class AppData {
       reviewed: ((j['reviewed'] as List<dynamic>? ?? const [])
           .map((e) => e as String)
           .toSet()),
-      lastLifecycleDay: j['lastLifecycleDay'] as String? ?? '',
       hiddenDay: j['hiddenDay'] as String? ?? '',
       hidden: ((j['hidden'] as List<dynamic>? ?? const [])
           .map((e) => e as String)
@@ -432,6 +424,17 @@ class AppData {
 /// Tutte le letture derivate stanno qui: nessuna schermata ricalcola a
 /// modo suo, e la regola del prodotto vive in un posto solo.
 extension AppStats on AppData {
+  /// Fa entrare in vigore i giorni e gli orari il cui giorno e' arrivato
+  /// ([Task.nextSchedule]).
+  AppData withSchedulesDue() {
+    final today = Dates.today();
+    final next = [for (final t in tasks) t.withScheduleDue(today)];
+    for (var i = 0; i < next.length; i++) {
+      if (!identical(next[i], tasks[i])) return copyWith(tasks: next);
+    }
+    return this;
+  }
+
   /// C'e' la giornata di ieri da rivedere (non ancora rivista)?
   bool get reviewAvailable {
     final y = Dates.addDays(Dates.today(), -1);
@@ -457,19 +460,21 @@ extension AppStats on AppData {
   bool isCore(String taskId) => coreIds.contains(taskId);
 
   /// Le task in carico nell'ambiente attivo, nucleo incluso quando previsto.
-  /// Senza ambiente attivo resta solo la Core Session.
+  /// Senza ambiente attivo resta solo la Core Session. Di ogni abitudine c'e'
+  /// al massimo una variante, vedi [_onePerHabit]; una del nucleo gia' svolta
+  /// oggi con un'altra variante lascia il posto a quella, vedi [doneInsteadOf].
   List<Task> tasksInScope() {
     final place = activePlace;
-    final ids = <String>[];
-    if (place == null) {
-      ids.addAll(coreIds);
-    } else {
-      if (place.useCore) ids.addAll(coreIds);
-      for (final id in place.taskIds) {
-        if (!ids.contains(id)) ids.add(id);
-      }
+    final ids = place == null
+        ? _onePerHabit(const [], coreIds)
+        : _onePerHabit(place.taskIds, place.useCore ? coreIds : const []);
+    final own = {...?place?.taskIds};
+    final scoped = <Task>[];
+    for (final id in ids) {
+      final t = taskById(id);
+      if (t == null) continue;
+      scoped.add(own.contains(id) ? t : doneInsteadOf(t) ?? t);
     }
-    final scoped = ids.map(taskById).whereType<Task>().toList();
     // Le task dei pack applicati (non sospesi) stanno SEMPRE in scope, sopra
     // l'ambiente attivo: un pack e' una routine che porti con te ovunque.
     for (final t in tasks) {
@@ -523,10 +528,20 @@ extension AppStats on AppData {
   AppData _withScopeOnly(String k, int keepDays) {
     final now = tasksInScope().map((t) => t.id).toList();
     final prev = scopeDays[k] ?? const <String>[];
-    final merged = {...prev, ...now};
+    // Una variante coperta da quella dell'ambiente e' neutra per oggi, anche se
+    // prima del cambio d'ambiente era in vista: non conta come mancata. Se
+    // invece l'avevi gia' segnata, il giorno le resta.
+    final covered = _coveredIds();
+    final merged = {
+      for (final id in prev)
+        if (!covered.contains(id) || _settledToday(id)) id,
+      ...now,
+    };
     final last = scopeLast[k];
     final sameUnion =
-        merged.length == prev.length && scopeDays.containsKey(k);
+        merged.length == prev.length &&
+        merged.containsAll(prev) &&
+        scopeDays.containsKey(k);
     final sameLast = last != null &&
         last.length == now.length &&
         {...last}.containsAll(now);
@@ -583,7 +598,7 @@ extension AppStats on AppData {
       tasks.where((t) => t.packId == packId).toList(growable: false);
 
   List<Task> tasksFor(DateTime day) => tasksInScopeOn(day)
-      .where((t) => !t.archived && t.activeOn(day))
+      .where((t) => !t.archived && t.configOn(day).activeOn(day))
       .toList(growable: false);
 
   double valueOf(Task task, DateTime day) => log[Dates.key(day)]?[task.id] ?? 0;
@@ -619,14 +634,11 @@ extension AppStats on AppData {
     return (v / task.target * 100).round();
   }
 
-  List<Task> tasksOf(Place place) {
-    final ids = <String>[];
-    if (place.useCore) ids.addAll(coreIds);
-    for (final id in place.taskIds) {
-      if (!ids.contains(id)) ids.add(id);
-    }
-    return ids.map(taskById).whereType<Task>().toList(growable: false);
-  }
+  List<Task> tasksOf(Place place) =>
+      _onePerHabit(place.taskIds, place.useCore ? coreIds : const [])
+          .map(taskById)
+          .whereType<Task>()
+          .toList(growable: false);
 
   int loadOf(Place place) => tasksOf(place).length;
 
@@ -646,6 +658,104 @@ extension AppStats on AppData {
     if (r != null && r != t.id && taskById(r) != null) return r;
     return t.id;
   }
+
+  /// Gli id di un ambiente ([own]) e del nucleo che vale li' ([core]), con al
+  /// massimo una variante per abitudine: quella dell'ambiente ha la priorita'
+  /// su quella del nucleo; se lo stesso posto ne contiene piu' d'una (varianti
+  /// collegate quando erano gia' li') vale la prima. Le altre restano salvate
+  /// dove sono, coperte. Le archiviate non coprono e non sono coperte.
+  List<String> _onePerHabit(List<String> own, List<String> core) {
+    final ids = {...core, ...own};
+    if (!tasks.any((t) => t.isVariant)) return ids.toList();
+    final winner = <String, String>{}; // principale -> id che vale
+    for (final id in [...own, ...core]) {
+      final t = taskById(id);
+      if (t == null || t.archived) continue;
+      winner.putIfAbsent(variantRootId(t), () => id);
+    }
+    bool stays(String id) {
+      final t = taskById(id);
+      return t == null || t.archived || winner[variantRootId(t)] == id;
+    }
+
+    return ids.where(stays).toList();
+  }
+
+  /// Le task dell'ambiente attivo (o del nucleo) coperte da un'altra variante.
+  Set<String> _coveredIds() {
+    final place = activePlace;
+    return {
+      ...?place?.taskIds,
+      if (place == null || place.useCore) ...coreIds,
+    }.difference({for (final t in tasksInScope()) t.id});
+  }
+
+  static bool _isDoable(Task t) =>
+      t.kind == TaskKind.complete || t.kind == TaskKind.measure;
+
+  /// Oggi [id] ha gia' un esito suo: fatta (check, number) o infranta.
+  bool _settledToday(String id) {
+    final t = taskById(id);
+    if (t == null) return false;
+    final today = Dates.today();
+    return _isDoable(t)
+        ? percentOf(t, today) >= 100
+        : valueOf(t, today) > 0;
+  }
+
+  /// La variante con cui oggi l'abitudine di [t] (del nucleo) e' gia' stata
+  /// svolta: fino a fine giornata resta lei in vista, fatta, coi suoi punti, e
+  /// [t] non va rifatta ne' conta come mancata. null se nessuna e' stata
+  /// fatta, o se e' stata fatta proprio [t].
+  Task? doneInsteadOf(Task t) {
+    if (t.archived || !_isDoable(t) || _settledToday(t.id)) return null;
+    final today = Dates.today();
+    for (final x in variantGroupOf(t)) {
+      if (x.id != t.id &&
+          !x.archived &&
+          _isDoable(x) &&
+          x.activeOn(today) &&
+          _settledToday(x.id)) {
+        return x;
+      }
+    }
+    return null;
+  }
+
+  /// La variante che vale al posto di [t] in [place] (null = la sola Core
+  /// Session), o null se [t] non e' coperta li'.
+  Task? coveredBy(Task t, Place? place) {
+    if (t.archived) return null;
+    final ids = place == null
+        ? _onePerHabit(const [], coreIds)
+        : _onePerHabit(place.taskIds, place.useCore ? coreIds : const []);
+    if (ids.contains(t.id)) return null;
+    final root = variantRootId(t);
+    for (final id in ids) {
+      final x = taskById(id);
+      if (x != null && !x.archived && variantRootId(x) == root) return x;
+    }
+    return null;
+  }
+
+  /// Le altre varianti di [taskId] presenti in [ids]: quelle di cui prende il
+  /// posto entrando li'.
+  List<Task> variantsIn(Iterable<String> ids, String taskId) {
+    final t = taskById(taskId);
+    if (t == null) return const [];
+    final root = variantRootId(t);
+    return [
+      for (final id in ids)
+        if (id != taskId)
+          if (taskById(id) case final x?)
+            if (!x.archived && variantRootId(x) == root) x,
+    ];
+  }
+
+  /// Uno stesso posto (nucleo o ambiente) contiene piu' varianti di [t]?
+  bool variantsOverlap(Task t) => [coreIds, for (final p in places) p.taskIds]
+      .any((ids) =>
+          ids.contains(t.id) && variantsIn(ids, t.id).isNotEmpty);
 
   /// Il gruppo di varianti di [t]: principale per prima, poi le varianti
   /// nell'ordine della lista.
@@ -707,7 +817,7 @@ extension AppStats on AppData {
   bool variantGroupExpectedOn(List<Task> group, DateTime day) {
     final d = Dates.dayOf(day);
     return group.any((t) =>
-        t.activeOn(d) &&
+        t.configOn(d).activeOn(d) &&
         (t.createdOn == null || !Dates.dayOf(t.createdOn!).isAfter(d)));
   }
 
@@ -720,7 +830,7 @@ extension AppStats on AppData {
     final l = log[Dates.key(d)];
     var sum = 0.0;
     for (final t in group) {
-      if (!t.activeOn(d)) continue;
+      if (!t.configOn(d).activeOn(d)) continue;
       sum += l?[t.id] ?? 0;
     }
     return sum;
