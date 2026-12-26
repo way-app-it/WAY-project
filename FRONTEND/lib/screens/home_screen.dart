@@ -524,10 +524,7 @@ class _ChartGlanceState extends ConsumerState<_ChartGlance> {
       // Cambi d'ambiente: segnati sul grafico per dare contesto ai salti.
       env: envOfDay(context, data),
       // Colore per punto: quanto bonus effettivo aveva quel giorno.
-      color: (d, v) {
-        if (v <= 0) return null;
-        return bonusColor(c, DayStatCache.of(data, d)?.bonus ?? 0);
-      },
+      tone: (d) => DayStatCache.of(data, d)?.bonus ?? 0,
     );
     final best = points.isEmpty
         ? null
@@ -554,6 +551,7 @@ class _ChartGlanceState extends ConsumerState<_ChartGlance> {
         ]),
         ScrollDayChart(
           points: points,
+          toneColor: (b) => chartColor(c, b),
           // Scala fissa su tutto lo storico; la guida e' il record.
           fixedScale: true,
           guide: best,
