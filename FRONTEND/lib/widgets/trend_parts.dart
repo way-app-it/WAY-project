@@ -65,6 +65,47 @@ class PeriodChart extends StatelessWidget {
   }
 }
 
+/// Quanto vale un punto nel grafico di Andamento.
+enum TrendGrain {
+  day(1),
+  threeDays(3),
+  week(7);
+
+  const TrendGrain(this.days);
+
+  /// Giorni con dato per punto.
+  final int days;
+}
+
+/// Giorno / 3 giorni / Settimana: quanto vale un punto del grafico.
+class GrainPicker extends StatelessWidget {
+  const GrainPicker(
+      {super.key, required this.value, required this.onChanged, this.tapGroup});
+
+  final TrendGrain value;
+  final ValueChanged<TrendGrain> onChanged;
+
+  /// Vedi [ScrollDayChart.tapGroup].
+  final Object? tapGroup;
+
+  static String label(S s, TrendGrain g) => switch (g) {
+        TrendGrain.day => s.grainDay,
+        TrendGrain.threeDays => s.grainThreeDays,
+        TrendGrain.week => s.grainWeek,
+      };
+
+  @override
+  Widget build(BuildContext context) => TapRegion(
+        groupId: tapGroup,
+        child: _PillBar(
+          values: TrendGrain.values,
+          value: value,
+          label: (g) => label(context.s, g),
+          onChanged: onChanged,
+        ),
+      );
+}
+
 /// Selettore del periodo, a pillola piena.
 class PeriodPicker extends StatelessWidget {
   const PeriodPicker({super.key, required this.value, required this.onChanged});
@@ -86,6 +127,29 @@ class PeriodPicker extends StatelessWidget {
       };
 
   @override
+  Widget build(BuildContext context) => _PillBar(
+        values: TrendPeriod.values,
+        value: value,
+        label: (p) => label(context.s, p),
+        onChanged: onChanged,
+      );
+}
+
+/// Scelta unica fra poche voci, a pillola piena.
+class _PillBar<T> extends StatelessWidget {
+  const _PillBar({
+    required this.values,
+    required this.value,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final List<T> values;
+  final T value;
+  final String Function(T) label;
+  final ValueChanged<T> onChanged;
+
+  @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Container(
@@ -95,10 +159,10 @@ class PeriodPicker extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(children: [
-        for (final p in TrendPeriod.values)
+        for (final p in values)
           Expanded(
             child: _PillButton(
-              label: label(context.s, p),
+              label: label(p),
               selected: p == value,
               background: p == value ? c.accent : Colors.transparent,
               foreground: p == value ? c.accentInk : c.inkSoft,
@@ -267,16 +331,17 @@ class BigNumber extends StatelessWidget {
   }
 }
 
-/// "6 punti in piu' sulle 2 settimane prima", con la freccia davanti.
+/// "6 punti in piu' sulle 2 settimane prima" ([versus] e' la seconda parte),
+/// con la freccia davanti.
 class DeltaLine extends StatelessWidget {
   const DeltaLine(
       {super.key,
       required this.compare,
-      required this.period,
+      required this.versus,
       required this.format});
 
   final TrendCompare compare;
-  final TrendPeriod period;
+  final String versus;
 
   /// Valore assoluto della variazione, con l'unita'.
   final String Function(double) format;
@@ -310,7 +375,7 @@ class DeltaLine extends StatelessWidget {
       TextSpan(
           text: what,
           style: TextStyle(fontWeight: FontWeight.w700, color: c.ink)),
-      TextSpan(text: ' ${PeriodPicker.versus(s, period)}'),
+      TextSpan(text: ' $versus'),
     ]));
   }
 }

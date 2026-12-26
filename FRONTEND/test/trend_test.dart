@@ -12,6 +12,7 @@ import 'package:way/screens/habit_trend_screen.dart';
 import 'package:way/screens/trend_screen.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
+import 'package:way/widgets/day_chart.dart';
 import 'package:way/widgets/trend_parts.dart';
 
 DateTime _ago(int n) => Dates.addDays(Dates.today(), -n);
@@ -198,15 +199,155 @@ void main() {
     expect(b.brakes, isNotEmpty);
   });
 
-  testWidgets('Andamento si costruisce in ogni periodo e lingua',
+  group('giorni visibili nel grafico', () {
+    List<double> v(int n, double Function(int i) f) => List.generate(n, f);
+
+    test('si confrontano con altrettanti giorni subito prima', () {
+      final r = visibleTrend(v(100, (i) => i < 60 ? 10 : 20), 60, 99,
+          lastIsToday: false);
+      expect(r.now, 20);
+      expect(r.compare.before, 10);
+      expect(r.beforeDays, 40);
+    });
+
+    test('con meno storico usano i giorni che ci sono, e lo dicono', () {
+      final r = visibleTrend(v(52, (i) => i < 12 ? 10 : 20), 12, 51,
+          lastIsToday: false);
+      expect(r.compare.delta, 10);
+      expect(r.beforeDays, 12);
+    });
+
+    test('storico tutto a schermo: ultime due settimane', () {
+      final r = visibleTrend(v(28, (i) => i < 14 ? 10 : 20), 0, 27,
+          lastIsToday: false);
+      expect(r.now, 15);
+      expect(r.compare.delta, 10);
+      expect(r.beforeDays, isNull);
+    });
+
+    test('pochi giorni o inizio dello storico: nessun confronto', () {
+      expect(
+          visibleTrend(v(20, (_) => 10), 0, 19, lastIsToday: false)
+              .compare
+              .delta,
+          isNull);
+      expect(
+          visibleTrend(v(100, (_) => 10), 0, 39, lastIsToday: false)
+              .compare
+              .delta,
+          isNull);
+    });
+
+    test('oggi non entra nella media, se non e\' l\'unico giorno', () {
+      final r = visibleTrend(v(10, (i) => i == 9 ? 0 : 10), 0, 9,
+          lastIsToday: true);
+      expect(r.now, 10);
+      expect(visibleTrend([4], 0, 0, lastIsToday: true).now, 4);
+    });
+  });
+
+  group('cambio di livello del grafico', () {
+    late (int, int) seen;
+    final points = [
+      for (var i = 0; i < 400; i++)
+        DayPoint(DateTime(2025, 1, 1 + i), 10.0 + i % 7),
+    ];
+    Future<void> show(WidgetTester tester, int level,
+            {bool still = false, List<DayPoint>? pts}) =>
+        tester.pumpWidget(ProviderScope(
+          child: MaterialApp(
+            theme: WayTheme.build(),
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: still),
+              child: Scaffold(
+                body: SingleChildScrollView(
+                  child: SizedBox(
+                    width: 320,
+                    child: ScrollDayChart(
+                      points: pts ?? points,
+                      level: level,
+                      steady: true,
+                      onWindowChanged: (a, b) => seen = (a, b),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ));
+    double mid((int, int) w) => (w.$1 + w.$2) / 2;
+
+    testWidgets('da oggi resta su oggi, con 40 punti', (tester) async {
+      await show(tester, 1);
+      await tester.pumpAndSettle();
+      expect(seen, (360, 399));
+      await show(tester, 3);
+      // La finestra d'arrivo e' comunicata subito, non a ogni fotogramma.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(seen, (280, 399));
+      await tester.pumpAndSettle();
+      expect(seen, (280, 399));
+      await show(tester, 7);
+      await tester.pumpAndSettle();
+      expect(seen, (120, 399));
+    });
+
+    testWidgets('scorso nel passato, la data al centro resta ferma',
+        (tester) async {
+      await show(tester, 1);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 6; i++) {
+        await tester.timedDrag(find.byType(ScrollDayChart),
+            const Offset(250, 0), const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+      }
+      final start = seen;
+      expect(start.$2, lessThan(260));
+      await show(tester, 3);
+      await tester.pumpAndSettle();
+      expect(mid(seen), closeTo(mid(start), 2));
+      // Avanti e indietro, anche a meta' strada, ritrova la stessa vista.
+      await show(tester, 7);
+      await tester.pump(const Duration(milliseconds: 200));
+      await show(tester, 3);
+      await tester.pump(const Duration(milliseconds: 90));
+      await show(tester, 1);
+      await tester.pumpAndSettle();
+      expect(seen, start);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('senza animazioni il livello cambia subito', (tester) async {
+      await show(tester, 1, still: true);
+      await show(tester, 7, still: true);
+      await tester.pump();
+      expect(seen, (120, 399));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('storico corto: si vede tutto a ogni livello',
+        (tester) async {
+      for (final n in [1, 2, 12]) {
+        for (final l in [1, 3, 7]) {
+          await show(tester, l, pts: points.sublist(0, n));
+          await tester.pumpAndSettle();
+          expect(seen, (0, n - 1));
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+  });
+
+  testWidgets('Andamento si costruisce a ogni livello e lingua',
       (tester) async {
     final c = await _container(buildProxyData());
     for (final lang in AppLang.values) {
       await _pump(tester, c, const TrendScreen(),
           lang: lang, size: const Size(960, 9000));
       final s = S(lang);
-      for (final p in TrendPeriod.values) {
-        await tester.tap(find.text(PeriodPicker.label(s, p)));
+      for (final g in TrendGrain.values) {
+        await tester.tap(find.text(GrainPicker.label(s, g)).first);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
@@ -231,18 +372,18 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('da una riga si apre il dettaglio col periodo scelto',
+  testWidgets('da una riga si apre il dettaglio sulle ultime due settimane',
       (tester) async {
     await _pump(
         tester, await _container(buildProxyData()), const TrendScreen(),
         size: const Size(1170, 9000));
-    await tester.tap(find.text('3 mesi'));
+    await tester.tap(find.text('3 giorni'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lettura').last);
     await tester.pumpAndSettle();
     final detail =
         tester.widget<HabitTrendScreen>(find.byType(HabitTrendScreen));
-    expect(detail.period, TrendPeriod.threeMonths);
+    expect(detail.period, TrendPeriod.twoWeeks);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 3));
   });

@@ -140,8 +140,10 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
         BigNumber(
           value: cmp.now == null ? '—' : trendNum(cmp.now!),
           unit: s.onAverage,
-          below:
-              DeltaLine(compare: cmp, period: _period, format: trendNum),
+          below: DeltaLine(
+              compare: cmp,
+              versus: PeriodPicker.versus(s, _period),
+              format: trendNum),
         ),
         PeriodChart(
           key: ValueKey(_period),
