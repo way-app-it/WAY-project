@@ -197,7 +197,9 @@ class NotificationService {
       final wd = Dates.weekdayIndex(day);
       final isToday = Dates.key(day) == todayKey;
       for (final t in tasks) {
-        if (!t.days.contains(wd)) continue;
+        // Giorni e orari di quel giorno: una modifica puo' valere da domani.
+        final config = t.configOn(day);
+        if (!config.days.contains(wd)) continue;
         if (t.period == DomainPeriod.weekly) {
           final wk = '${t.id}|${Dates.key(Dates.mondayOf(day))}';
           if (weeklyDone.contains(wk)) continue;
@@ -213,7 +215,7 @@ class NotificationService {
         final codepWindow = t.isCodependent ? _codepWindow(data, t, day) : null;
         if (t.isCodependent && codepWindow == null) continue;
         final a = codepWindow?.open ??
-            DateTime(day.year, day.month, day.day, 0, t.startMin);
+            DateTime(day.year, day.month, day.day, 0, config.startMin);
 
         switch (t.kind) {
           case TaskKind.complete:
@@ -228,7 +230,7 @@ class NotificationService {
             // Scadenza = ora di fine finestra. Due avvisi: 30 e 10 minuti
             // prima (prima esisteva solo quello dei 30, e quello dei 10 no).
             final deadline = codepWindow?.close ??
-                DateTime(day.year, day.month, day.day, 0, t.endMin);
+                DateTime(day.year, day.month, day.day, 0, config.endMin);
             final st = data.derivedStreak(t);
             final streak = st >= 3 ? _s.notifStreak(st) : '';
             for (final m in const [30, 10]) {
