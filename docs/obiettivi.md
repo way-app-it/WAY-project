@@ -492,6 +492,9 @@ system does not get more opaque. It does not depend on progress along the curve.
 
 ## 15. Weekly recap
 
+> **No longer shown.** The recap card was removed from the Goals tab, its only
+> entry point. The screen and the saved data are still in the code.
+
 On the first opening after the week closes (Sunday). Observed data only.
 
 1. **Goals**: progress against the curve, next step and estimated days.
