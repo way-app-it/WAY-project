@@ -14,7 +14,8 @@ import '../theme/way_theme.dart';
 /// Onboarding del primo utilizzo, orientato alla retention.
 ///
 /// Non fa il tour dei pulsanti: porta l'utente al valore in fretta.
-/// Promessa -> scegli un sistema pronto (o crea la prima task) -> promemoria ->
+/// Promessa -> crea la prima task (o, con [packsEnabled], scegli un sistema
+/// pronto) -> promemoria ->
 /// "domani ritrovi i tuoi rituali qui". Il vecchio tour a riflettore e'
 /// stato ritirato (gli stage restano nell'enum solo per compatibilita').
 class OnboardingOverlay extends ConsumerWidget {
@@ -71,6 +72,9 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
       Analytics.available && ref.read(analyticsConsentProvider) == null
           ? _FlowStep.stats
           : _FlowStep.promise;
+
+  /// Il passo dopo la promessa: senza pack si va dritti alla prima task.
+  static const _afterIntro = packsEnabled ? _FlowStep.pick : _FlowStep.own;
 
   void _answerStats(bool yes) {
     ref.read(analyticsConsentProvider.notifier).set(yes);
@@ -139,7 +143,7 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
       title: s.obWelcomeTitle,
       body: s.obWelcomeBody,
       hero: _logo(c),
-      primary: _Btn(s.obStart, () => setState(() => _step = _FlowStep.pick)),
+      primary: _Btn(s.obStart, () => setState(() => _step = _afterIntro)),
     );
   }
 
@@ -282,7 +286,8 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
         IconButton(
           tooltip: s.obBack,
           icon: Icon(Icons.arrow_back_rounded, color: c.inkSoft),
-          onPressed: () => setState(() => _step = _FlowStep.pick),
+          onPressed: () => setState(() =>
+              _step = packsEnabled ? _FlowStep.pick : _FlowStep.intro),
         ),
       ],
     );

@@ -1525,7 +1525,9 @@ class GoalPage extends ConsumerWidget {
             ],
             const SizedBox(height: 14),
             _EnergyPanel(goal: g, highlight: fresh),
-            if (active) ...[
+            // Senza pack resta solo il consiglio per le astinenze.
+            if (active &&
+                (packsEnabled || g.unit == GoalUnit.abstinence)) ...[
               const SizedBox(height: 14),
               _SeedsPanel(goal: g),
             ],
@@ -1985,10 +1987,14 @@ class _SeedsPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(appProvider);
     final c = context.c;
-    final packs = recommendedPacks(goal.spec.category);
+    final packs = packsEnabled
+        ? recommendedPacks(goal.spec.category)
+        : const <HabitPack>[];
     final lang = context.s.lang;
     return _Panel(
-      title: tr(context, 'Seed consigliate', 'Suggested seeds'),
+      title: packsEnabled
+          ? tr(context, 'Seed consigliate', 'Suggested seeds')
+          : tr(context, 'Da dove partire', 'Where to start'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (goal.unit == GoalUnit.abstinence)
           _SeedRow(

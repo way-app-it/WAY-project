@@ -123,6 +123,13 @@ class HabitPack {
   final List<TaskSeed> seeds;
 }
 
+/// Pack e seed sono fuori dall'app finche' la meccanica non e' pronta
+/// (aggiornamento futuro). Con false non compaiono da nessuna parte e le task
+/// gia' arrivate da un pack diventano normali (vedi models/packs_off.dart).
+/// Con true torna tutto com'era: sezione Pacchetti, scelta al primo avvio e
+/// seed consigliate negli obiettivi.
+const bool packsEnabled = false;
+
 /// Catalogo dei pack: sistemi di abitudini pre-confezionati e sinergici.
 const List<HabitPack> habitPacks = [
   // --------------------------------------------------------- 0. STARTER
