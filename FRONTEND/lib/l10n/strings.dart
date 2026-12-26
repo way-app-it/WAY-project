@@ -342,10 +342,10 @@ class S {
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
   String get chartLegendBody => _p(
-      'Il colore dice quanto bonus attivo avevi quel giorno (al netto della ruggine).',
-      'The color shows how much active bonus you had that day (after rust).',
-      'El color indica cuánto bonus activo tenías ese día (descontado el óxido).',
-      'La couleur indique le bonus actif ce jour-là (après la rouille).');
+      'Il colore dice quanto bonus attivo avevi in quei giorni (al netto della ruggine).',
+      'The color shows how much active bonus you had around those days (after rust).',
+      'El color indica cuánto bonus activo tenías en esos días (descontado el óxido).',
+      'La couleur indique le bonus actif ces jours-là (après la rouille).');
   String get legendHabits =>
       _p('Bonus fino a +5%', 'Bonus up to +5%', 'Bonus hasta +5%',
       'Bonus jusqu’à +5 %');
@@ -566,7 +566,6 @@ class S {
       'Últimamente nunca bajaste de $v: el nuevo objetivo parte de ahí.',
       'Ces derniers jours tu n’es jamais descendu sous $v : la nouvelle cible part de là.');
 
-  String get trend => _p('ANDAMENTO', 'TREND', 'TENDENCIA', 'TENDANCE');
   String get bonusLabel => _p('BONUS COSTANZA', 'CONSISTENCY BONUS',
       'BONUS DE CONSTANCIA', 'BONUS DE RÉGULARITÉ');
   String get levelUpNow => _p('Sali ora', 'Level up now', 'Sube ya', 'Monte maintenant');
@@ -657,8 +656,6 @@ class S {
   String get healthy =>
       _p('SENZA RUGGINE', 'NO RUST', 'SIN ÓXIDO', 'SANS ROUILLE');
   String get backToToday => _p('Oggi', 'Today', 'Hoy', 'Aujourd’hui');
-  String chartBest(String pts) =>
-      _p('record $pts pt', 'best $pts pt', 'récord $pts pt', 'record $pts pt');
   String perPoint(int n) => _p('1 punto = $n g', '1 point = $n d',
       '1 punto = $n d', '1 point = $n j');
   String daysCut(int n) => _p('${n}g', '${n}d', '${n}d', '${n}j');
@@ -667,16 +664,6 @@ class S {
       'CAMBIO DE ENTORNO', 'CHANGEMENT D\'ENVIRONNEMENT');
   String get envRemoved => _p('ambiente eliminato', 'deleted environment',
       'entorno eliminado', 'environnement supprimé');
-  String get chartEnvHint => _p(
-      'La linea verticale azzurra segna un cambio d’ambiente da un giorno all’altro, con il nome dell’ambiente in cui sei entrato: aiuta a leggere salti e cali nel trend.',
-      'The blue vertical line marks an environment change from one day to the next, with the name of the environment you moved to: it helps explain jumps and drops in the trend.',
-      'La línea vertical azul marca un cambio de entorno de un día a otro, con el nombre del entorno al que pasaste: ayuda a entender subidas y bajadas en la tendencia.',
-      'La ligne verticale bleue marque un changement d’environnement d’un jour à l’autre, avec le nom de l’environnement rejoint : elle aide à lire les sauts et les baisses de la tendance.');
-  String get chartScrollHint => _p(
-      'Punti del giorno, bonus incluso: a differenza della % non si riscalano con gli upgrade, e la scala è la stessa per tutto lo storico, così vedi la crescita nel tempo. La linea tratteggiata è il tuo record. Trascina verso destra per tornare indietro nel tempo. Lo slider sotto il grafico comprime lo storico: ogni punto diventa la media di più giorni, per una visione d’insieme. I giorni senza dati sono esclusi: il tratteggio verticale segna il taglio e quanti giorni mancano.',
-      'Daily points, bonus included: unlike the % they do not rescale with upgrades, and the scale is the same across your whole history, so you see growth over time. The dashed line is your best day. Drag right to go back in time. The slider below compresses the history: each point becomes the average of several days, for an overview. Days without data are left out: the dashed vertical line marks the cut and how many days are missing.',
-      'Puntos del día, bonus incluido: a diferencia del % no se reescalan con las mejoras, y la escala es la misma en todo el historial, así ves el crecimiento. La línea discontinua es tu récord. Arrastra a la derecha para ir atrás en el tiempo. El control bajo el gráfico comprime el historial: cada punto pasa a ser la media de varios días. Los días sin datos se excluyen: la línea discontinua vertical marca el corte y cuántos días faltan.',
-      'Points du jour, bonus inclus : contrairement au %, ils ne se recalibrent pas avec les montées, et l’échelle est la même sur tout l’historique, pour voir la progression. Le trait pointillé est ton record. Glisse vers la droite pour remonter le temps. Le curseur sous le graphique compresse l’historique : chaque point devient la moyenne de plusieurs jours. Les jours sans données sont exclus : le trait vertical en pointillé marque la coupure et le nombre de jours manquants.');
   String get rangeWeek => _p('7 giorni', '7 days', '7 días', '7 jours');
   String get rangeMonth => _p('30 giorni', '30 days', '30 días', '30 jours');
   String get rangeYear => _p('Storico', 'All', 'Histórico', 'Historique');
@@ -704,6 +691,8 @@ class S {
       _p('$v in meno', '$v less', '$v menos', '$v de moins');
   String get pointsPerDay => _p('punti al giorno', 'points a day',
       'puntos al día', 'points par jour');
+  String get lastWeek => _p('Ultimi 7 giorni', 'Last 7 days',
+      'Últimos 7 días', '7 derniers jours');
   String get bonusPerDay => _p('di bonus al giorno', 'bonus a day',
       'de bonus al día', 'de bonus par jour');
   String get onAverage => _p('in media', 'on average', 'de media', 'en moyenne');
@@ -724,10 +713,53 @@ class S {
       'Completa la primera tarea: a partir de ahí verás cómo vas.',
       'Fais ta première tâche : tu verras ensuite comment tu avances.');
   String get trendInfo => _p(
-      'I punti di ogni giorno, bonus incluso. Il periodo in alto vale per il grafico e per le abitudini: più è lungo, più giorni finiscono in un punto (la media).\n\nLa linea tratteggiata è la media del periodo prima. Oggi si vede nel grafico ma non entra nelle medie, perché è ancora in corso. I giorni senza dati sono esclusi e segnati da un taglio.',
-      'Points for each day, bonus included. The period at the top applies to the chart and to the habits: the longer it is, the more days go into one point (their average).\n\nThe dashed line is the average of the period before. Today is on the chart but not in the averages, because it is still going. Days without data are left out and marked by a cut.',
-      'Los puntos de cada día, bonus incluido. El periodo de arriba vale para el gráfico y para los hábitos: cuanto más largo, más días entran en un punto (la media).\n\nLa línea discontinua es la media del periodo anterior. Hoy se ve en el gráfico pero no entra en las medias, porque sigue en curso. Los días sin datos se excluyen y se marcan con un corte.',
-      'Les points de chaque jour, bonus inclus. La période en haut vaut pour le graphique et les habitudes : plus elle est longue, plus un point regroupe de jours (la moyenne).\n\nLe trait pointillé est la moyenne de la période d’avant. Aujourd’hui apparaît sur le graphique mais pas dans les moyennes, car la journée n’est pas finie. Les jours sans données sont exclus et marqués par une coupure.');
+      'Il numero grande è la media dei giorni che vedi. Trascina il grafico per tornare indietro nel tempo. Oggi si vede ma non entra nelle medie, perché è ancora in corso.',
+      'The big number is the average of the days you see. Drag the chart to go back in time. Today is shown but not counted in the averages, because it is still going.',
+      'El número grande es la media de los días que ves. Arrastra el gráfico para ir atrás en el tiempo. Hoy se ve, pero no entra en las medias porque sigue en curso.',
+      'Le grand nombre est la moyenne des jours affichés. Fais glisser le graphique pour remonter dans le temps. Aujourd’hui apparaît, mais ne compte pas dans les moyennes car la journée n’est pas finie.');
+  // Legenda "Come si legge": una riga per ogni segno del grafico.
+  String get chartHowTo => _p('Come si legge', 'How to read it',
+      'Cómo se lee', 'Comment le lire');
+  String get guideDots => _p(
+      'Ogni pallino è un giorno, oppure la media di 3 o 7 giorni: lo scegli in alto.',
+      'Each dot is one day, or the average of 3 or 7 days: you choose at the top.',
+      'Cada punto es un día, o la media de 3 o 7 días: lo eliges arriba.',
+      'Chaque point est un jour, ou la moyenne de 3 ou 7 jours : tu choisis en haut.');
+  String get guideBefore => _p(
+      'La media dei giorni subito prima di quelli che vedi. Se la curva sta sopra, stai facendo meglio di prima.',
+      'The average of the days just before the ones you see. If the curve is above it, you are doing better than before.',
+      'La media de los días justo antes de los que ves. Si la curva está por encima, vas mejor que antes.',
+      'La moyenne des jours juste avant ceux affichés. Si la courbe est au-dessus, tu fais mieux qu’avant.');
+  String get guideEnv => _p(
+      'Hai cambiato ambiente: l’icona è quella in cui sei entrato. Tocca il punto per leggerne il nome.',
+      'You changed environment: the icon is the one you moved to. Tap the point to read its name.',
+      'Cambiaste de entorno: el icono es el del entorno al que pasaste. Toca el punto para leer su nombre.',
+      'Tu as changé d’environnement : l’icône est celle de l’environnement rejoint. Touche le point pour lire son nom.');
+  String get guideCut => _p(
+      'Giorni senza dati, tolti dal grafico. Il numero dice quanti.',
+      'Days without data, left out of the chart. The number says how many.',
+      'Días sin datos, quitados del gráfico. El número dice cuántos.',
+      'Jours sans données, retirés du graphique. Le nombre dit combien.');
+  String get guideWeek => _p(
+      'Inizio di una settimana, solo nella vista Giorno.',
+      'Start of a week, only in the Day view.',
+      'Inicio de una semana, solo en la vista Día.',
+      'Début d’une semaine, seulement dans la vue Jour.');
+  String get grainDay => _p('Giorno', 'Day', 'Día', 'Jour');
+  String get grainThreeDays => _p('3 giorni', '3 days', '3 días', '3 jours');
+  String get grainWeek => _p('Settimana', 'Week', 'Semana', 'Semaine');
+  String vsDaysBefore(int n) => _p('sui $n giorni prima',
+      'on the $n days before', 'que los $n días anteriores',
+      'que les $n jours d’avant');
+  // Corta: su una riga la card non cambia altezza passando da un livello
+  // all'altro.
+  String get vsRecent => _p(
+      'in 2 settimane', 'in 2 weeks', 'en 2 semanas', 'en 2 semaines');
+  String get habitsPeriodNote => _p(
+      'Ultime 2 settimane, rispetto alle 2 prima',
+      'Last 2 weeks, compared with the 2 before',
+      'Últimas 2 semanas, frente a las 2 anteriores',
+      '2 dernières semaines, face aux 2 d’avant');
   // Card del bonus di oggi.
   String get bonusToday =>
       _p('Bonus di oggi', 'Today’s bonus', 'Bonus de hoy', 'Bonus du jour');

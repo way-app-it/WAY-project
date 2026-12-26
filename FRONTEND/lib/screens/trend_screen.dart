@@ -22,8 +22,9 @@ import 'habit_trend_screen.dart';
 enum _Metric { points, bonus }
 
 /// Andamento: risponde a "sto migliorando?" (grafico e confronto col periodo
-/// prima) e a "cosa mi frena?" (bonus di oggi e lista delle abitudini). Un
-/// solo periodo in alto vale per grafico e abitudini.
+/// prima) e a "cosa mi frena?" (bonus di oggi e lista delle abitudini). In
+/// alto si sceglie quanto vale un punto del grafico, che scorre nel passato;
+/// le abitudini guardano sempre le ultime due settimane.
 class TrendScreen extends ConsumerStatefulWidget {
   const TrendScreen({super.key});
 
@@ -32,12 +33,22 @@ class TrendScreen extends ConsumerStatefulWidget {
 }
 
 class _TrendScreenState extends ConsumerState<TrendScreen> {
-  TrendPeriod _period = TrendPeriod.twoWeeks;
+  static const _habitPeriod = TrendPeriod.twoWeeks;
+
+  TrendGrain _grain = TrendGrain.day;
   _Metric _metric = _Metric.points;
+
+  /// Primo e ultimo giorno a schermo (indici nei punti del grafico).
+  (int, int)? _visible;
+
+  /// Il selettore non chiude la nuvola del grafico.
+  final _tapGroup = Object();
+  Object? _ptsKey;
+  List<DayPoint> _pts = const [];
 
   void _open(Task task) => Navigator.of(context).push(MaterialPageRoute<void>(
       settings: const RouteSettings(name: 'task_trend'),
-      builder: (_) => HabitTrendScreen(taskId: task.id, period: _period)));
+      builder: (_) => HabitTrendScreen(taskId: task.id, period: _habitPeriod)));
 
   @override
   Widget build(BuildContext context) {
@@ -52,9 +63,10 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
             children: [
-              PeriodPicker(
-                value: _period,
-                onChanged: (p) => setState(() => _period = p),
+              GrainPicker(
+                value: _grain,
+                tapGroup: _tapGroup,
+                onChanged: (g) => setState(() => _grain = g),
               ),
               const SizedBox(height: 16),
               _hero(context, data, today),
@@ -62,7 +74,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
               _BonusCard(breakdown: data.bonusBreakdown(today), onOpen: _open),
               const SizedBox(height: 16),
               _HabitList(
-                  habits: data.habitTrends(_period, today), onOpen: _open),
+                  habits: data.habitTrends(_habitPeriod, today), onOpen: _open),
             ],
           ),
         ),
@@ -70,25 +82,31 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     );
   }
 
+  /// Punti del grafico, ricalcolati solo se cambia cio' da cui dipendono:
+  /// scorrendo, la card si ridisegna a ogni giorno.
+  List<DayPoint> _pointsOf(BuildContext context, AppData data, DateTime today,
+      double? Function(DateTime) value) {
+    final key = (data, _metric, today, context.s.lang);
+    if (key != _ptsKey) {
+      _ptsKey = key;
+      _pts = buildDayPoints(
+        first: data.firstLoggedDay,
+        last: today,
+        value: value,
+        env: envOfDay(context, data),
+        // Il colore dice quanto bonus attivo c'era quel giorno.
+        tone: (d) => DayStatCache.of(data, d)?.bonus ?? 0,
+      );
+    }
+    return _pts;
+  }
+
   Widget _hero(BuildContext context, AppData data, DateTime today) {
     final c = context.c;
     final s = context.s;
-    final w = data.trendWindow(_period, today);
     final points = _metric == _Metric.points;
     final value = points ? data.pointsOn : data.bonusPctOn;
-    final cmp = data.trendCompare(w, today, value);
-    final pts = buildDayPoints(
-      first: w.from,
-      last: today,
-      value: value,
-      env: envOfDay(context, data),
-      // Il colore dice quanto bonus attivo c'era quel giorno.
-      color: points
-          ? (d, v) => v <= 0
-              ? null
-              : bonusColor(c, DayStatCache.of(data, d)?.bonus ?? 0)
-          : null,
-    );
+    final pts = _pointsOf(context, data, today, value);
     if (pts.isEmpty) {
       return EmptyStateBox(
         icon: Icons.show_chart_rounded,
@@ -97,37 +115,58 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       );
     }
     String fmt(double v) => points ? '${trendNum(v)} pt' : '+${v.round()}%';
-    final envs = data.envAverages(w, today, value);
-    final now = cmp.now ?? pts.last.value;
-    final before = cmp.before;
+    // Giorni a schermo: li comunica il grafico; al primo giro sono gli ultimi.
+    final last = pts.length - 1;
+    final end = (_visible?.$2 ?? last).clamp(0, last);
+    final start = (_visible?.$1 ??
+            pts.length - kChartWindow * _grain.days)
+        .clamp(0, end);
+    final sum = visibleTrend([for (final p in pts) p.value], start, end,
+        lastIsToday: Dates.sameDay(pts.last.day, today));
+    final now = sum.now;
+    final before = sum.beforeDays == null ? null : sum.compare.before;
+    final envs = data.envAverages(
+        TrendWindow(pts[start].day, pts[end].day), today, value);
     return TrendCard(children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: BigNumber(
-            value: points ? trendNum(now) : '+${now.round()}%',
-            unit: points ? s.pointsPerDay : s.bonusPerDay,
-            below: DeltaLine(
-              compare: cmp,
-              period: _period,
-              format: (v) =>
-                  points ? s.pointsUnit(trendNum(v)) : '${trendNum(v)}%',
+      BigNumber(
+        value: points ? trendNum(now) : '+${now.round()}%',
+        unit: points ? s.pointsPerDay : s.bonusPerDay,
+        below: DeltaLine(
+          compare: sum.compare,
+          versus: sum.beforeDays == null
+              ? s.vsRecent
+              : s.vsDaysBefore(sum.beforeDays!),
+          format: (v) =>
+              points ? s.pointsUnit(trendNum(v)) : '${trendNum(v)}%',
+        ),
+      ),
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ScrollDayChart(
+          points: pts,
+          level: _grain.days,
+          steady: true,
+          tapGroup: _tapGroup,
+          color: points ? null : c.media,
+          toneColor: points ? (b) => chartColor(c, b) : null,
+          guide: before,
+          format: fmt,
+          onWindowChanged: (a, b) => setState(() => _visible = (a, b)),
+        ),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          // L'icona sta al centro di un'area di tocco da 40: cosi' si allinea
+          // al bordo sinistro del grafico.
+          Transform.translate(
+            offset: const Offset(-11, 0),
+            child: InfoButton(
+              title: s.chartHowTo,
+              body: s.trendInfo,
+              extra: ChartGuide(colors: points),
             ),
           ),
-        ),
-        InfoButton(
-          title: s.navTrend,
-          body: '${s.trendInfo}\n\n${s.chartEnvHint}\n\n${s.chartLegendBody}',
-          extra: const ChartLegend(),
-        ),
+          Text(s.perPoint(_grain.days),
+              style: WayFonts.mono(size: 11, color: c.inkFaint)),
+        ]),
       ]),
-      PeriodChart(
-        key: ValueKey((_period, _metric)),
-        points: pts,
-        color: points ? null : c.media,
-        guide: before,
-        guideLabel: before == null ? null : s.chartBefore(fmt(before)),
-        format: fmt,
-      ),
       if (envs.length > 1) ...[
         Divider(height: 1, color: c.line),
         EnvAverageBars(averages: envs, format: fmt, color: c.advice),
@@ -393,7 +432,11 @@ class _HabitList extends StatelessWidget {
       (HabitStatus.fresh, s.habitsFresh, c.inkFaint),
     ];
     return TrendCard(gap: 18, children: [
-      CardTitle(s.yourHabits),
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardTitle(s.yourHabits),
+        Text(s.habitsPeriodNote,
+            style: WayFonts.ui(size: 12.5, color: c.inkFaint)),
+      ]),
       for (final (status, title, color) in groups)
         if (habits.any((h) => h.status == status))
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

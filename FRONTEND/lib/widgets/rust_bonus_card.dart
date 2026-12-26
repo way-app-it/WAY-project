@@ -103,6 +103,18 @@ Color bonusColor(WayColors c, double bonus) {
   return lerpOklab(stops[i], stops[i + 1], t - i);
 }
 
+/// Quanto resta della saturazione di [bonusColor] nei grafici.
+const double kChartChroma = 0.85;
+
+/// [bonusColor] un po' meno saturo: su una curva lunga il neon pieno
+/// stanca, e gli stacchi fra una tinta e l'altra si notano di piu'.
+Color chartColor(WayColors c, double bonus) {
+  final col = bonusColor(c, bonus);
+  final lab = _toOklab(col);
+  return _fromOklab(
+      lab[0], lab[1] * kChartChroma, lab[2] * kChartChroma, col.a);
+}
+
 /// Interpola due colori in OKLab (Bjorn Ottosson). A differenza di
 /// [Color.lerp], che lavora in sRGB, i passi intermedi cambiano in modo
 /// uniforme per l'occhio.
@@ -168,7 +180,7 @@ class ChartLegend extends StatelessWidget {
               width: 26,
               height: 6,
               decoration: BoxDecoration(
-                color: bonusColor(c, bonus),
+                color: chartColor(c, bonus),
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -185,7 +197,7 @@ class ChartLegend extends StatelessWidget {
           // retta in sRGB.
           gradient: LinearGradient(colors: [
             for (var i = 0; i <= 24; i++)
-              bonusColor(
+              chartColor(
                   c,
                   kBonusColorStart +
                       (kBonusColorFull - kBonusColorStart) * i / 24),
