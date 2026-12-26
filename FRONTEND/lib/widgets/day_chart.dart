@@ -12,15 +12,16 @@ import '../theme/way_theme.dart';
 ///
 /// [envChange] e' il nome dell'ambiente in cui si entra con questo punto,
 /// quando e' diverso da quello del punto precedente: il grafico lo segna con
-/// una linea verticale, cosi' un salto nel trend ha il suo contesto.
+/// una linea verticale e l'icona [envIcon] (il nome si legge al tocco), cosi' un salto nel trend ha il suo contesto.
 class DayPoint {
   const DayPoint(this.day, this.value,
-      {this.color, this.cutBefore = 0, this.envChange});
+      {this.color, this.cutBefore = 0, this.envChange, this.envIcon});
   final DateTime day;
   final double value;
   final Color? color;
   final int cutBefore;
   final String? envChange;
+  final IconData? envIcon;
 }
 
 /// Costruisce i punti da [first] a [last]: tiene solo i giorni per cui
@@ -28,7 +29,7 @@ class DayPoint {
 /// senza dato (quelli non previsti, es. fuori dai giorni della task, non
 /// sono un buco e non generano taglio). [last] (oggi) entra solo se ha dato.
 ///
-/// [env] da' l'ambiente di un giorno (chiave + nome da mostrare; null se non
+/// [env] da' l'ambiente di un giorno (chiave, nome e icona; null se non
 /// noto): quando cambia fra due punti con dato consecutivi, il secondo porta
 /// [DayPoint.envChange]. Un giorno con ambiente non noto non segna nulla.
 List<DayPoint> buildDayPoints({
@@ -37,7 +38,7 @@ List<DayPoint> buildDayPoints({
   required double? Function(DateTime) value,
   bool Function(DateTime)? expected,
   Color? Function(DateTime, double)? color,
-  ({String key, String label})? Function(DateTime)? env,
+  ({String key, String label, IconData icon})? Function(DateTime)? env,
   int maxDays = 400,
 }) {
   var d = Dates.dayOf(first);
@@ -56,7 +57,8 @@ List<DayPoint> buildDayPoints({
       out.add(DayPoint(d, v,
           color: color?.call(d, v),
           cutBefore: out.isEmpty ? 0 : cut,
-          envChange: changed ? e.label : null));
+          envChange: changed ? e.label : null,
+          envIcon: changed ? e.icon : null));
       prevEnv = e?.key;
       cut = 0;
     } else if (expected == null || expected(d)) {
@@ -856,8 +858,10 @@ class _DayChartPainter extends CustomPainter {
       canvas.drawPath(
           fill,
           Paint()
-            ..shader = shader(0.12)
-            ..color = line.withValues(alpha: 0.12));
+            // L'alfa sta gia' nel gradiente: con un colore trasparente
+            // verrebbe applicata due volte e la tinta sparirebbe.
+            ..color = line.withValues(alpha: pts.length < 2 ? 0.12 : 1)
+            ..shader = shader(0.12));
       canvas.drawPath(
           path,
           Paint()
@@ -914,28 +918,37 @@ class _DayChartPainter extends CustomPainter {
     }
 
     // Cambi d'ambiente: linea continua fra i due giorni con dato e, in basso
-    // a destra della linea, il nome dell'ambiente in cui si entra.
+    // sulla linea, l'icona dell'ambiente in cui si entra.
     final envPaint = Paint()
       ..color = env.withValues(alpha: 0.75)
       ..strokeWidth = 1.4;
-    var envLabelX = double.infinity;
+    const iconR = 10.0;
+    var envIconX = double.infinity;
     for (var j = n - 1; j >= 1; j--) {
       final name = points[j].envChange;
       if (name == null) continue;
       final x = xAt(n - 1 - j + 0.5);
-      if (x < -60 || x > size.width + 10) continue;
+      if (x < -10 || x > size.width + 10) continue;
       canvas.drawLine(Offset(x, padTop + 10), Offset(x, padTop + h), envPaint);
       canvas.drawCircle(Offset(x, padTop + 10), 2.6, Paint()..color = env);
-      final label = name.length > 12 ? '${name.substring(0, 11)}…' : name;
-      final tp = _tp(label, env, labelSize ?? 8, FontWeight.w700);
-      final lx = math.min(x + 3, size.width - tp.width - 2);
-      if (lx + tp.width + 4 > envLabelX) continue;
-      envLabelX = lx;
-      final ly = padTop + h - tp.height - 1;
-      canvas.drawRect(
-          Rect.fromLTWH(lx - 1, ly - 1, tp.width + 3, tp.height + 2),
-          Paint()..color = surface.withValues(alpha: 0.85));
-      tp.paint(canvas, Offset(lx, ly));
+      final icon = points[j].envIcon;
+      // Due cambi vicini: resta l'icona del piu' recente.
+      if (icon == null || envIconX - x < 2 * iconR) continue;
+      envIconX = x;
+      final at = Offset(x, padTop + h - iconR - 2);
+      canvas.drawCircle(at, iconR, Paint()..color = surface);
+      final tp = TextPainter(
+        text: TextSpan(
+            text: String.fromCharCode(icon.codePoint),
+            style: TextStyle(
+                fontFamily: icon.fontFamily,
+                package: icon.fontPackage,
+                color: env,
+                fontSize: 15,
+                height: 1)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
     }
 
     // Etichetta della guida (dopo i tagli, cosi' resta leggibile).

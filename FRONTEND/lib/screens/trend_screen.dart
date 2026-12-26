@@ -132,29 +132,19 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     final before = sum.beforeDays == null ? null : sum.compare.before;
     final envs = data.envAverages(
         TrendWindow(pts[start].day, pts[end].day), today, value);
-    final note = WayFonts.mono(size: 11, color: c.inkFaint);
     return TrendCard(children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: BigNumber(
-            value: points ? trendNum(now) : '+${now.round()}%',
-            unit: points ? s.pointsPerDay : s.bonusPerDay,
-            below: DeltaLine(
-              compare: sum.compare,
-              versus: sum.beforeDays == null
-                  ? s.vsRecent
-                  : s.vsDaysBefore(sum.beforeDays!),
-              format: (v) =>
-                  points ? s.pointsUnit(trendNum(v)) : '${trendNum(v)}%',
-            ),
-          ),
+      BigNumber(
+        value: points ? trendNum(now) : '+${now.round()}%',
+        unit: points ? s.pointsPerDay : s.bonusPerDay,
+        below: DeltaLine(
+          compare: sum.compare,
+          versus: sum.beforeDays == null
+              ? s.vsRecent
+              : s.vsDaysBefore(sum.beforeDays!),
+          format: (v) =>
+              points ? s.pointsUnit(trendNum(v)) : '${trendNum(v)}%',
         ),
-        InfoButton(
-          title: s.navTrend,
-          body: '${s.trendInfo}\n\n${s.chartEnvHint}\n\n${s.chartLegendBody}',
-          extra: const ChartLegend(),
-        ),
-      ]),
+      ),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ScrollDayChart(
           points: pts,
@@ -166,12 +156,21 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           format: fmt,
           onWindowChanged: (a, b) => setState(() => _visible = (a, b)),
         ),
-        const SizedBox(height: 4),
-        // La guida si legge qui: dentro il grafico copriva gli ultimi giorni.
-        Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
-          Text(before == null ? '' : '- - ${s.chartBefore(fmt(before))}',
-              style: note),
-          Text(s.perPoint(_grain.days), style: note),
+        Row(children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InfoButton(
+                title: s.chartHowTo,
+                body: s.trendInfo,
+                extra: ChartGuide(colors: points),
+                showTitle: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(s.perPoint(_grain.days),
+              style: WayFonts.mono(size: 11, color: c.inkFaint)),
         ]),
       ]),
       if (envs.length > 1) ...[

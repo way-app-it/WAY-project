@@ -668,10 +668,10 @@ class S {
   String get envRemoved => _p('ambiente eliminato', 'deleted environment',
       'entorno eliminado', 'environnement supprimé');
   String get chartEnvHint => _p(
-      'La linea verticale azzurra segna un cambio d’ambiente da un giorno all’altro, con il nome dell’ambiente in cui sei entrato: aiuta a leggere salti e cali nel trend.',
-      'The blue vertical line marks an environment change from one day to the next, with the name of the environment you moved to: it helps explain jumps and drops in the trend.',
-      'La línea vertical azul marca un cambio de entorno de un día a otro, con el nombre del entorno al que pasaste: ayuda a entender subidas y bajadas en la tendencia.',
-      'La ligne verticale bleue marque un changement d’environnement d’un jour à l’autre, avec le nom de l’environnement rejoint : elle aide à lire les sauts et les baisses de la tendance.');
+      'La linea verticale azzurra segna un cambio d’ambiente da un giorno all’altro, con l’icona dell’ambiente in cui sei entrato: aiuta a leggere salti e cali nel trend.',
+      'The blue vertical line marks an environment change from one day to the next, with the icon of the environment you moved to: it helps explain jumps and drops in the trend.',
+      'La línea vertical azul marca un cambio de entorno de un día a otro, con el icono del entorno al que pasaste: ayuda a entender subidas y bajadas en la tendencia.',
+      'La ligne verticale bleue marque un changement d’environnement d’un jour à l’autre, avec l’icône de l’environnement rejoint : elle aide à lire les sauts et les baisses de la tendance.');
   String get chartScrollHint => _p(
       'Punti del giorno, bonus incluso: a differenza della % non si riscalano con gli upgrade, e la scala è la stessa per tutto lo storico, così vedi la crescita nel tempo. La linea tratteggiata è il tuo record. Trascina verso destra per tornare indietro nel tempo. Lo slider sotto il grafico comprime lo storico: ogni punto diventa la media di più giorni, per una visione d’insieme. I giorni senza dati sono esclusi: il tratteggio verticale segna il taglio e quanti giorni mancano.',
       'Daily points, bonus included: unlike the % they do not rescale with upgrades, and the scale is the same across your whole history, so you see growth over time. The dashed line is your best day. Drag right to go back in time. The slider below compresses the history: each point becomes the average of several days, for an overview. Days without data are left out: the dashed vertical line marks the cut and how many days are missing.',
@@ -724,10 +724,38 @@ class S {
       'Completa la primera tarea: a partir de ahí verás cómo vas.',
       'Fais ta première tâche : tu verras ensuite comment tu avances.');
   String get trendInfo => _p(
-      'I punti di ogni giorno, bonus incluso. In alto scegli quanto vale un punto del grafico: un giorno, oppure la media di 3 o 7 giorni. La scala resta la stessa, così le altezze si possono confrontare. Trascina il grafico per tornare indietro nel tempo.\n\nIl numero grande è la media dei giorni che vedi, la linea tratteggiata quella dei giorni subito prima. Oggi si vede nel grafico ma non entra in queste medie, perché è ancora in corso. I giorni senza dati sono esclusi e segnati da un taglio.',
-      'Points for each day, bonus included. At the top you choose what one point of the chart is worth: one day, or the average of 3 or 7 days. The scale stays the same, so heights can be compared. Drag the chart to go back in time.\n\nThe big number is the average of the days you see, the dashed line that of the days just before. Today is on the chart but not in these averages, because it is still going. Days without data are left out and marked by a cut.',
-      'Los puntos de cada día, bonus incluido. Arriba eliges cuánto vale un punto del gráfico: un día, o la media de 3 o 7 días. La escala es siempre la misma, así puedes comparar las alturas. Arrastra el gráfico para ir atrás en el tiempo.\n\nEl número grande es la media de los días que ves; la línea discontinua, la de los días justo antes. Hoy se ve en el gráfico pero no entra en estas medias, porque sigue en curso. Los días sin datos se excluyen y se marcan con un corte.',
-      'Les points de chaque jour, bonus inclus. En haut, tu choisis ce que vaut un point du graphique : un jour, ou la moyenne de 3 ou 7 jours. L’échelle reste la même, pour comparer les hauteurs. Fais glisser le graphique pour remonter dans le temps.\n\nLe grand nombre est la moyenne des jours affichés, le trait pointillé celle des jours juste avant. Aujourd’hui apparaît sur le graphique mais pas dans ces moyennes, car la journée n’est pas finie. Les jours sans données sont exclus et marqués par une coupure.');
+      'Il numero grande è la media dei giorni che vedi. Trascina il grafico per tornare indietro nel tempo. Oggi si vede ma non entra nelle medie, perché è ancora in corso.',
+      'The big number is the average of the days you see. Drag the chart to go back in time. Today is shown but not counted in the averages, because it is still going.',
+      'El número grande es la media de los días que ves. Arrastra el gráfico para ir atrás en el tiempo. Hoy se ve, pero no entra en las medias porque sigue en curso.',
+      'Le grand nombre est la moyenne des jours affichés. Fais glisser le graphique pour remonter dans le temps. Aujourd’hui apparaît, mais ne compte pas dans les moyennes car la journée n’est pas finie.');
+  // Legenda "Come si legge": una riga per ogni segno del grafico.
+  String get chartHowTo => _p('Come si legge', 'How to read it',
+      'Cómo se lee', 'Comment le lire');
+  String get guideDots => _p(
+      'Ogni pallino è un giorno, oppure la media di 3 o 7 giorni: lo scegli in alto.',
+      'Each dot is one day, or the average of 3 or 7 days: you choose at the top.',
+      'Cada punto es un día, o la media de 3 o 7 días: lo eliges arriba.',
+      'Chaque point est un jour, ou la moyenne de 3 ou 7 jours : tu choisis en haut.');
+  String get guideBefore => _p(
+      'La media dei giorni subito prima di quelli che vedi. Se la curva sta sopra, stai facendo meglio di prima.',
+      'The average of the days just before the ones you see. If the curve is above it, you are doing better than before.',
+      'La media de los días justo antes de los que ves. Si la curva está por encima, vas mejor que antes.',
+      'La moyenne des jours juste avant ceux affichés. Si la courbe est au-dessus, tu fais mieux qu’avant.');
+  String get guideEnv => _p(
+      'Hai cambiato ambiente: l’icona è quella in cui sei entrato. Tocca il punto per leggerne il nome.',
+      'You changed environment: the icon is the one you moved to. Tap the point to read its name.',
+      'Cambiaste de entorno: el icono es el del entorno al que pasaste. Toca el punto para leer su nombre.',
+      'Tu as changé d’environnement : l’icône est celle de l’environnement rejoint. Touche le point pour lire son nom.');
+  String get guideCut => _p(
+      'Giorni senza dati, tolti dal grafico. Il numero dice quanti.',
+      'Days without data, left out of the chart. The number says how many.',
+      'Días sin datos, quitados del gráfico. El número dice cuántos.',
+      'Jours sans données, retirés du graphique. Le nombre dit combien.');
+  String get guideWeek => _p(
+      'Inizio di una settimana, solo nella vista Giorno.',
+      'Start of a week, only in the Day view.',
+      'Inicio de una semana, solo en la vista Día.',
+      'Début d’une semaine, seulement dans la vue Jour.');
   String get grainDay => _p('Giorno', 'Day', 'Día', 'Jour');
   String get grainThreeDays => _p('3 giorni', '3 days', '3 días', '3 jours');
   String get grainWeek => _p('Settimana', 'Week', 'Semana', 'Semaine');

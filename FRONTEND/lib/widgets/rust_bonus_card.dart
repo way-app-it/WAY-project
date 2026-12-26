@@ -14,13 +14,21 @@ import '../theme/way_theme.dart';
 /// Tasto "i" rotondo: apre un foglio con titolo e testo. Sostituisce le
 /// spiegazioni fisse nelle card.
 class InfoButton extends StatelessWidget {
-  const InfoButton({super.key, required this.title, required this.body, this.extra});
+  const InfoButton(
+      {super.key,
+      required this.title,
+      required this.body,
+      this.extra,
+      this.showTitle = false});
 
   final String title;
   final String body;
 
   /// Contenuto grafico opzionale sotto il testo (es. una legenda).
   final Widget? extra;
+
+  /// Scrive [title] accanto all'icona, invece della sola icona.
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +41,31 @@ class InfoButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _open(context),
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Center(
-            child: Icon(Icons.info_outline_rounded, size: 18, color: c.inkFaint),
-          ),
-        ),
+        child: showTitle
+            ? SizedBox(
+                height: 44,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.info_outline_rounded, size: 18, color: c.inkSoft),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: WayFonts.ui(
+                            size: 13,
+                            weight: FontWeight.w600,
+                            color: c.inkSoft)),
+                  ),
+                ]),
+              )
+            : SizedBox(
+                width: 40,
+                height: 40,
+                child: Center(
+                  child: Icon(Icons.info_outline_rounded,
+                      size: 18, color: c.inkFaint),
+                ),
+              ),
       ),
     );
   }

@@ -351,6 +351,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
+      await tester.tap(find.text(s.chartHowTo));
+      await tester.pumpAndSettle();
+      expect(find.text(s.guideEnv), findsOneWidget);
+      expect(find.text(s.chartLegendBody), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(s.metricBonus));
       await tester.pumpAndSettle();
       expect(find.textContaining(s.bonusPerDay), findsOneWidget);
