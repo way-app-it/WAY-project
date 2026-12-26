@@ -101,7 +101,7 @@ void main() {
     });
   });
 
-  group('"Parto da zero"', () {
+  group('primo avvio senza pacchetti', () {
     Future<ProviderContainer> open(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1170, 2532);
       tester.view.devicePixelRatio = 3;
@@ -119,8 +119,9 @@ void main() {
       ));
       await tester.tap(find.text(s.obStart));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(s.obPickOwn));
-      await tester.pumpAndSettle();
+      // Pack spenti: niente scelta del pacchetto, si va alla prima task.
+      expect(find.text(s.obPickTitle), findsNothing);
+      expect(find.text(s.obOwnTitle), findsOneWidget);
       return c;
     }
 
@@ -162,6 +163,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(c.read(appProvider).onboarding.active, isFalse);
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('dalla prima task si torna al benvenuto', (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip(s.obBack));
+      await tester.pumpAndSettle();
+      expect(find.text(s.obWelcomeTitle), findsOneWidget);
     });
 
     testWidgets('annullando il wizard si puo\' rimandare', (tester) async {
