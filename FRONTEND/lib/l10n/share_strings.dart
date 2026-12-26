@@ -13,7 +13,8 @@ extension ShareStrings on S {
   // --- schermata ---
   String get shareAction => _t('Condividi', 'Share', 'Compartir', 'Partager');
   String get shareStyleNeon => 'Neon';
-  String get shareStyleDark => _t('Nero', 'Black', 'Negro', 'Noir');
+  String get shareStyleScene =>
+      _t('Panorama', 'Landscape', 'Paisaje', 'Paysage');
   String get shareStylePhoto => _t('Foto', 'Photo', 'Foto', 'Photo');
   String get shareShowName => _t('Mostra il nome', 'Show the name',
       'Mostrar el nombre', 'Afficher le nom');

@@ -94,9 +94,9 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
   @override
   void initState() {
     super.initState();
-    _style = ref.read(prefsProvider).getString(_styleKey) == 'dark'
-        ? ShareStyle.dark
-        : ShareStyle.neon;
+    _style = ref.read(prefsProvider).getString(_styleKey) == 'neon'
+        ? ShareStyle.neon
+        : ShareStyle.scene;
   }
 
   void _pickStyle(ShareStyle v) {
@@ -213,7 +213,7 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
             const SizedBox(height: 14),
             Segmented<ShareStyle>(
               values: ShareStyle.values,
-              labels: [s.shareStyleNeon, s.shareStyleDark, s.shareStylePhoto],
+              labels: [s.shareStyleScene, s.shareStyleNeon, s.shareStylePhoto],
               selected: _style,
               onChanged: _pickStyle,
             ),

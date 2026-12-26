@@ -247,10 +247,12 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(inCard, findsOneWidget);
-    await tester.tap(find.text('Nero'));
+    ShareStyle style() =>
+        tester.widget<ShareCard>(find.byType(ShareCard)).style;
+    expect(style(), ShareStyle.scene); // lo stile iniziale
+    await tester.tap(find.text('Neon'));
     await tester.pump();
-    expect(tester.widget<ShareCard>(find.byType(ShareCard)).style,
-        ShareStyle.dark);
+    expect(style(), ShareStyle.neon);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 3));
   });

@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import '../models/share_moment.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
+import 'share_panorama.dart';
 
-/// Sfondo dell'immagine: accento pieno, nero, o una foto dell'utente.
-enum ShareStyle { neon, dark, photo }
+/// Sfondo dell'immagine: panorama disegnato, accento pieno, o una foto
+/// dell'utente.
+enum ShareStyle { scene, neon, photo }
 
 class _Look {
   const _Look(this.fg, this.soft, this.strong, this.bonus, this.track);
@@ -22,9 +24,7 @@ class _Look {
             c.accentInk,
             const Color(0xFF6A3DF0),
             c.accentInk.withValues(alpha: 0.14)),
-        ShareStyle.dark =>
-          _Look(c.ink, c.inkSoft, c.accent, c.media, c.surface3),
-        ShareStyle.photo => _Look(
+        ShareStyle.scene || ShareStyle.photo => _Look(
             Colors.white,
             Colors.white.withValues(alpha: 0.82),
             c.accent,
@@ -55,14 +55,19 @@ class ShareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final look = _Look.of(style, c);
-    final onPhoto = style == ShareStyle.photo;
+    // Su panorama e foto lo sfondo resta in vista: testo in basso.
+    final overlay = style != ShareStyle.neon;
     return MediaQuery.withNoTextScaling(
       child: SizedBox.fromSize(
         size: size,
         child: ColoredBox(
           color: style == ShareStyle.neon ? c.accent : c.canvas,
           child: Stack(fit: StackFit.expand, children: [
-            if (onPhoto && photo != null) ...[
+            if (style == ShareStyle.scene)
+              CustomPaint(
+                  painter: SharePanorama(
+                      kind: moment.kind, neon: c.accent, night: c.canvas)),
+            if (style == ShareStyle.photo && photo != null) ...[
               Image(image: photo!, fit: BoxFit.cover, gaplessPlayback: true),
               const DecoratedBox(
                 decoration: BoxDecoration(
@@ -82,7 +87,7 @@ class ShareCard extends StatelessWidget {
             ],
             Padding(
               padding: const EdgeInsets.fromLTRB(30, 80, 30, 84),
-              child: onPhoto ? _overlay(look) : _poster(look),
+              child: overlay ? _overlay(look) : _poster(look),
             ),
           ]),
         ),
@@ -230,7 +235,7 @@ class ShareCard extends StatelessWidget {
             painter: _StairsPainter(a, look), size: Size.infinite),
         BarsArt a => CustomPaint(
             painter: _BarsPainter(a, look,
-                labels: style != ShareStyle.photo),
+                labels: style == ShareStyle.neon),
             size: Size.infinite),
       };
 }
