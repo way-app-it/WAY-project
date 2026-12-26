@@ -1571,10 +1571,10 @@ class S {
       'Not a checklist to tick off.', 'No una lista que marcar.',
       'Pas une liste à cocher.');
   String get obWelcomeBody => _p(
-      'WAY ti dà sistemi di abitudini che lavorano insieme e crescono con te, un passo alla volta.',
-      'WAY gives you habit systems that work together and grow with you, one step at a time.',
-      'WAY te da sistemas de hábitos que funcionan juntos y crecen contigo, paso a paso.',
-      'WAY te donne des systèmes d’habitudes qui fonctionnent ensemble et grandissent avec toi, pas à pas.');
+      'Con WAY le tue abitudini lavorano insieme e crescono con te, un passo alla volta.',
+      'With WAY your habits work together and grow with you, one step at a time.',
+      'Con WAY tus hábitos funcionan juntos y crecen contigo, paso a paso.',
+      'Avec WAY, tes habitudes fonctionnent ensemble et grandissent avec toi, pas à pas.');
   String get obStart => _p('Inizia', 'Start', 'Empezar', 'Commencer');
   String get obPickTitle => _p('Cosa vuoi costruire per primo?',
       'What do you want to build first?', '¿Qué quieres construir primero?',
@@ -1684,10 +1684,10 @@ class S {
   String get obPromiseEmptyTitle => _p('WAY è pronta per te.',
       'WAY is ready for you.', 'WAY está lista para ti.', 'WAY est prête pour toi.');
   String get obPromiseEmptyBody => _p(
-      'Quando vuoi, crea la prima task in Abitudini. Lì trovi anche i pacchetti già pronti.',
-      'Create your first task under Habits whenever you like. Ready-made packs are there too.',
-      'Cuando quieras, crea la primera tarea en Hábitos. Allí también están los paquetes listos.',
-      'Quand tu veux, crée ta première tâche dans Habitudes. Les packs tout prêts y sont aussi.');
+      'Quando vuoi, crea la prima task in Abitudini.',
+      'Create your first task under Habits whenever you like.',
+      'Cuando quieras, crea la primera tarea en Hábitos.',
+      'Quand tu veux, crée ta première tâche dans Habitudes.');
   String get obGo => _p('Entra in WAY', 'Enter WAY', 'Entrar en WAY', 'Entrer dans WAY');
 
   // --- onboarding flow & nav ---

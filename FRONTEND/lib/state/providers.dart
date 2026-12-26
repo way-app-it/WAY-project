@@ -13,6 +13,7 @@ import '../data/dates.dart';
 import '../l10n/strings.dart';
 import '../data/seed.dart';
 import '../data/packs.dart';
+import '../models/packs_off.dart';
 import '../models/goals.dart';
 import '../models/goal_engine.dart';
 import '../models/app_data.dart';
@@ -57,7 +58,8 @@ class Bootstrap {
     final raw = prefs.getString(storageKeyFor(mode));
     if (raw == null) return freshData(mode);
     try {
-      return AppData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final data = AppData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      return packsEnabled ? data : data.withPacksDetached();
     } catch (_) {
       // Archivio illeggibile (formato vecchio, dato corrotto): si riparte
       // pulito invece di aprire l'app su una schermata rotta.
@@ -215,7 +217,7 @@ class AppController extends Notifier<AppData> {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       final data =
           _migrateImported(AppData.fromJson(j['data'] as Map<String, dynamic>));
-      _write(data);
+      _write(packsEnabled ? data : data.withPacksDetached());
       Analytics.track('backup imported');
       return true;
     } catch (_) {

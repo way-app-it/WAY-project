@@ -79,8 +79,10 @@ class PlacesScreen extends ConsumerWidget {
                     load: data.ownLoadOf(place),
                   ),
                 ),
-              const SizedBox(height: 24),
-              const _PacksSection(),
+              if (packsEnabled) ...[
+                const SizedBox(height: 24),
+                const _PacksSection(),
+              ],
               const SizedBox(height: 14),
               Text(
                 context.s.hubNote,
