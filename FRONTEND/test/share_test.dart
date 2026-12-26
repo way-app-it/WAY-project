@@ -132,14 +132,6 @@ void main() {
       expect(m.hero, '3');
       expect(m.kind, ShareKind.streak);
     });
-
-    test('la settimana solo se c\'e\' almeno un giorno con dato', () {
-      final a = _task('a');
-      final m = _data([a], run: 20).shareWeek(_s)!;
-      expect((m.art as BarsArt).values, hasLength(7));
-      expect(m.stats.first, ('7/7', 'giorni pieni'));
-      expect(buildEmptyData().shareWeek(_s), isNull);
-    });
   });
 
   group('privacy: i nomi non escono da soli', () {
@@ -154,12 +146,11 @@ void main() {
       expect(m.titleFor(showPrivate: true), _secret);
     });
 
-    test('giornata, settimana e level up', () {
+    test('giornata, serie e level up', () {
       final t = _task('x', name: _secret);
       final d = _data([t], run: 20);
       for (final m in [
         d.shareDay(_s)!,
-        d.shareWeek(_s)!,
         d.shareStreak(_s, t)!,
         ShareMoment.level(_s, t, 1),
       ]) {
@@ -216,7 +207,6 @@ void main() {
       final s = S(lang);
       for (final m in [
         d.shareDay(s)!,
-        d.shareWeek(s)!,
         d.shareStreak(s, long)!,
         ShareMoment.level(s, long, 1),
       ]) {

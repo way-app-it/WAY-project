@@ -7,7 +7,7 @@ import 'goals.dart';
 import 'models.dart';
 import 'sabus_scoring.dart';
 
-enum ShareKind { day, streak, clean, level, goal, week }
+enum ShareKind { day, streak, clean, level, goal }
 
 /// Il disegno che accompagna il numero: ognuno mostra il dato vero.
 sealed class ShareArt {
@@ -35,13 +35,6 @@ class DotsArt extends ShareArt {
 class StairsArt extends ShareArt {
   const StairsArt(this.level);
   final int level;
-}
-
-/// Sette barre, da lunedi'; null = giorno senza dato.
-class BarsArt extends ShareArt {
-  const BarsArt(this.values, this.labels);
-  final List<double?> values;
-  final List<String> labels;
 }
 
 /// Un risultato pronto da mettere in un'immagine.
@@ -188,36 +181,6 @@ extension ShareMoments on AppData {
       ],
       privateStats: [
         (_num(now), '$sym ${s.shareFrom(_num(g.start))}'.trim()),
-      ],
-    );
-  }
-
-  /// L'ultima settimana chiusa; null se non c'e' nemmeno un giorno con dato.
-  ShareMoment? shareWeek(S s) {
-    final m = lastClosedMonday;
-    final end = Dates.addDays(m, 6);
-    final days = [
-      for (var i = 0; i < 7; i++)
-        dayPercentSabus(Dates.addDays(m, i))?.toDouble(),
-    ];
-    final seen = days.whereType<double>().toList();
-    if (seen.isEmpty) return null;
-    final avg = (seen.reduce((a, b) => a + b) / seen.length).round();
-    if (avg < 1) return null;
-    final full = seen.where((v) => v >= 100).length;
-    final ups = weekLevelUps(m).length;
-    return ShareMoment(
-      kind: ShareKind.week,
-      eyebrow: m.month == end.month
-          ? '${m.day} - ${_date(s, end)}'
-          : '${_date(s, m)} - ${_date(s, end)}',
-      title: s.shareWeekTitle,
-      hero: '$avg%',
-      unit: s.shareAverage,
-      art: BarsArt(days, s.dayShort),
-      stats: [
-        if (full > 0) ('$full/${seen.length}', s.shareFullDays),
-        if (ups > 0) ('+$ups', s.shareLevels(ups)),
       ],
     );
   }

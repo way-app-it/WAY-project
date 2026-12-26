@@ -50,8 +50,6 @@ extension ShareStrings on S {
       'Objetivo cumplido', 'Objectif atteint');
   String get shareGoalOnWay => _t('Verso l’obiettivo', 'On the way to my goal',
       'Camino al objetivo', 'En route vers l’objectif');
-  String get shareWeekTitle => _t('La mia settimana', 'My week', 'Mi semana',
-      'Ma semaine');
 
   String shareTimesInRow(int n) => n == 1
       ? _t('volta', 'time', 'vez', 'fois')
@@ -65,15 +63,8 @@ extension ShareStrings on S {
       ? _t('giorno', 'day', 'día', 'jour')
       : _t('giorni di fila', 'days in a row', 'días seguidos',
           'jours d’affilée');
-  String get shareAverage =>
-      _t('di media', 'on average', 'de media', 'en moyenne');
   String get shareHabits => _t('abitudini', 'habits', 'hábitos', 'habitudes');
   String get shareBonus => 'bonus';
-  String get shareFullDays =>
-      _t('giorni pieni', 'full days', 'días completos', 'jours pleins');
-  String shareLevels(int n) => n == 1
-      ? _t('livello', 'level', 'nivel', 'niveau')
-      : _t('livelli', 'levels', 'niveles', 'niveaux');
   String shareSteps(int n) => n == 1
       ? _t('tappa', 'milestone', 'etapa', 'étape')
       : _t('tappe', 'milestones', 'etapas', 'étapes');

@@ -233,10 +233,6 @@ class ShareCard extends StatelessWidget {
             painter: _DotsPainter(a, look), size: Size.infinite),
         StairsArt a => CustomPaint(
             painter: _StairsPainter(a, look), size: Size.infinite),
-        BarsArt a => CustomPaint(
-            painter: _BarsPainter(a, look,
-                labels: style == ShareStyle.neon),
-            size: Size.infinite),
       };
 }
 
@@ -344,40 +340,6 @@ class _StairsPainter extends _ArtPainter<StairsArt> {
             Radius.circular(math.min(12, w * 0.22))),
         Paint()..color = last ? look.strong : look.track,
       );
-    }
-  }
-}
-
-class _BarsPainter extends _ArtPainter<BarsArt> {
-  const _BarsPainter(super.art, super.look, {required this.labels});
-  final bool labels;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final foot = labels ? 26.0 : 0.0;
-    final h = size.height - foot;
-    final top =
-        art.values.whereType<double>().fold(100.0, math.max);
-    final gap = size.width * 0.035;
-    final w = (size.width - gap * 6) / 7;
-    for (var i = 0; i < 7; i++) {
-      final v = art.values[i];
-      final x = i * (w + gap);
-      final bar = v == null ? w * 0.3 : math.max(w * 0.3, h * v / top);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(x, h - bar, w, bar),
-            Radius.circular(math.min(10, w * 0.28))),
-        Paint()..color = v == null ? look.track : look.strong,
-      );
-      if (!labels) continue;
-      final tp = TextPainter(
-        text: TextSpan(
-            text: art.labels[i],
-            style: WayFonts.ui(
-                size: 13, weight: FontWeight.w700, color: look.soft)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(x + (w - tp.width) / 2, h + 7));
     }
   }
 }

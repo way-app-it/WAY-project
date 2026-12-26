@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/share_moment.dart';
 
 /// Panorama stilizzato: notte nera, sole fluo, un paesaggio per risultato.
-/// Colline per giornata e settimana, una strada per le serie, una montagna
+/// Colline per la giornata, una strada per le serie, una montagna
 /// per il level up, una cima con la bandiera per gli obiettivi.
 /// Le misure sono pensate per un riquadro 360x640.
 class SharePanorama extends CustomPainter {
