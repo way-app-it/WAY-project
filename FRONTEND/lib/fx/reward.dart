@@ -4,6 +4,7 @@ import 'package:flutter/painting.dart';
 
 import '../l10n/strings.dart';
 import '../models/models.dart';
+import '../models/share_moment.dart';
 import 'fx_controller.dart';
 import 'haptics.dart';
 
@@ -51,6 +52,7 @@ class Reward {
     required int total,
     required int streak,
     required String placeName,
+    ShareMoment? share,
   }) {
     WayHaptics.celebrate();
     fx.notify(
@@ -76,6 +78,7 @@ class Reward {
             s.rewardDoneOf(done, total),
             if (streak >= 2) s.rewardStreak(streak) else placeName,
           ],
+          share: share,
         ),
         hold: const Duration(milliseconds: 2200),
       );
@@ -121,6 +124,7 @@ class Reward {
           fromLevel: 'LV$fromLevel',
           toLevel: 'LV${task.level}',
           stats: [s.rewardAsksMore],
+          share: ShareMoment.level(s, task, fromLevel),
         ),
         hold: const Duration(milliseconds: 2500),
       );

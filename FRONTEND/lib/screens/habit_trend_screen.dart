@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../models/app_data.dart';
 import '../models/models.dart';
 import '../models/sabus_scoring.dart';
+import '../models/share_moment.dart';
 import '../models/trend.dart';
 import '../sheets/sheets.dart';
 import '../state/providers.dart';
@@ -13,6 +14,7 @@ import '../theme/way_theme.dart';
 import '../widgets/day_chart.dart';
 import '../widgets/env_marks.dart';
 import '../widgets/trend_parts.dart';
+import 'share_screen.dart';
 
 /// Settimane mostrate nel calendario di un'abitudine da spuntare.
 const int _kCalendarWeeks = 6;
@@ -58,7 +60,7 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
       backgroundColor: c.canvas,
       body: SafeArea(
         child: Column(children: [
-          _header(context, task),
+          _header(context, data, task),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
@@ -73,9 +75,10 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
     );
   }
 
-  Widget _header(BuildContext context, Task task) {
+  Widget _header(BuildContext context, AppData data, Task task) {
     final c = context.c;
     final s = context.s;
+    final share = data.shareStreak(s, task);
     final kind = switch (task.kind) {
       TaskKind.measure => s.kindMeasure,
       TaskKind.maintenance => s.kindMaintain,
@@ -103,6 +106,7 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
                 style: WayFonts.mono(size: 11.5, color: c.inkFaint)),
           ]),
         ),
+        if (share != null) ShareIconButton(moment: share),
         IconButton(
           tooltip: s.taskSheetLabel,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
