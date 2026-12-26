@@ -124,6 +124,16 @@ extension GoalEngine on AppData {
     return last;
   }
 
+  /// Il valore con cui confrontare una rilevazione del giorno [dayKey]:
+  /// quella precedente, o la partenza.
+  double goalValueBefore(Goal g, String dayKey) {
+    var v = g.start;
+    for (final r in g.readings) {
+      if (r.day.compareTo(dayKey) < 0) v = r.value;
+    }
+    return v;
+  }
+
   /// Valore dell'obiettivo a fine giorno [at] (oggi incluso).
   double goalValue(Goal g, [DateTime? at]) =>
       goalAutoValue(g, at) ?? goalLastReading(g, at)?.value ?? g.start;
@@ -490,12 +500,109 @@ extension GoalEngine on AppData {
     ];
   }
 
+  // -------------------------------------------------------- rilevazioni
+
+  /// Scrive ([next]), corregge o toglie (null) la rilevazione di [dayKey].
+  /// Se quella di prima aveva fatto scattare tappe o traguardo e nessun'altra
+  /// li conferma, tornano indietro insieme ai badge: un errore di battitura
+  /// non deve lasciare tracce.
+  AppData withReading(String goalId, String dayKey, GoalReading? next) {
+    final g = goalById(goalId);
+    if (g == null) return this;
+    GoalReading? old;
+    for (final r in g.readings) {
+      if (r.day == dayKey) old = r;
+    }
+    final readings = [
+      for (final r in g.readings)
+        if (r.day != dayKey) r,
+      if (next != null) next,
+    ]..sort((a, b) => a.day.compareTo(b.day));
+
+    var out = g.copyWith(readings: readings);
+    final outBadges = Map<String, String>.from(badges);
+    // Con una task nel tracker il valore non viene dalle rilevazioni.
+    if (old != null && goalAutoValue(g) == null) {
+      final wrong = old.value;
+      final legStart = g.legs.isEmpty ? '' : Dates.key(g.createdOn);
+      // Vale solo cio' che [old] ha fatto scattare: dal suo giorno in poi, e
+      // senza un'altra rilevazione del tratto che lo confermi.
+      bool undone(double step, String day) =>
+          passes(g, wrong, step) &&
+          day.compareTo(dayKey) >= 0 &&
+          !readings.any((r) =>
+              r.day.compareTo(legStart) >= 0 && passes(g, r.value, step));
+
+      final kept = g.reached
+          .sublist(0, g.reached.lastIndexWhere((s) => !undone(s.value, s.day)) + 1);
+      final before = g.totalSteps - g.reached.length;
+      for (var i = kept.length; i < g.reached.length; i++) {
+        outBadges.remove(_stepBadge(g, before + i + 1));
+        final day = g.reached[i].day;
+        if (outBadges['comeback:${g.id}'] == day &&
+            !kept.any((s) => s.day == day)) {
+          outBadges.remove('comeback:${g.id}');
+        }
+      }
+      out = out.copyWith(reached: kept);
+      final closed =
+          g.awaitingChoice || g.status == GoalStatus.reached;
+      if (closed && undone(g.target, g.reachedOn ?? dayKey)) {
+        outBadges.remove(_targetBadge(g));
+        out = out.copyWith(status: GoalStatus.active, clearReachedOn: true);
+      }
+    }
+    return copyWith(
+      goals: [for (final x in goals) x.id == goalId ? out : x],
+      badges: outBadges,
+    );
+  }
+
+  String _stepBadge(Goal g, int n) =>
+      n == 1 ? 'first_step:${g.id}' : 'step:${g.id}:$n';
+
+  /// Badge del traguardo di un obiettivo gia' concluso.
+  String _targetBadge(Goal g) {
+    if (g.legs.isEmpty) return 'goal:${g.id}';
+    return g.mastery
+        ? 'mastery:${g.id}:${g.masteryStars}'
+        : 'goal:${g.id}:${g.level}';
+  }
+
   // ---------------------------------------------------------- aggiornamento
 
   /// Calibrazione (fine raccolta dati e ricalcolo settimanale silenzioso),
   /// milestone raggiunte, traguardo e badge. Idempotente.
   AppData withGoalsRefreshed() {
     if (goals.isEmpty) return this;
+    return _withArchivedSourcesFrozen()._goalsRefreshed();
+  }
+
+  /// Un'astinenza archiviata non si puo' piu' smentire (nessun posto dove
+  /// segnare una ricaduta), quindi smette di alimentare gli obiettivi: resta
+  /// il valore di oggi come rilevazione e da li' si continua a mano.
+  AppData _withArchivedSourcesFrozen() {
+    bool stale(Goal g) {
+      final t = goalSourceTask(g);
+      return t != null && t.archived && t.kind == TaskKind.abstinence;
+    }
+
+    if (!goals.any(stale)) return this;
+    final today = Dates.key(Dates.today());
+    return copyWith(goals: [
+      for (final g in goals)
+        if (stale(g))
+          g.copyWith(clearSource: true, readings: [
+            for (final r in g.readings)
+              if (r.day != today) r,
+            GoalReading(day: today, value: goalValue(g)),
+          ])
+        else
+          g,
+    ]);
+  }
+
+  AppData _goalsRefreshed() {
     final today = Dates.key(Dates.today());
     final monday = Dates.key(Dates.mondayOf(Dates.today()));
     final newBadges = Map<String, String>.from(badges);
@@ -538,8 +645,7 @@ extension GoalEngine on AppData {
         reached.add(ReachedStep(value: s.value, day: today));
         // Le tappe di un obiettivo esteso continuano la numerazione.
         final n = reached.length + g.totalSteps - g.reached.length;
-        newBadges.putIfAbsent(
-            n == 1 ? 'first_step:${g.id}' : 'step:${g.id}:$n', () => today);
+        newBadges.putIfAbsent(_stepBadge(g, n), () => today);
         if (_recentlyPaused()) {
           newBadges.putIfAbsent('comeback:${g.id}', () => today);
         }
@@ -551,15 +657,7 @@ extension GoalEngine on AppData {
       if (passes(g, v, g.target)) {
         // Traguardo: l'utente sceglie se archiviarlo o estenderlo.
         g = g.copyWith(status: GoalStatus.completed, reachedOn: today);
-        final String badge;
-        if (g.legs.isEmpty) {
-          badge = 'goal:${g.id}';
-        } else if (g.mastery) {
-          badge = 'mastery:${g.id}:${g.masteryStars}';
-        } else {
-          badge = 'goal:${g.id}:${g.level}';
-        }
-        newBadges.putIfAbsent(badge, () => today);
+        newBadges.putIfAbsent(_targetBadge(g), () => today);
         changed = true;
       }
       next.add(g);
