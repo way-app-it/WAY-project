@@ -6,11 +6,13 @@ import '../models/app_data.dart';
 import '../models/goal_engine.dart';
 import '../models/models.dart';
 import '../models/sabus_scoring.dart';
+import '../models/share_moment.dart';
 import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../l10n/strings.dart';
 import 'goals_screen.dart';
+import 'share_screen.dart';
 
 /// Riepilogo settimanale (docs/obiettivi.md, 15): solo dati osservati,
 /// nessuna domanda all'utente. Si riferisce all'ultima settimana chiusa.
@@ -37,6 +39,7 @@ class _WeeklyRecapScreenState extends ConsumerState<WeeklyRecapScreen> {
     final m = data.lastClosedMonday;
     final prev = Dates.addDays(m, -7);
     final end = Dates.addDays(m, 6);
+    final share = data.shareWeek(context.s);
 
     // 1. Obiettivi
     final goals = data.activeGoals;
@@ -137,6 +140,10 @@ class _WeeklyRecapScreenState extends ConsumerState<WeeklyRecapScreen> {
         backgroundColor: c.canvas,
         title: Text(tr(context, 'Riepilogo della settimana', 'Weekly recap'),
             style: WayFonts.display(size: 18, color: c.ink)),
+        actions: [
+          if (share != null) ShareIconButton(moment: share, color: c.ink),
+          const SizedBox(width: 6),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),

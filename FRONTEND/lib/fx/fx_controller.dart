@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/share_moment.dart';
+
 /// Notifica che compare nella capsula in cima allo schermo.
 class FxNotification {
   const FxNotification({
@@ -37,6 +39,7 @@ class FxCard {
     this.fromLevel,
     this.toLevel,
     this.stats = const [],
+    this.share,
   });
 
   final FxCardKind kind;
@@ -49,6 +52,9 @@ class FxCard {
 
   /// Riga di dati sotto il titolo, gia' formattati.
   final List<String> stats;
+
+  /// Se c'e', il cartellino offre di condividere il risultato.
+  final ShareMoment? share;
 }
 
 class FxBurst {
@@ -134,6 +140,8 @@ class FxController extends ChangeNotifier {
   }
 
   void showCard(FxCard c, {Duration hold = const Duration(milliseconds: 2200)}) {
+    // Con un tasto da premere serve il tempo di leggerlo e raggiungerlo.
+    if (c.share != null && hold < shareHold) hold = shareHold;
     _card = c;
     notifyListeners();
     _cardTimer?.cancel();
@@ -142,6 +150,8 @@ class FxController extends ChangeNotifier {
       notifyListeners();
     });
   }
+
+  static const shareHold = Duration(milliseconds: 5000);
 
   void burst(FxBurst b) {
     _pending.add(b);
