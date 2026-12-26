@@ -12,10 +12,12 @@ import '../models/app_data.dart';
 import '../models/goal_engine.dart';
 import '../models/goals.dart';
 import '../models/models.dart';
+import '../models/share_moment.dart';
 import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../data/glyphs.dart' show taskIcon;
+import 'share_screen.dart';
 import 'task_wizard.dart';
 
 // Sezione Obiettivi v2: obiettivi liberi (nome, partenza, arrivo, unita'),
@@ -575,6 +577,7 @@ class GoalChoiceCard extends ConsumerWidget {
     final data = ref.watch(appProvider);
     final wrong =
         data.goalSourceTask(g) == null ? data.goalLastReading(g) : null;
+    final share = data.shareGoal(context.s, g);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -611,6 +614,7 @@ class GoalChoiceCard extends ConsumerWidget {
                               size: 15, weight: FontWeight.w700, color: c.ink)),
                     ]),
               ),
+              if (share != null) ShareIconButton(moment: share, color: col),
             ]),
             const SizedBox(height: 8),
             Text(
@@ -1543,6 +1547,7 @@ class GoalPage extends ConsumerWidget {
     final v = data.goalValue(g);
     final p = data.goalProgress(g);
     final active = g.active;
+    final share = data.shareGoal(context.s, g);
     return Scaffold(
       backgroundColor: c.canvas,
       body: CustomScrollView(slivers: [
@@ -1552,6 +1557,7 @@ class GoalPage extends ConsumerWidget {
           backgroundColor:
               Color.alphaBlend(col.withValues(alpha: 0.18), c.canvas),
           actions: [
+            if (share != null) ShareIconButton(moment: share, color: c.ink),
             PopupMenuButton<String>(
               icon: Icon(Icons.more_vert_rounded, color: c.ink),
               onSelected: (a) {

@@ -167,7 +167,7 @@ void main() {
       final c = await _container(_data(_task(TaskKind.complete), days: 25));
       expect(c.read(appProvider).upgradeReady(c.read(appProvider).tasks.single),
           isTrue);
-      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}));
+      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}, onOpenTrend: () {}));
       expect(find.text('Level up'), findsOneWidget);
       await tester.tap(find.byType(CheckButton));
       await tester.pump();
@@ -180,7 +180,7 @@ void main() {
     testWidgets('misura: contatore e Level up insieme', (tester) async {
       final c = await _container(
           _data(_task(TaskKind.measure, target: 5), days: 25, value: 5));
-      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}));
+      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}, onOpenTrend: () {}));
       expect(find.text('Level up'), findsOneWidget);
       expect(find.byType(StepperControl), findsOneWidget);
       await _settle(tester);
@@ -190,7 +190,7 @@ void main() {
         (tester) async {
       final c = await _container(
           _data(_task(TaskKind.complete, open: false), days: 25));
-      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}));
+      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}, onOpenTrend: () {}));
       expect(find.text('Level up'), findsOneWidget);
       await tester.tap(find.byType(CheckButton), warnIfMissed: false);
       await tester.pump();
@@ -204,7 +204,7 @@ void main() {
       expect(
           c.read(appProvider).reconfigReady(c.read(appProvider).tasks.single),
           isTrue);
-      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}));
+      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}, onOpenTrend: () {}));
       expect(find.text('Rivedi'), findsOneWidget);
       expect(find.byType(CheckButton), findsOneWidget);
       await _settle(tester);
@@ -227,7 +227,7 @@ void main() {
       final c = await _container(_data(abst(), days: 12, value: 0));
       // Una giornata pulita e' gia' fatta: sta in "Tutte".
       c.read(homeFilterProvider.notifier).state = HomeFilter.tutte;
-      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}));
+      await _pump(tester, c, HomeScreen(onOpenPlaces: () {}, onOpenTrend: () {}));
       expect(find.text('Archivia'), findsOneWidget);
       expect(find.text('Ricaduta'), findsOneWidget);
       await _settle(tester);

@@ -8,12 +8,14 @@ import '../l10n/strings.dart';
 import '../models/goal_engine.dart';
 import 'goals_screen.dart' show TrackingCard;
 import '../models/sabus_scoring.dart';
+import '../models/share_moment.dart';
 import '../models/wrapped.dart';
 import 'account_screen.dart';
 import 'review_screen.dart';
 import '../sheets/sheets.dart' show showAppSheet, SheetTitle;
 import 'task_editor_screen.dart';
 import 'pack_upgrade_screen.dart';
+import 'share_screen.dart';
 import '../fx/anchors.dart';
 import '../fx/fx_controller.dart';
 import '../fx/haptics.dart';
@@ -93,6 +95,10 @@ class HomeScreen extends ConsumerWidget {
         total: list.length,
         streak: after.dayWinStreak(),
         placeName: place?.name ?? 'Core Session',
+        // Nel tutorial la giornata e' finta: niente da condividere.
+        share: ref.read(tutorialActiveProvider)
+            ? null
+            : after.shareDay(S(ref.read(localeProvider))),
       );
     }
   }
@@ -284,6 +290,7 @@ class HomeScreen extends ConsumerWidget {
           place: place,
           onOpenPlaces: onOpenPlaces,
           onOpenTrend: onOpenTrend,
+          share: data.shareDay(context.s),
         ),
         const SizedBox(height: 16),
         if (data.reviewAvailable) ...[
@@ -398,7 +405,11 @@ class _TodayCard extends StatelessWidget {
     required this.place,
     required this.onOpenPlaces,
     required this.onOpenTrend,
+    this.share,
   });
+
+  /// C'e' solo a giornata completata.
+  final ShareMoment? share;
 
   final AppData data;
   final int score;
@@ -486,6 +497,7 @@ class _TodayCard extends StatelessWidget {
                       ),
                     ),
                     const BonusPill(),
+                    if (share != null) SharePill(moment: share!),
                   ],
                 ),
               ],
