@@ -342,10 +342,10 @@ class S {
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
   String get chartLegendBody => _p(
-      'Il colore dice quanto bonus attivo avevi quel giorno (al netto della ruggine).',
-      'The color shows how much active bonus you had that day (after rust).',
-      'El color indica cuánto bonus activo tenías ese día (descontado el óxido).',
-      'La couleur indique le bonus actif ce jour-là (après la rouille).');
+      'Il colore dice quanto bonus attivo avevi in quei giorni (al netto della ruggine).',
+      'The color shows how much active bonus you had around those days (after rust).',
+      'El color indica cuánto bonus activo tenías en esos días (descontado el óxido).',
+      'La couleur indique le bonus actif ces jours-là (après la rouille).');
   String get legendHabits =>
       _p('Bonus fino a +5%', 'Bonus up to +5%', 'Bonus hasta +5%',
       'Bonus jusqu’à +5 %');

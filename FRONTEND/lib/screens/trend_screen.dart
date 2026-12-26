@@ -88,7 +88,6 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       double? Function(DateTime) value) {
     final key = (data, _metric, today, context.s.lang);
     if (key != _ptsKey) {
-      final c = context.c;
       _ptsKey = key;
       _pts = buildDayPoints(
         first: data.firstLoggedDay,
@@ -96,11 +95,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
         value: value,
         env: envOfDay(context, data),
         // Il colore dice quanto bonus attivo c'era quel giorno.
-        color: _metric == _Metric.points
-            ? (d, v) => v <= 0
-                ? null
-                : bonusColor(c, DayStatCache.of(data, d)?.bonus ?? 0)
-            : null,
+        tone: (d) => DayStatCache.of(data, d)?.bonus ?? 0,
       );
     }
     return _pts;
@@ -152,6 +147,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           steady: true,
           tapGroup: _tapGroup,
           color: points ? null : c.media,
+          toneColor: points ? (b) => chartColor(c, b) : null,
           guide: before,
           format: fmt,
           onWindowChanged: (a, b) => setState(() => _visible = (a, b)),

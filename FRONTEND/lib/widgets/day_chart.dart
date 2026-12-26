@@ -13,12 +13,15 @@ import '../theme/way_theme.dart';
 /// [envChange] e' il nome dell'ambiente in cui si entra con questo punto,
 /// quando e' diverso da quello del punto precedente: il grafico lo segna con
 /// una linea verticale e l'icona [envIcon] (il nome si legge al tocco), cosi' un salto nel trend ha il suo contesto.
+///
+/// [tone] e' il bonus effettivo di quel giorno (frazione): da' il colore alla
+/// curva, se il grafico ha un [ScrollDayChart.toneColor].
 class DayPoint {
   const DayPoint(this.day, this.value,
-      {this.color, this.cutBefore = 0, this.envChange, this.envIcon});
+      {this.tone = 0, this.cutBefore = 0, this.envChange, this.envIcon});
   final DateTime day;
   final double value;
-  final Color? color;
+  final double tone;
   final int cutBefore;
   final String? envChange;
   final IconData? envIcon;
@@ -37,7 +40,7 @@ List<DayPoint> buildDayPoints({
   required DateTime last,
   required double? Function(DateTime) value,
   bool Function(DateTime)? expected,
-  Color? Function(DateTime, double)? color,
+  double Function(DateTime)? tone,
   ({String key, String label, IconData icon})? Function(DateTime)? env,
   int maxDays = 400,
 }) {
@@ -55,7 +58,7 @@ List<DayPoint> buildDayPoints({
       final changed =
           e != null && prevEnv != null && out.isNotEmpty && e.key != prevEnv;
       out.add(DayPoint(d, v,
-          color: color?.call(d, v),
+          tone: tone?.call(d) ?? 0,
           cutBefore: out.isEmpty ? 0 : cut,
           envChange: changed ? e.label : null,
           envIcon: changed ? e.icon : null));
@@ -79,11 +82,11 @@ const List<int> kAggLevels = [1, 2, 3, 5, 7, 14, 30, 60, 90];
 /// con dato consecutivi. Gli offset contano i giorni con dato dall'ultimo
 /// (0 = il piu' recente), cosi' i giorni esclusi non occupano spazio.
 class _Bucket {
-  _Bucket(this.start, this.end, this.value, this.color, this.first, this.last,
+  _Bucket(this.start, this.end, this.value, this.tone, this.first, this.last,
       [this.envChange]);
   final int start, end; // offset inclusi (start <= end)
   final double value;
-  final Color? color;
+  final double tone;
   final DateTime first, last;
 
   /// Ultimo ambiente in cui si entra dentro il punto (null se nessun cambio).
@@ -111,6 +114,7 @@ class ScrollDayChart extends StatefulWidget {
     this.guideLabel,
     this.format,
     this.color,
+    this.toneColor,
     this.onWindowChanged,
     this.emptyLabel,
     this.fixedScale = false,
@@ -127,6 +131,9 @@ class ScrollDayChart extends StatefulWidget {
   final String? guideLabel;
   final String Function(double v)? format;
   final Color? color;
+
+  /// Colore della curva per un certo [DayPoint.tone]. Null = [color].
+  final Color Function(double tone)? toneColor;
 
   /// Indici [start, end] (inclusi) dei giorni visibili, per riassunti esterni.
   final void Function(int start, int end)? onWindowChanged;
@@ -331,7 +338,7 @@ class _ScrollDayChartState extends State<ScrollDayChart>
         for (var start = 0; start < _n; start += size) {
           final end = math.min(start + size - 1, _n - 1);
           var sum = 0.0;
-          Color? col;
+          var tone = 0.0;
           var k = 0;
           String? env;
           for (var o = start; o <= end; o++) {
@@ -340,12 +347,9 @@ class _ScrollDayChartState extends State<ScrollDayChart>
             k++;
             // Offset crescente = piu' vecchio: tiene il cambio piu' recente.
             env ??= p.envChange;
-            final pc = p.color;
-            if (pc != null) {
-              col = col == null ? pc : Color.lerp(col, pc, 1 / k);
-            }
+            tone += p.tone;
           }
-          out.add(_Bucket(start, end, sum / k, col, pts[_n - 1 - end].day,
+          out.add(_Bucket(start, end, sum / k, tone / k, pts[_n - 1 - end].day,
               pts[_n - 1 - start].day, env));
         }
         return out;
@@ -595,6 +599,7 @@ class _ScrollDayChartState extends State<ScrollDayChart>
                             cutLabel: s.daysCut,
                             months: months,
                             line: line,
+                            toneColor: widget.toneColor,
                             env: c.advice,
                             grid: c.line,
                             // In Andamento la guida e' il confronto: va letta.
@@ -658,6 +663,72 @@ class _ScrollDayChartState extends State<ScrollDayChart>
   }
 }
 
+/// Colore della curva lungo l'asse X. Il bonus salta da un giorno all'altro
+/// (una serie che si interrompe vale decine di punti): colorare ogni punto
+/// col suo valore dava stacchi netti. Qui il BONUS, non il colore, si
+/// interpola fra i punti e si sfuma sui giorni vicini; cosi' le tinte
+/// intermedie sono quelle della scala e non diventano grigie.
+class _ToneRamp {
+  _ToneRamp(List<Offset> pts, List<double> tones, this.width,
+      Color Function(double)? toneColor, Color line)
+      : _colors = _build(pts, tones, width, toneColor, line);
+
+  final double width;
+  final List<Color> _colors;
+
+  static const double _step = 4;
+
+  /// Ampiezza della sfumatura in px, uguale a ogni livello.
+  static const double _sigma = 18;
+
+  static List<Color> _build(List<Offset> pts, List<double> tones, double width,
+      Color Function(double)? toneColor, Color line) {
+    final n = (width / _step).ceil() + 1;
+    if (toneColor == null) return List.filled(n, line);
+    const reach = _sigma * 3 ~/ _step;
+    // Bonus interpolato, con margine ai lati per sfumare anche i bordi.
+    var k = 0;
+    final raw = [
+      for (var i = -reach; i < n + reach; i++)
+        () {
+          final x = i * _step;
+          while (k < pts.length - 2 && pts[k + 1].dx < x) {
+            k++;
+          }
+          if (pts.length == 1) return tones[0];
+          final a = pts[k], b = pts[k + 1];
+          final f = ((x - a.dx) / (b.dx - a.dx)).clamp(0.0, 1.0);
+          return tones[k] + (tones[k + 1] - tones[k]) * f;
+        }(),
+    ];
+    final weights = [
+      for (var d = -reach; d <= reach; d++)
+        math.exp(-math.pow(d * _step / _sigma, 2) / 2),
+    ];
+    final total = weights.reduce((a, b) => a + b);
+    return [
+      for (var i = 0; i < n; i++)
+        () {
+          var v = 0.0;
+          for (var w = 0; w < weights.length; w++) {
+            v += raw[i + w] * weights[w];
+          }
+          return toneColor(v / total);
+        }(),
+    ];
+  }
+
+  Color at(double x) {
+    final p = (x / _step).clamp(0.0, _colors.length - 1.0);
+    final i = math.min(p.floor(), _colors.length - 2);
+    return Color.lerp(_colors[i], _colors[i + 1], p - i)!;
+  }
+
+  Shader shader(double alpha) => LinearGradient(
+        colors: [for (final c in _colors) c.withValues(alpha: alpha)],
+      ).createShader(Rect.fromLTWH(0, 0, (_colors.length - 1) * _step, 1));
+}
+
 class _DayChartPainter extends CustomPainter {
   _DayChartPainter({
     required this.points,
@@ -679,6 +750,7 @@ class _DayChartPainter extends CustomPainter {
     required this.cutLabel,
     required this.months,
     required this.line,
+    required this.toneColor,
     required this.env,
     required this.grid,
     required this.guideLine,
@@ -712,6 +784,7 @@ class _DayChartPainter extends CustomPainter {
   final String Function(double) fmt;
   final String Function(int) cutLabel;
   final List<String> months;
+  final Color Function(double)? toneColor;
   final Color line, env, grid, guideLine, surface, ink, faint;
 
   @override
@@ -742,22 +815,22 @@ class _DayChartPainter extends CustomPainter {
       return a.value + (b.value - a.value) * f.clamp(0.0, 1.0);
     }
 
-    Color? coarseColorAt(double o) {
-      if (coarse.isEmpty) return null;
+    double coarseToneAt(double o) {
+      if (coarse.isEmpty) return 0;
       final k = (o / l2).floor().clamp(0, coarse.length - 1);
-      return coarse[k].color;
+      return coarse[k].tone;
     }
 
-    final pos = <(double, double, Color?)>[];
+    final pos = <(double, double, double)>[];
     for (final b in fine) {
       if (e <= 0 || identical(fine, coarse)) {
-        pos.add((b.center, b.value, b.color));
+        pos.add((b.center, b.value, b.tone));
         continue;
       }
       pos.add((
         b.center,
         b.value + (coarseAt(b.center) - b.value) * e,
-        Color.lerp(b.color ?? line, coarseColorAt(b.center) ?? line, e),
+        b.tone + (coarseToneAt(b.center) - b.tone) * e,
       ));
     }
 
@@ -828,65 +901,69 @@ class _DayChartPainter extends CustomPainter {
     // Linea continua (i giorni esclusi non occupano spazio; il taglio e'
     // segnato sotto). Disegnata dal piu' vecchio al piu' recente.
     final pts = <Offset>[];
-    final cols = <Color>[];
+    final tones = <double>[];
     for (var i = pos.length - 1; i >= 0; i--) {
       pts.add(Offset(xAt(pos[i].$1), yAt(pos[i].$2)));
-      cols.add(pos[i].$3 ?? line);
+      tones.add(pos[i].$3);
     }
     if (pts.isNotEmpty) {
-      final rect = Rect.fromLTRB(pts.first.dx, 0,
-          pts.last.dx + (pts.length == 1 ? 1 : 0), size.height);
-      Shader? shader(double a) {
-        if (pts.length < 2 || (rect.width).abs() < 1e-6) return null;
-        final span = pts.last.dx - pts.first.dx;
-        return LinearGradient(
-          colors: [for (final c in cols) c.withValues(alpha: a)],
-          stops: [
-            for (final p in pts)
-              ((p.dx - pts.first.dx) / span).clamp(0.0, 1.0)
-          ],
-        ).createShader(rect);
-      }
-
+      final x0 = pts.first.dx, x1 = pts.last.dx;
+      final tint = _ToneRamp(pts, tones, size.width, toneColor, line);
       final path = Path();
       _smooth(path, pts);
-      final fill = Path()
-        ..addPath(path, Offset.zero)
-        ..lineTo(pts.last.dx, padTop + h)
-        ..lineTo(pts.first.dx, padTop + h)
-        ..close();
-      canvas.drawPath(
-          fill,
-          Paint()
-            // L'alfa sta gia' nel gradiente: con un colore trasparente
-            // verrebbe applicata due volte e la tinta sparirebbe.
-            ..color = line.withValues(alpha: pts.length < 2 ? 0.12 : 1)
-            ..shader = shader(0.12));
+      if (x1 > x0) {
+        final base = padTop + h;
+        final fill = Path.from(path)
+          ..lineTo(x1, base)
+          ..lineTo(x0, base)
+          ..close();
+        // L'area non deve avere bordi: svanisce verso il basso e dove
+        // finiscono i dati. Le maschere si applicano in un livello a parte.
+        final area = Rect.fromLTRB(0, 0, size.width, base);
+        canvas.saveLayer(area, Paint());
+        canvas.drawPath(fill, Paint()..shader = tint.shader(0.12));
+        void fade(Alignment from, Alignment to, Rect r, double end) =>
+            canvas.drawRect(
+                area,
+                Paint()
+                  ..blendMode = BlendMode.dstIn
+                  ..shader = LinearGradient(
+                    begin: from,
+                    end: to,
+                    colors: const [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+                    stops: [0, end],
+                  ).createShader(r));
+        fade(Alignment.bottomCenter, Alignment.topCenter, area, 0.5);
+        final sides = Rect.fromLTRB(x0, 0, x1, base);
+        final soft = math.min(0.5, 24 / sides.width);
+        fade(Alignment.centerLeft, Alignment.centerRight, sides, soft);
+        fade(Alignment.centerRight, Alignment.centerLeft, sides, soft);
+        canvas.restore();
+      }
       canvas.drawPath(
           path,
           Paint()
-            ..shader = shader(1)
-            ..color = line
+            ..color = tint.at(x0)
+            ..shader = x1 > x0 ? tint.shader(1) : null
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.4
+            ..strokeWidth = 2.8
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round);
       // Pallini: quelli fini svaniscono, quelli aggregati compaiono.
       final fineA = identical(fine, coarse) ? 1.0 : 1 - e;
       if (fineA > 0.02) {
-        for (var k = 0; k < pts.length; k++) {
-          final x = pts[k].dx;
-          if (x < -6 || x > size.width + 6) continue;
-          canvas.drawCircle(pts[k], 2.2,
-              Paint()..color = cols[k].withValues(alpha: fineA));
+        for (final p in pts) {
+          if (p.dx < -6 || p.dx > size.width + 6) continue;
+          canvas.drawCircle(p, 2.4,
+              Paint()..color = tint.at(p.dx).withValues(alpha: fineA));
         }
       }
       if (!identical(fine, coarse) && e > 0.02) {
         for (final b in coarse) {
           final x = xAt(b.center);
           if (x < -6 || x > size.width + 6) continue;
-          canvas.drawCircle(Offset(x, yAt(b.value)), 2.2,
-              Paint()..color = (b.color ?? line).withValues(alpha: e));
+          canvas.drawCircle(Offset(x, yAt(b.value)), 2.4,
+              Paint()..color = tint.at(x).withValues(alpha: e));
         }
       }
     }
@@ -935,7 +1012,7 @@ class _DayChartPainter extends CustomPainter {
       // Due cambi vicini: resta l'icona del piu' recente.
       if (icon == null || envIconX - x < 2 * iconR) continue;
       envIconX = x;
-      final at = Offset(x, padTop + h - iconR - 2);
+      final at = Offset(x, padTop + h - iconR);
       canvas.drawCircle(at, iconR, Paint()..color = surface);
       final tp = TextPainter(
         text: TextSpan(
@@ -1018,7 +1095,7 @@ class _DayChartPainter extends CustomPainter {
           Offset(px, py),
           4,
           Paint()
-            ..color = b.color ?? line
+            ..color = toneColor?.call(b.tone) ?? line
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
       String dm(DateTime d) => '${d.day}/${d.month}';

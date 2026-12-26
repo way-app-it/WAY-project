@@ -665,7 +665,7 @@ class _SignPainter extends CustomPainter {
           Offset(w - 3, h * .22),
         ];
         final cols = [
-          for (final b in const [0.0, 0.12, 0.3, 0.5]) tint ?? bonusColor(c, b),
+          for (final b in const [0.0, 0.12, 0.3, 0.5]) tint ?? chartColor(c, b),
         ];
         final path = Path()..moveTo(dots[0].dx, dots[0].dy);
         for (var i = 1; i < dots.length; i++) {
