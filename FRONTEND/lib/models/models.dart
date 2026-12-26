@@ -152,8 +152,9 @@ class Task {
   /// Variante: id della task principale di cui questa e' una variante (stessa
   /// abitudine, pensata per un altro ambiente: es. "Pulizie" di casa e
   /// dell'ufficio). Ogni variante resta una task a se' (livello, ruggine,
-  /// storico propri); il legame serve solo a mostrarle insieme nella lista
-  /// Task. null = task principale o task senza varianti.
+  /// storico propri); il legame le mostra insieme nella lista Task e fa valere
+  /// una sola variante per volta: quella dell'ambiente attivo ha la priorita'
+  /// su quella del nucleo. null = task principale o task senza varianti.
   final String? variantOf;
 
   bool get isVariant => variantOf != null;
