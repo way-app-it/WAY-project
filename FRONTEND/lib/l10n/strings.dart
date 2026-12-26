@@ -56,6 +56,9 @@ class S {
       'Task availability and deadlines', 'Disponibilidad y plazos de las tareas',
       'Disponibilité et échéances des tâches');
   String get notifDone => _p('Fatto', 'Done', 'Hecho', 'Fait');
+  // Mantenimento: "Fatto" sarebbe ambiguo, si risponde se e' stata rispettata.
+  String get notifKept => _p('Rispettata', 'Kept', 'Cumplida', 'Respectée');
+  String get notifBroken => _p('Infranta', 'Broken', 'Incumplida', 'Rompue');
   String notifStart(String task) => _p('$task: è il momento',
       '$task: it’s time', '$task: es el momento', '$task : c’est le moment');
   String notifDeadline(String task, int minutes) => _p(
@@ -69,10 +72,10 @@ class S {
       ' · no pierdas tu racha de $days días',
       ' · garde ta série de $days jours');
   String notifEvening(String task) => _p(
-      '$task: l\'hai fatto oggi?',
-      '$task: did you do it today?',
-      '$task: ¿lo has hecho hoy?',
-      '$task : tu l’as fait aujourd’hui ?');
+      '$task: rispettata oggi?',
+      '$task: did you keep to it today?',
+      '$task: ¿la has cumplido hoy?',
+      '$task : respectée aujourd’hui ?');
   String notifCleanDay(String task) => _p(
       '$task: un altro giorno pulito',
       '$task: another clean day',

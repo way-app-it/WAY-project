@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
-import 'models/models.dart';
 import 'services/analytics.dart';
 import 'services/notifications.dart';
 import 'state/providers.dart' ;
@@ -46,8 +45,8 @@ Future<void> main() async {
     await notif.scheduleFor(boot.data);
   } catch (_) {}
 
-  // Container esplicito: serve al callback del pulsante "Fatto" della notifica
-  // per marcare la task tramite il provider, nello stesso isolate dell'app.
+  // Container esplicito: serve al callback dei pulsanti della notifica
+  // per segnare la task tramite il provider, nello stesso isolate dell'app.
   final container = ProviderContainer(
     overrides: [
       prefsProvider.overrideWithValue(prefs),
@@ -56,25 +55,14 @@ Future<void> main() async {
     ],
   );
 
-  void markDone(String taskId) {
-    final data = container.read(appProvider);
-    Task? t;
-    for (final x in data.tasks) {
-      if (x.id == taskId) {
-        t = x;
-        break;
-      }
-    }
-    if (t == null) return;
-    final v = t.kind == TaskKind.measure ? t.target : 1.0;
-    container.read(appProvider.notifier).setValue(t, v);
-  }
+  void reply(ReminderReply r) =>
+      container.read(appProvider.notifier).answerReminder(r);
 
-  NotificationService.onCheck = markDone;
-  // Se l'app e' stata aperta toccando "Fatto" da chiusa: marca ora.
+  NotificationService.onReply = reply;
+  // Se l'app e' stata aperta da chiusa toccando un pulsante: segna ora.
   try {
-    final pending = await notif.pendingCheckOnLaunch();
-    if (pending != null) markDone(pending);
+    final pending = await notif.pendingReplyOnLaunch();
+    if (pending != null) reply(pending);
   } catch (_) {}
 
   runApp(

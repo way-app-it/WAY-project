@@ -273,12 +273,7 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           Positioned.fill(child: RewardLayer(controller: fx)),
           AnimatedBuilder(
             animation: fx,
-            builder: (_, __) => Stack(
-              children: [
-                RewardCardView(card: fx.card),
-                IslandBanner(notification: fx.notification),
-              ],
-            ),
+            builder: (_, __) => RewardCardView(card: fx.card),
           ),
         ],
       ),
