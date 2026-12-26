@@ -62,7 +62,6 @@ class AppData {
     this.ledger = const {},
     this.ledgerPct = const {},
     this.reviewed = const {},
-    this.lastLifecycleDay = '',
     this.hiddenDay = '',
     this.hidden = const [],
     this.presentDays = const {},
@@ -124,9 +123,6 @@ class AppData {
 
   /// dataKey dei giorni gia' rivisti (una review per giorno).
   final Set<String> reviewed;
-
-  /// Ultimo giorno processato per i contatori del ciclo di vita.
-  final String lastLifecycleDay;
 
   /// Task nascoste manualmente (swipe) e il giorno a cui si riferiscono.
   final String hiddenDay;
@@ -232,7 +228,6 @@ class AppData {
     Map<String, double>? ledger,
     Map<String, int>? ledgerPct,
     Set<String>? reviewed,
-    String? lastLifecycleDay,
     String? hiddenDay,
     List<String>? hidden,
     Set<String>? presentDays,
@@ -261,7 +256,6 @@ class AppData {
       ledger: ledger ?? this.ledger,
       ledgerPct: ledgerPct ?? this.ledgerPct,
       reviewed: reviewed ?? this.reviewed,
-      lastLifecycleDay: lastLifecycleDay ?? this.lastLifecycleDay,
       hiddenDay: hiddenDay ?? this.hiddenDay,
       hidden: hidden ?? this.hidden,
       presentDays: presentDays ?? this.presentDays,
@@ -294,7 +288,6 @@ class AppData {
         'ledger': ledger,
         'ledgerPct': ledgerPct,
         'reviewed': reviewed.toList(),
-        'lastLifecycleDay': lastLifecycleDay,
         'hiddenDay': hiddenDay,
         'hidden': hidden,
         'presentDays': presentDays.toList(),
@@ -378,7 +371,6 @@ class AppData {
       reviewed: ((j['reviewed'] as List<dynamic>? ?? const [])
           .map((e) => e as String)
           .toSet()),
-      lastLifecycleDay: j['lastLifecycleDay'] as String? ?? '',
       hiddenDay: j['hiddenDay'] as String? ?? '',
       hidden: ((j['hidden'] as List<dynamic>? ?? const [])
           .map((e) => e as String)

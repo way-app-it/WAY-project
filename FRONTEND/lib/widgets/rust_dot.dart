@@ -93,7 +93,7 @@ class RustDot extends ConsumerWidget {
                 ),
               ]),
               const SizedBox(height: 14),
-              _bar(c, 1 - rust),
+              _bar(c, 1 - rust, data.reviewable(task)),
               const SizedBox(height: 8),
               Text(context.s.healthPct(health),
                   style: WayFonts.ui(
@@ -107,6 +107,16 @@ class RustDot extends ConsumerWidget {
                         left),
                 style: WayFonts.mono(size: 11, color: c.inkSoft, height: 1.5),
               ),
+              if (data.reviewable(task)) ...[
+                const SizedBox(height: 10),
+                Text(
+                  data.reconfigReady(task)
+                      ? context.s.reviewOpen(SabusScoring.reviewHealthPct)
+                      : context.s.reviewAt(SabusScoring.reviewHealthPct),
+                  style:
+                      WayFonts.mono(size: 11, color: c.inkSoft, height: 1.5),
+                ),
+              ],
               const SizedBox(height: 14),
               Align(
                 alignment: Alignment.centerRight,
@@ -126,14 +136,28 @@ class RustDot extends ConsumerWidget {
     );
   }
 
-  Widget _bar(dynamic c, double health) => ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: LinearProgressIndicator(
-          value: health.clamp(0.0, 1.0),
-          minHeight: 7,
-          backgroundColor: c.surface3,
-          valueColor: AlwaysStoppedAnimation(
-              health > 0.5 ? c.easy : (health > 0.25 ? c.media : c.hard)),
+  /// Barra della salute; [threshold] = tacca dove si sblocca la review.
+  Widget _bar(dynamic c, double health, bool threshold) {
+    final bar = ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: LinearProgressIndicator(
+        value: health.clamp(0.0, 1.0),
+        minHeight: 7,
+        backgroundColor: c.surface3,
+        valueColor: AlwaysStoppedAnimation(
+            health > 0.5 ? c.easy : (health > 0.25 ? c.media : c.hard)),
+      ),
+    );
+    if (!threshold) return bar;
+    return SizedBox(
+      height: 13,
+      child: Stack(alignment: Alignment.center, children: [
+        bar,
+        Align(
+          alignment: const Alignment(1 - 2 * SabusScoring.reviewRust, 0),
+          child: Container(width: 2, height: 13, color: c.ink),
         ),
-      );
+      ]),
+    );
+  }
 }

@@ -122,7 +122,13 @@ extension SabusScoring on AppData {
   // PIU' un segnale di margine dove si puo' misurare.
   static const double earlyOverTarget = 1.5; // number: almeno +50% sul target
   static const double earlyWindowShare = 0.3; // a orario: entro il primo 30% della finestra
-  static const int failThreshold = 3; // fallimenti per la riconfigurazione
+  // Ruggine che sblocca la review (salute al 40%): da pulita sono 3 mancate di
+  // fila (0,30 -> 0,51 -> 0,66) oppure 5 giorni alternando no e si', perche'
+  // una riuscita isolata non ripara ([rustRepairRun]).
+  static const double reviewRust = 0.6;
+
+  /// [reviewRust] come la vede l'utente: salute in percento.
+  static int get reviewHealthPct => ((1 - reviewRust) * 100).round();
   static const double overshootCapK = 0.3; // tetto dell'overshoot medio misurato
   // Soglie dei segnali che mettono in evidenza "Sali ora" (tarabili).
   static const double hintOvershoot = 0.15; // superamento medio del target >= 15%
@@ -557,12 +563,6 @@ extension SabusScoring on AppData {
     return n;
   }
 
-  /// Fallimenti che mancano alla riconfigurazione.
-  int reconfigRemaining(Task t) {
-    final r = failThreshold - t.fail;
-    return r < 0 ? 0 : r;
-  }
-
   bool upgradeReady(Task t) =>
       _upgradeEligible(t) && derivedStreak(t) >= upgradeThreshold(t);
 
@@ -601,19 +601,25 @@ extension SabusScoring on AppData {
     return now.hour * 60 + now.minute >= t.endMin;
   }
 
-  /// Fallimenti "live": lo storico piu' il fallimento di oggi se la finestra e'
-  /// gia' passata (su un giorno presente). Cosi' la riconfigurazione e' pronta
-  /// appena la task esce dalla finestra, non il giorno dopo.
-  int derivedFail(Task t) =>
-      t.fail +
-      (wasPresent(Dates.today()) && windowPassedToday(t) ? 1 : 0);
+  /// La task prevede la review? Quelle di pack non si riconfigurano
+  /// liberamente (sono immutabili); l'astinenza ha la sua curva.
+  bool reviewable(Task t) =>
+      !t.isPackTask && t.kind != TaskKind.abstinence && !t.archived;
 
-  // Le task di pack non si riconfigurano liberamente (sono immutabili).
+  /// Review sbloccata: la ruggine ha raggiunto [reviewRust]. Usa la ruggine
+  /// viva, quindi scatta appena la finestra di oggi passa a vuoto.
   bool reconfigReady(Task t) =>
-      !t.isPackTask &&
-      t.kind != TaskKind.abstinence &&
-      !t.archived &&
-      derivedFail(t) >= failThreshold;
+      reviewable(t) && derivedRust(t) >= reviewRust;
+
+  /// Giorno da cui la ruggine riparte dopo una review fatta oggi. Se oggi e'
+  /// gia' fallito riparte da domani: quella mancata fa parte di cio' che la
+  /// review ha appena ripulito, non deve ricomparire.
+  DateTime cleanRustFrom(Task t) {
+    final today = Dates.today();
+    final failed = windowPassedToday(t) ||
+        (t.kind == TaskKind.maintenance && _rustOutcome(t, today) == false);
+    return failed ? Dates.addDays(today, 1) : today;
+  }
 
   /// C'e' un'azione di evoluzione pendente (archivia/riconfigura/upgrade)?
   /// Usata per NON bloccare la card quando esce dalla finestra: review e
@@ -1254,8 +1260,13 @@ extension SabusScoring on AppData {
   /// Crescita asintotica sui mancati; la riparazione parte SOLO con consistenza
   /// (>= [rustRepairRun] riuscite di fila), cosi' completamenti sparsi non
   /// ripuliscono una task inconsistente da settimane.
-  double foldRust(Task t) =>
-      foldRustUpTo(t, Dates.addDays(Dates.today(), -1));
+  double foldRust(Task t) {
+    final yesterday = Dates.addDays(Dates.today(), -1);
+    // Ripulita oggi: lo storico fino a ieri non conta piu'.
+    final since = t.rustSince;
+    if (since != null && Dates.dayOf(since).isAfter(yesterday)) return 0;
+    return foldRustUpTo(t, yesterday);
+  }
 
   /// Come [foldRust] ma folda fino a [last] INCLUSO: serve a ricostruire la
   /// ruggine com'era a fine di un giorno passato (grafico retroattivo).
@@ -1268,10 +1279,12 @@ extension SabusScoring on AppData {
 
   double _foldRustUpTo(Task t, DateTime last) {
     var day = Dates.addDays(last, -rustWindowDays);
-    // Àncora del level down: il fold riparte da capo da qui (foglio pulito).
-    final anchor = t.rustSince;
-    if (anchor != null && Dates.dayOf(anchor).isAfter(day)) {
-      day = Dates.dayOf(anchor);
+    // Àncore delle review: il fold riparte da capo dall'ultima (foglio
+    // pulito). Quelle successive a [last] non contano: quel giorno la ruggine
+    // c'era ancora e lo storico non si riscrive.
+    for (final a in [...t.rustResets, if (t.rustSince != null) t.rustSince!]) {
+      final d = Dates.dayOf(a);
+      if (d.isAfter(day) && !d.isAfter(last)) day = d;
     }
     var r = 0.0;
     var run = 0;
@@ -1301,6 +1314,11 @@ extension SabusScoring on AppData {
   double derivedRust(Task t) {
     var r = t.rust;
     final today = Dates.today();
+    // Review fatta dopo la mancata di oggi: si riparte da domani.
+    final since = t.rustSince;
+    if (since != null && Dates.dayOf(since).isAfter(today)) {
+      return r.clamp(0.0, 1.0);
+    }
     if (wasPresent(today) && _rustOutcome(t, today) == true) {
       if (_runBefore(t, today) + 1 >= rustRepairRun) {
         r = r - rustRepairK * repairBoost(t, today);

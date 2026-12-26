@@ -219,6 +219,22 @@ class S {
       'Rusty: today it is worth ×$weight (skipping costs more, doing it pays more) and it pauses part of your consistency bonus. To remove the rust: ~$left ${left == 1 ? 'completion' : 'completions'} in a row.',
       'Descuidada: hoy vale ×$weight (saltarla cuesta más, hacerla rinde más) y pausa parte del bono de constancia. Hace falta constancia para limpiarla: ~$left ${left == 1 ? 'completado' : 'completados'} seguidos.',
       'Négligée : aujourd’hui elle vaut ×$weight (la sauter coûte plus, la faire rapporte plus) et met en pause une partie du bonus de constance. Il faut de la constance pour la nettoyer : ~$left ${left == 1 ? 'réussite' : 'réussites'} d’affilée.');
+  /// Soglia della review, nella spia della salute (sotto soglia o no).
+  String reviewAt(int health) => _p(
+      'Se la salute scende al $health% puoi rivederla: la rendi più facile o scendi di livello, e la ruggine si azzera.',
+      'If health drops to $health% you can review it: make it easier or level down, and the rust is cleared.',
+      'Si la salud baja al $health% puedes revisarla: la haces más fácil o bajas de nivel, y el óxido se borra.',
+      'Si la santé tombe à $health %, tu peux la revoir : rends-la plus facile ou descends d’un niveau, et la rouille disparaît.');
+  String reviewOpen(int health) => _p(
+      'La salute è scesa al $health% o meno: tocca Rivedi sulla card per renderla più facile o scendere di livello. La ruggine si azzera.',
+      'Health is at $health% or below: tap Review on the card to make it easier or level down. The rust is cleared.',
+      'La salud está al $health% o menos: toca Revisar en la tarjeta para hacerla más fácil o bajar de nivel. El óxido se borra.',
+      'La santé est à $health % ou moins : touche Revoir sur la carte pour la rendre plus facile ou descendre d’un niveau. La rouille disparaît.');
+  String get reviewCleansRust => _p(
+      'Quando confermi, la ruggine si azzera e la task riparte pulita.',
+      'When you confirm, the rust is cleared and the task starts fresh.',
+      'Al confirmar, el óxido se borra y la tarea empieza de cero.',
+      'Quand tu confirmes, la rouille disparaît et la tâche repart à neuf.');
   String get yourEnvironments => _p('I tuoi ambienti', 'Your places',
       'Tus entornos', 'Tes lieux');
   String get envExplain => _p(
