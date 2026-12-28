@@ -831,11 +831,11 @@ class S {
       'One day, or the average of 3 or 7: choose at the top.',
       'Un día, o la media de 3 o 7: elige arriba.',
       'Un jour, ou la moyenne de 3 ou 7 : choisis en haut.');
-  String get guideBefore => _p(
-      'La media dei giorni subito prima di quelli che vedi. Se la curva sta sopra, stai facendo meglio di prima.',
-      'The average of the days just before the ones you see. If the curve is above it, you are doing better than before.',
-      'La media de los días justo antes de los que ves. Si la curva está por encima, vas mejor que antes.',
-      'La moyenne des jours juste avant ceux affichés. Si la courbe est au-dessus, tu fais mieux qu’avant.');
+  String get guideAverage => _p(
+      'La media dei giorni che vedi, la stessa del numero grande.',
+      'The average of the days you see, the same as the big number.',
+      'La media de los días que ves, la misma del número grande.',
+      'La moyenne des jours affichés, la même que le grand nombre.');
   String get guideEnv => _p(
       'Hai cambiato ambiente. Tocca il punto per vedere quale.',
       'You changed place. Tap the point to see which one.',
