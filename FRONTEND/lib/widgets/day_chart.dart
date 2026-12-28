@@ -15,16 +15,33 @@ import '../theme/way_theme.dart';
 /// una linea verticale e l'icona [envIcon] (il nome si legge al tocco), cosi' un salto nel trend ha il suo contesto.
 ///
 /// [tone] e' il bonus effettivo di quel giorno (frazione): da' il colore alla
-/// curva, se il grafico ha un [ScrollDayChart.toneColor].
+/// curva, se il grafico ha un [ScrollDayChart.toneColor], o ai pallini con
+/// [ScrollDayChart.dotColor].
+///
+/// [guide] e' il riferimento di quel giorno: i punti che ce l'hanno formano
+/// una linea tratteggiata che si muove con la curva.
 class DayPoint {
   const DayPoint(this.day, this.value,
-      {this.tone = 0, this.cutBefore = 0, this.envChange, this.envIcon});
+      {this.tone = 0,
+      this.cutBefore = 0,
+      this.envChange,
+      this.envIcon,
+      this.guide});
   final DateTime day;
   final double value;
   final double tone;
   final int cutBefore;
   final String? envChange;
   final IconData? envIcon;
+  final double? guide;
+
+  DayPoint withScore({required double tone, double? guide}) =>
+      DayPoint(day, value,
+          tone: tone,
+          cutBefore: cutBefore,
+          envChange: envChange,
+          envIcon: envIcon,
+          guide: guide);
 }
 
 /// Costruisce i punti da [first] a [last]: tiene solo i giorni per cui
@@ -83,7 +100,7 @@ const List<int> kAggLevels = [1, 2, 3, 5, 7, 14, 30, 60, 90];
 /// (0 = il piu' recente), cosi' i giorni esclusi non occupano spazio.
 class _Bucket {
   _Bucket(this.start, this.end, this.value, this.tone, this.first, this.last,
-      [this.envChange]);
+      [this.envChange, this.guide]);
   final int start, end; // offset inclusi (start <= end)
   final double value;
   final double tone;
@@ -91,6 +108,9 @@ class _Bucket {
 
   /// Ultimo ambiente in cui si entra dentro il punto (null se nessun cambio).
   final String? envChange;
+
+  /// Media dei [DayPoint.guide] dei suoi giorni (null = nessuno).
+  final double? guide;
   double get center => (start + end) / 2;
 }
 
@@ -115,6 +135,8 @@ class ScrollDayChart extends StatefulWidget {
     this.format,
     this.color,
     this.toneColor,
+    this.dotColor,
+    this.openLast = false,
     this.onWindowChanged,
     this.emptyLabel,
     this.fixedScale = false,
@@ -134,6 +156,14 @@ class ScrollDayChart extends StatefulWidget {
 
   /// Colore della curva per un certo [DayPoint.tone]. Null = [color].
   final Color Function(double tone)? toneColor;
+
+  /// Colore di ogni pallino per il suo [DayPoint.tone]. La curva resta di
+  /// [color] e fa da filo: fra un giorno e l'altro il voto puo' ribaltarsi, e
+  /// sfumarlo lungo la linea lo renderebbe illeggibile.
+  final Color Function(double tone)? dotColor;
+
+  /// L'ultimo punto e' un anello vuoto: la giornata e' ancora in corso.
+  final bool openLast;
 
   /// Indici [start, end] (inclusi) dei giorni visibili, per riassunti esterni.
   final void Function(int start, int end)? onWindowChanged;
@@ -349,7 +379,8 @@ class _ScrollDayChartState extends State<ScrollDayChart>
           final end = math.min(start + size - 1, _n - 1);
           var sum = 0.0;
           var tone = 0.0;
-          var k = 0;
+          var guide = 0.0;
+          var k = 0, g = 0;
           String? env;
           for (var o = start; o <= end; o++) {
             final p = pts[_n - 1 - o];
@@ -358,9 +389,18 @@ class _ScrollDayChartState extends State<ScrollDayChart>
             // Offset crescente = piu' vecchio: tiene il cambio piu' recente.
             env ??= p.envChange;
             tone += p.tone;
+            final pg = p.guide;
+            if (pg != null) {
+              guide += pg;
+              g++;
+            }
           }
-          out.add(_Bucket(start, end, sum / k, tone / k, pts[_n - 1 - end].day,
-              pts[_n - 1 - start].day, env));
+          // Un voto medio su piu' giorni oscilla meno di quello di un giorno
+          // solo: diviso per la radice resta sulla stessa scala, e una
+          // settimana tutta appena sopra vale piu' di un giorno appena sopra.
+          final t = widget.dotColor == null ? tone / k : tone / math.sqrt(k);
+          out.add(_Bucket(start, end, sum / k, t, pts[_n - 1 - end].day,
+              pts[_n - 1 - start].day, env, g == 0 ? null : guide / g));
         }
         return out;
       });
@@ -610,6 +650,8 @@ class _ScrollDayChartState extends State<ScrollDayChart>
                             months: months,
                             line: line,
                             toneColor: widget.toneColor,
+                            dotColor: widget.dotColor,
+                            openLast: widget.openLast,
                             env: c.advice,
                             grid: c.line,
                             // In Andamento la guida e' la media: va letta.
@@ -761,6 +803,8 @@ class _DayChartPainter extends CustomPainter {
     required this.months,
     required this.line,
     required this.toneColor,
+    required this.dotColor,
+    required this.openLast,
     required this.env,
     required this.grid,
     required this.guideLine,
@@ -794,7 +838,8 @@ class _DayChartPainter extends CustomPainter {
   final String Function(double) fmt;
   final String Function(int) cutLabel;
   final List<String> months;
-  final Color Function(double)? toneColor;
+  final Color Function(double)? toneColor, dotColor;
+  final bool openLast;
   final Color line, env, grid, guideLine, surface, ink, faint;
 
   @override
@@ -908,6 +953,38 @@ class _DayChartPainter extends CustomPainter {
       }
     }
 
+    // Riferimento che si muove: stesso passaggio fra i livelli della curva.
+    void movingGuide(List<_Bucket> bs, double alpha) {
+      if (alpha <= 0.02) return;
+      final path = Path();
+      var started = false;
+      for (final b in bs.reversed) {
+        final v = b.guide;
+        if (v == null) continue;
+        final p = Offset(xAt(b.center), yAt(v));
+        started ? path.lineTo(p.dx, p.dy) : path.moveTo(p.dx, p.dy);
+        started = true;
+      }
+      final paint = Paint()
+        ..color = guideLine.withValues(alpha: guideLine.a * alpha)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2;
+      final dashes = Path();
+      for (final m in path.computeMetrics()) {
+        for (var d = 0.0; d < m.length; d += 6) {
+          dashes.addPath(m.extractPath(d, d + 3), Offset.zero);
+        }
+      }
+      canvas.drawPath(dashes, paint);
+    }
+
+    if (identical(fine, coarse)) {
+      movingGuide(fine, 1);
+    } else {
+      movingGuide(fine, 1 - e);
+      movingGuide(coarse, e);
+    }
+
     // Linea continua (i giorni esclusi non occupano spazio; il taglio e'
     // segnato sotto). Disegnata dal piu' vecchio al piu' recente.
     final pts = <Offset>[];
@@ -956,24 +1033,41 @@ class _DayChartPainter extends CustomPainter {
             ..color = tint.at(x0)
             ..shader = x1 > x0 ? tint.shader(1) : null
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
+            ..strokeWidth = dotColor == null ? 2 : 1.4
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round);
       // Pallini: quelli fini svaniscono, quelli aggregati compaiono.
+      void dot(Offset p, double tone, double alpha, {required bool newest}) {
+        if (p.dx < -6 || p.dx > size.width + 6) return;
+        final col = dotColor?.call(tone) ?? tint.at(p.dx);
+        if (newest && openLast) {
+          // Dentro la card: attaccato al bordo l'anello verrebbe tagliato.
+          final at = Offset(math.min(p.dx, size.width - 5), p.dy);
+          canvas.drawCircle(
+              at, 4, Paint()..color = surface.withValues(alpha: alpha));
+          canvas.drawCircle(
+              at,
+              4,
+              Paint()
+                ..color = col.withValues(alpha: alpha)
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 2);
+          return;
+        }
+        canvas.drawCircle(p, dotColor == null ? 2.2 : 3,
+            Paint()..color = col.withValues(alpha: alpha));
+      }
+
       final fineA = identical(fine, coarse) ? 1.0 : 1 - e;
       if (fineA > 0.02) {
-        for (final p in pts) {
-          if (p.dx < -6 || p.dx > size.width + 6) continue;
-          canvas.drawCircle(p, 2.2,
-              Paint()..color = tint.at(p.dx).withValues(alpha: fineA));
+        for (var i = 0; i < pts.length; i++) {
+          dot(pts[i], tones[i], fineA, newest: i == pts.length - 1);
         }
       }
       if (!identical(fine, coarse) && e > 0.02) {
         for (final b in coarse) {
-          final x = xAt(b.center);
-          if (x < -6 || x > size.width + 6) continue;
-          canvas.drawCircle(Offset(x, yAt(b.value)), 2.2,
-              Paint()..color = tint.at(x).withValues(alpha: e));
+          dot(Offset(xAt(b.center), yAt(b.value)), b.tone, e,
+              newest: identical(b, coarse.first));
         }
       }
     }
@@ -1105,7 +1199,7 @@ class _DayChartPainter extends CustomPainter {
           Offset(px, py),
           4,
           Paint()
-            ..color = toneColor?.call(b.tone) ?? line
+            ..color = (dotColor ?? toneColor)?.call(b.tone) ?? line
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
       String dm(DateTime d) => '${d.day}/${d.month}';

@@ -21,6 +21,7 @@ import '../fx/fx_controller.dart';
 import '../fx/haptics.dart';
 import '../fx/reward.dart';
 import '../models/app_data.dart';
+import '../models/day_rating.dart';
 import '../models/models.dart';
 import '../state/providers.dart';
 import '../theme/way_theme.dart';
@@ -28,6 +29,7 @@ import '../widgets/common.dart';
 import '../widgets/progress_ring.dart';
 import '../widgets/rust_bonus_card.dart';
 import '../widgets/rust_dot.dart';
+import '../widgets/trend_parts.dart' show trendNum;
 import '../widgets/week_glance.dart';
 
 /// Home: dove si esegue. Le task non si creano qui, si registrano.
@@ -425,6 +427,7 @@ class _TodayCard extends StatelessWidget {
     final c = context.c;
     final today = Dates.today();
     final recent = glancePoints(data);
+    final goal = data.averageGoal();
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -438,7 +441,13 @@ class _TodayCard extends StatelessWidget {
         children: [
           Row(
         children: [
-          ProgressRing(key: ringKey, percent: score, bonus: bonus),
+          ProgressRing(
+            key: ringKey,
+            percent: score,
+            bonus: bonus,
+            mark: goal?.percent?.round(),
+            markColor: c.ink,
+          ),
           const SizedBox(width: 18),
           Expanded(
             child: Column(
@@ -455,6 +464,10 @@ class _TodayCard extends StatelessWidget {
                   context.s.doneOfTotal(done, total),
                   style: WayFonts.display(size: 16, color: c.ink),
                 ),
+                if (goal != null) ...[
+                  const SizedBox(height: 3),
+                  _AverageGoalText(goal: goal),
+                ],
                 const SizedBox(height: 9),
                 Wrap(
                   spacing: 8,
@@ -514,6 +527,36 @@ class _TodayCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// La tappa prima del 100%: superare la media recente.
+class _AverageGoalText extends StatelessWidget {
+  const _AverageGoalText({required this.goal});
+  final DayGoal goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = context.s;
+    final style = WayFonts.ui(size: 12.5, color: c.inkSoft, height: 1.35);
+    // Mai "0 punti": sotto il decimo mancante o superato c'e' comunque un
+    // passo.
+    String gap(double v) => trendNum(v < 0.1 ? 0.1 : v);
+    if (!goal.beaten) {
+      return Text(s.averageLeftToday(gap(goal.average - goal.points)),
+          style: style);
+    }
+    return Text.rich(TextSpan(style: style, children: [
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: Icon(Icons.check_rounded, size: 14, color: c.accent),
+        ),
+      ),
+      TextSpan(text: s.averageBeatenBy(gap(goal.points - goal.average))),
+    ]));
   }
 }
 

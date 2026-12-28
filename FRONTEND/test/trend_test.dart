@@ -9,6 +9,7 @@ import 'package:way/data/dates.dart';
 import 'package:way/data/seed.dart';
 import 'package:way/l10n/strings.dart';
 import 'package:way/models/app_data.dart';
+import 'package:way/models/day_rating.dart';
 import 'package:way/models/models.dart';
 import 'package:way/models/trend.dart';
 import 'package:way/screens/habit_trend_screen.dart';
@@ -253,53 +254,6 @@ void main() {
     });
   });
 
-  group('giorni visibili nel grafico', () {
-    List<double> v(int n, double Function(int i) f) => List.generate(n, f);
-
-    test('si confrontano con altrettanti giorni subito prima', () {
-      final r = visibleTrend(v(100, (i) => i < 60 ? 10 : 20), 60, 99,
-          lastIsToday: false);
-      expect(r.now, 20);
-      expect(r.compare.before, 10);
-      expect(r.beforeDays, 40);
-    });
-
-    test('con meno storico usano i giorni che ci sono, e lo dicono', () {
-      final r = visibleTrend(v(52, (i) => i < 12 ? 10 : 20), 12, 51,
-          lastIsToday: false);
-      expect(r.compare.delta, 10);
-      expect(r.beforeDays, 12);
-    });
-
-    test('storico tutto a schermo: ultime due settimane', () {
-      final r = visibleTrend(v(28, (i) => i < 14 ? 10 : 20), 0, 27,
-          lastIsToday: false);
-      expect(r.now, 15);
-      expect(r.compare.delta, 10);
-      expect(r.beforeDays, isNull);
-    });
-
-    test('pochi giorni o inizio dello storico: nessun confronto', () {
-      expect(
-          visibleTrend(v(20, (_) => 10), 0, 19, lastIsToday: false)
-              .compare
-              .delta,
-          isNull);
-      expect(
-          visibleTrend(v(100, (_) => 10), 0, 39, lastIsToday: false)
-              .compare
-              .delta,
-          isNull);
-    });
-
-    test('oggi non entra nella media, se non e\' l\'unico giorno', () {
-      final r = visibleTrend(v(10, (i) => i == 9 ? 0 : 10), 0, 9,
-          lastIsToday: true);
-      expect(r.now, 10);
-      expect(visibleTrend([4], 0, 0, lastIsToday: true).now, 4);
-    });
-  });
-
   group('cambio di livello del grafico', () {
     late (int, int) seen;
     final points = [
@@ -409,13 +363,17 @@ void main() {
           (w) => w is InfoButton && w.title == s.chartHowTo));
       await tester.pumpAndSettle();
       expect(find.text(s.guideEnv), findsOneWidget);
-      expect(find.text(s.chartLegendBody), findsOneWidget);
+      expect(find.text(s.ratingInfo), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(s.metricBonus));
+      expect(find.textContaining(s.pointsToday), findsOneWidget);
+      await tester.tap(find.text(s.chartBonusColor));
       await tester.pumpAndSettle();
-      expect(find.textContaining(s.bonusPerDay), findsOneWidget);
+      expect(find.textContaining(s.pointsToday), findsOneWidget);
+      await tester.tap(find.text(s.chartBonusOnly));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(s.bonusOfToday), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
     await tester.pump(const Duration(seconds: 3));
@@ -474,7 +432,8 @@ void main() {
     final chart = find.byType(ScrollDayChart);
     final back = find.descendant(
         of: chart, matching: find.text(const S(AppLang.it).backToToday));
-    double? guide(WidgetTester t) => t.widget<ScrollDayChart>(chart).guide;
+    List<DayPoint> points(WidgetTester t) =>
+        t.widget<ScrollDayChart>(chart).points;
 
     Future<void> scrollBack(WidgetTester tester) async {
       await tester.timedDrag(
@@ -484,17 +443,30 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    testWidgets('la linea della media resta fino all\'inizio dello storico',
+    testWidgets('la media c\'e\' per ogni giorno dopo la prima settimana',
         (tester) async {
       await _pump(tester, await _container(long()), const TrendScreen());
       await tester.pumpAndSettle();
-      expect(guide(tester), isNotNull);
-      for (var i = 0; i < 6; i++) {
-        await scrollBack(tester);
-        expect(guide(tester), isNotNull);
-        expect(find.textContaining(trendNum(guide(tester)!), findRichText: true),
-            findsWidgets);
-      }
+      final pts = points(tester);
+      expect(pts.take(kReferenceMinDays).every((p) => p.guide == null), isTrue);
+      expect(pts.skip(kReferenceMinDays).every((p) => p.guide != null), isTrue);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('scorrendo si valuta il giorno a destra, non piu\' oggi',
+        (tester) async {
+      const s = S(AppLang.it);
+      await _pump(tester, await _container(long()), const TrendScreen());
+      await tester.pumpAndSettle();
+      expect(find.textContaining(s.pointsToday), findsOneWidget);
+      await scrollBack(tester);
+      expect(find.textContaining(s.pointsToday), findsNothing);
+      final range = tester
+          .widgetList<Text>(find.descendant(of: chart, matching: find.byType(Text)))
+          .map((t) => t.data ?? '')
+          .firstWhere((t) => t.contains(' – '));
+      final day = range.split(' – ').last.split(' ').take(2).join(' ');
+      expect(find.textContaining(s.pointsOnDay(day)), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
     });
 
