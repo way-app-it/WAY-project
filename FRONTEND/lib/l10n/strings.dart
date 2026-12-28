@@ -353,10 +353,10 @@ class S {
           'La rouille le met en pause : elle grandit quand tu sautes une tâche et s’additionne, donc une ou deux tâches négligées suffisent à en bloquer l’essentiel. Si tes séries dépassent le plafond, cette marge en absorbe un peu.\n\n'
           'Pour l’enlever, fais la tâche plusieurs fois d’affilée. Dépasser l’objectif ou la faire juste après le déclencheur l’enlève plus vite.');
   String bonusState(int active, int paused) => _p(
-      'Bonus +$active%${paused > 0 ? ', +$paused% in pausa' : ''}',
-      'Bonus +$active%${paused > 0 ? ', +$paused% paused' : ''}',
-      'Bonus +$active%${paused > 0 ? ', +$paused% en pausa' : ''}',
-      'Bonus +$active %${paused > 0 ? ', +$paused % en pause' : ''}');
+      'Bonus +$active%${paused > 0 ? ', la ruggine ne toglie il $paused%' : ''}',
+      'Bonus +$active%${paused > 0 ? ', rust takes $paused% of it' : ''}',
+      'Bonus +$active%${paused > 0 ? ', el óxido quita el $paused%' : ''}',
+      'Bonus +$active %${paused > 0 ? ', la rouille en enlève $paused %' : ''}');
 
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
@@ -836,16 +836,14 @@ class S {
       _p('Bonus di oggi', 'Today’s bonus', 'Bonus de hoy', 'Bonus du jour');
   String bonusActivePart(int n) =>
       _p('$n attivo', '$n active', '$n activo', '$n actif');
-  String bonusPausedPart(int n) =>
-      _p('$n in pausa', '$n paused', '$n en pausa', '$n en pause');
   String get bonusCarriers => _p('Task con bonus', 'Bonus tasks',
       'Tareas con bonus', 'Tâches avec bonus');
   String get bonusBrakes => _p('Task arrugginite', 'Rusted tasks',
       'Tareas oxidadas', 'Tâches rouillées');
   String bonusEarned(int n) =>
       _p('+$n guadagnati', '+$n earned', '+$n ganados', '+$n gagnés');
-  String bonusLost(int n) => _p('−$n per la ruggine', '−$n from rust',
-      '−$n por el óxido', '−$n à cause de la rouille');
+  String bonusLost(int pct) => _p('−$pct% del bonus', '−$pct% of the bonus',
+      '−$pct% del bonus', '−$pct % du bonus');
   String get bonusNoCarriers => _p(
       'Nessuna serie attiva: il bonus parte da 3 di fila.',
       'No active streak: the bonus starts at 3 in a row.',
