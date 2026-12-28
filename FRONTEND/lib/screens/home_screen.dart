@@ -426,7 +426,7 @@ class _TodayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final today = Dates.today();
-    final week = lastWeekPoints(data);
+    final recent = glancePoints(data);
     final goal = data.averageGoal();
     return Container(
       padding: const EdgeInsets.all(18),

@@ -797,8 +797,8 @@ class S {
       _p('$v in meno', '$v less', '$v menos', '$v de moins');
   String get pointsPerDay => _p('punti al giorno', 'points a day',
       'puntos al día', 'points par jour');
-  String get lastWeek => _p('Ultimi 7 giorni', 'Last 7 days',
-      'Últimos 7 días', '7 derniers jours');
+  String lastDays(int n) => _p('Ultimi $n giorni', 'Last $n days',
+      'Últimos $n días', '$n derniers jours');
   String get onAverage => _p('in media', 'on average', 'de media', 'en moyenne');
   String pointsUnit(String v) =>
       _p('$v punti', '$v points', '$v puntos', '$v points');
@@ -886,10 +886,10 @@ class S {
   String get chartHowTo => _p('Come si legge', 'How to read it',
       'Cómo se lee', 'Comment le lire');
   String get guideDots => _p(
-      'Ogni pallino è un giorno, oppure la media di 3 o 7 giorni: lo scegli in alto.',
-      'Each dot is one day, or the average of 3 or 7 days: you choose at the top.',
-      'Cada punto es un día, o la media de 3 o 7 días: lo eliges arriba.',
-      'Chaque point est un jour, ou la moyenne de 3 ou 7 jours : tu choisis en haut.');
+      'Un giorno, o la media di 3 o 7: scegli in alto.',
+      'One day, or the average of 3 or 7: choose at the top.',
+      'Un día, o la media de 3 o 7: elige arriba.',
+      'Un jour, ou la moyenne de 3 ou 7 : choisis en haut.');
   String get guideAverage => _p(
       'La media delle 2 settimane prima di ogni giorno.',
       'The average of the 2 weeks before each day.',
