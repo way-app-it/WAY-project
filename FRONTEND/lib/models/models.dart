@@ -588,16 +588,26 @@ class Task {
       );
 
   /// Data (chiave) da cui lo snapshot [i] non vale piu'. Gli snapshot salvati
-  /// prima che la data venisse registrata non ce l'hanno: per l'ultimo si usa
-  /// [streakSince] (l'upgrade lo sposta a quel giorno), per gli altri non si
-  /// puo' sapere e restano fuori dalla valutazione storica.
+  /// prima che la data venisse registrata non ce l'hanno: per l'ultimo si
+  /// ricava ([_lastLevelUpKey]), per gli altri non si puo' sapere e restano
+  /// fuori dalla valutazione storica.
   String? _snapshotUntil(int i) {
     final u = levelHistory[i]['until'];
     if (u is String) return u;
-    if (i == levelHistory.length - 1 && streakSince != null) {
-      return Dates.key(streakSince!);
-    }
-    return null;
+    return i == levelHistory.length - 1 ? _lastLevelUpKey : null;
+  }
+
+  /// Giorno dell'ultimo level up quando lo snapshot non lo dice. L'upgrade
+  /// porta [streakSince] a quel giorno, ma dopo anche una review lo sposta in
+  /// avanti; [editableUntil] invece lo tocca solo il cambio di livello (12 ore
+  /// dopo). Vale il piu' vecchio dei due.
+  String? get _lastLevelUpKey {
+    final since = streakSince == null ? null : Dates.key(streakSince!);
+    final edit = editableUntil == null
+        ? null
+        : Dates.key(editableUntil!.subtract(const Duration(hours: 12)));
+    if (since == null || edit == null) return since;
+    return edit.compareTo(since) < 0 ? edit : since;
   }
 
   /// Configurazione valida in [day]: se il giorno precede un upgrade, quella
