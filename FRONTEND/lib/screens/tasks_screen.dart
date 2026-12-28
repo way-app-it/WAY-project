@@ -245,8 +245,10 @@ class _VariantRow extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              LevelTag(level: task.level, colors: colors),
+              if (task.shownLevel case final level?) ...[
+                const SizedBox(width: 10),
+                LevelTag(level: level, colors: colors),
+              ],
             ],
           ),
         ),

@@ -341,22 +341,22 @@ class S {
   String get info => _p('Info', 'Info', 'Info', 'Info');
   String get bonusRustInfo => _p(
       'Il bonus nasce dalle serie (da 3 giorni di fila) e da quello che le number fanno oltre il target. Sale in modo lineare: veloce fino al 30%, poi a metà velocità fino al tetto del +60%. Una task da sola arriva al massimo al +30%.\n\n'
-          'La ruggine lo mette in pausa: cresce quando salti una task e conta come somma, quindi una o due task trascurate bastano a fermarne gran parte. Se hai costanza oltre il tetto, quel margine ne assorbe un po\'.\n\n'
+          'La ruggine lo mette in pausa: cresce quando salti una task e conta come somma, quindi una o due task trascurate bastano a fermarne gran parte. Se hai costanza oltre il tetto, quel margine ne assorbe un po\'. Dopo una serie lunga uno sbaglio pesa molto meno.\n\n'
           'Per toglierla completa la task più volte di fila. Superare il target o farla subito dopo il trigger la toglie più in fretta.',
       'The bonus comes from streaks (from 3 days in a row) and from what number tasks do beyond the target. It grows linearly: fast up to 30%, then at half speed up to the +60% cap. A single task can bring +30% at most.\n\n'
-          'Rust pauses it: it grows when you skip a task and adds up, so one or two neglected tasks are enough to stop most of it. If your streaks go beyond the cap, that margin absorbs some of it.\n\n'
+          'Rust pauses it: it grows when you skip a task and adds up, so one or two neglected tasks are enough to stop most of it. If your streaks go beyond the cap, that margin absorbs some of it. After a long streak, one slip weighs much less.\n\n'
           'To remove it, complete the task several times in a row. Beating the target or doing it right after the trigger removes it faster.',
       'El bonus nace de las rachas (desde 3 días seguidos) y de lo que las tareas numéricas hacen más allá del objetivo. Sube de forma lineal: rápido hasta el 30%, luego a mitad de velocidad hasta el tope de +60%. Una sola tarea aporta como máximo +30%.\n\n'
-          'El óxido lo pausa: crece cuando saltas una tarea y se suma, así que una o dos tareas descuidadas bastan para frenar gran parte. Si tus rachas superan el tope, ese margen absorbe un poco.\n\n'
+          'El óxido lo pausa: crece cuando saltas una tarea y se suma, así que una o dos tareas descuidadas bastan para frenar gran parte. Si tus rachas superan el tope, ese margen absorbe un poco. Tras una racha larga, un fallo pesa mucho menos.\n\n'
           'Para quitarlo, completa la tarea varias veces seguidas. Superar el objetivo o hacerla justo después del disparador lo quita más rápido.',
       'Le bonus vient des séries (dès 3 jours d’affilée) et de ce que les tâches chiffrées font au-delà de l’objectif. Il monte de façon linéaire : vite jusqu’à 30 %, puis deux fois moins vite jusqu’au plafond de +60 %. Une seule tâche apporte au plus +30 %.\n\n'
-          'La rouille le met en pause : elle grandit quand tu sautes une tâche et s’additionne, donc une ou deux tâches négligées suffisent à en bloquer l’essentiel. Si tes séries dépassent le plafond, cette marge en absorbe un peu.\n\n'
+          'La rouille le met en pause : elle grandit quand tu sautes une tâche et s’additionne, donc une ou deux tâches négligées suffisent à en bloquer l’essentiel. Si tes séries dépassent le plafond, cette marge en absorbe un peu. Après une longue série, un faux pas pèse bien moins.\n\n'
           'Pour l’enlever, fais la tâche plusieurs fois d’affilée. Dépasser l’objectif ou la faire juste après le déclencheur l’enlève plus vite.');
   String bonusState(int active, int paused) => _p(
-      'Bonus +$active%${paused > 0 ? ', +$paused% in pausa' : ''}',
-      'Bonus +$active%${paused > 0 ? ', +$paused% paused' : ''}',
-      'Bonus +$active%${paused > 0 ? ', +$paused% en pausa' : ''}',
-      'Bonus +$active %${paused > 0 ? ', +$paused % en pause' : ''}');
+      'Bonus +$active%${paused > 0 ? ', la ruggine ne toglie il $paused%' : ''}',
+      'Bonus +$active%${paused > 0 ? ', rust takes $paused% of it' : ''}',
+      'Bonus +$active%${paused > 0 ? ', el óxido quita el $paused%' : ''}',
+      'Bonus +$active %${paused > 0 ? ', la rouille en enlève $paused %' : ''}');
 
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
@@ -796,11 +796,11 @@ class S {
       'Each dot is one day, or the average of 3 or 7 days: you choose at the top.',
       'Cada punto es un día, o la media de 3 o 7 días: lo eliges arriba.',
       'Chaque point est un jour, ou la moyenne de 3 ou 7 jours : tu choisis en haut.');
-  String get guideBefore => _p(
-      'La media dei giorni subito prima di quelli che vedi. Se la curva sta sopra, stai facendo meglio di prima.',
-      'The average of the days just before the ones you see. If the curve is above it, you are doing better than before.',
-      'La media de los días justo antes de los que ves. Si la curva está por encima, vas mejor que antes.',
-      'La moyenne des jours juste avant ceux affichés. Si la courbe est au-dessus, tu fais mieux qu’avant.');
+  String get guideAverage => _p(
+      'La media dei giorni che vedi, la stessa del numero grande.',
+      'The average of the days you see, the same as the big number.',
+      'La media de los días que ves, la misma del número grande.',
+      'La moyenne des jours affichés, la même que le grand nombre.');
   String get guideEnv => _p(
       'Hai cambiato ambiente: l’icona è quella in cui sei entrato. Tocca il punto per leggerne il nome.',
       'You changed environment: the icon is the one you moved to. Tap the point to read its name.',
@@ -836,16 +836,14 @@ class S {
       _p('Bonus di oggi', 'Today’s bonus', 'Bonus de hoy', 'Bonus du jour');
   String bonusActivePart(int n) =>
       _p('$n attivo', '$n active', '$n activo', '$n actif');
-  String bonusPausedPart(int n) =>
-      _p('$n in pausa', '$n paused', '$n en pausa', '$n en pause');
-  String get bonusCarriers => _p('Chi lo porta', 'What brings it',
-      'Quién lo aporta', 'Ce qui l’apporte');
-  String get bonusBrakes => _p('Chi lo frena', 'What holds it back',
-      'Quién lo frena', 'Ce qui le freine');
+  String get bonusCarriers => _p('Task con bonus', 'Bonus tasks',
+      'Tareas con bonus', 'Tâches avec bonus');
+  String get bonusBrakes => _p('Task arrugginite', 'Rusted tasks',
+      'Tareas oxidadas', 'Tâches rouillées');
   String bonusEarned(int n) =>
       _p('+$n guadagnati', '+$n earned', '+$n ganados', '+$n gagnés');
-  String bonusLost(int n) => _p('−$n per la ruggine', '−$n from rust',
-      '−$n por el óxido', '−$n à cause de la rouille');
+  String bonusLost(int pct) => _p('−$pct% del bonus', '−$pct% of the bonus',
+      '−$pct% del bonus', '−$pct % du bonus');
   String get bonusNoCarriers => _p(
       'Nessuna serie attiva: il bonus parte da 3 di fila.',
       'No active streak: the bonus starts at 3 in a row.',
@@ -1568,19 +1566,22 @@ class S {
       'Tu peux l\'ajouter telle quelle, ou créer une variante pour cet environnement : même habitude, avec son horaire, son nom et son niveau.');
   String addToPlace(String place) => _p('Aggiungi a $place', 'Add to $place',
       'Añadir a $place', 'Ajouter à $place');
-  String addVariantToPlace(String name, int level, String place) => _p(
-      'Aggiungi "$name" (LV$level) a $place',
-      'Add "$name" (LV$level) to $place',
-      'Añadir "$name" (LV$level) a $place',
-      'Ajouter « $name » (LV$level) à $place');
+  /// " (LV2)" dopo il nome; niente per chi non ha un livello (astinenza).
+  static String _lv(int? level) => level == null ? '' : ' (LV$level)';
+
+  String addVariantToPlace(String name, int? level, String place) => _p(
+      'Aggiungi "$name"${_lv(level)} a $place',
+      'Add "$name"${_lv(level)} to $place',
+      'Añadir "$name"${_lv(level)} a $place',
+      'Ajouter « $name »${_lv(level)} à $place');
   String createVariantFor(String place) => _p('Crea una variante per $place',
       'Create a variant for $place', 'Crear una variante para $place',
       'Créer une variante pour $place');
   String get variantCreated => _p(
-      'Variante creata: nome, orario e requisiti si possono sistemare per 12 ore',
-      'Variant created: name, time and requirements can be adjusted for 12 hours',
-      'Variante creada: nombre, horario y requisitos se pueden ajustar durante 12 horas',
-      'Variante créée : nom, horaire et exigences modifiables pendant 12 heures');
+      'Variante creata: orario e requisiti si possono sistemare per 12 ore',
+      'Variant created: time and requirements can be adjusted for 12 hours',
+      'Variante creada: horario y requisitos se pueden ajustar durante 12 horas',
+      'Variante créée : horaire et exigences modifiables pendant 12 heures');
   String addedToPlace(String name, String place) => _p('$name ora è in $place',
       '$name is now in $place', '$name ahora está en $place',
       '$name est maintenant dans $place');
@@ -1609,31 +1610,31 @@ class S {
       'Variants linked: where there is more than one, only one counts',
       'Variantes vinculadas: donde hay más de una, solo cuenta una',
       'Variantes liées : là où il y en a plusieurs, une seule compte');
-  String variantReplaced(String name, int level, String old, int oldLevel) => _p(
-      '"$name" (LV$level) prende il posto di "$old" (LV$oldLevel)',
-      '"$name" (LV$level) takes the place of "$old" (LV$oldLevel)',
-      '"$name" (LV$level) ocupa el lugar de "$old" (LV$oldLevel)',
-      '« $name » (LV$level) remplace « $old » (LV$oldLevel)');
-  String variantCovered(String name, int level) => _p(
-      'In pausa: qui vale "$name" (LV$level)',
-      'Paused: "$name" (LV$level) counts here',
-      'En pausa: aquí cuenta "$name" (LV$level)',
-      'En pause : ici compte « $name » (LV$level)');
-  String variantCoveredIn(String name, int level, String place) => _p(
-      'In pausa: in $place vale "$name" (LV$level)',
-      'Paused: "$name" (LV$level) counts in $place',
-      'En pausa: en $place cuenta "$name" (LV$level)',
-      'En pause : dans $place compte « $name » (LV$level)');
-  String variantDoneToday(String name, int level) => _p(
-      'Già fatta oggi con "$name" (LV$level)',
-      'Already done today with "$name" (LV$level)',
-      'Ya hecha hoy con "$name" (LV$level)',
-      'Déjà faite aujourd\'hui avec « $name » (LV$level)');
-  String variantCoversCore(String name, int level) => _p(
-      'Al posto di "$name" (LV$level) della Core Session',
-      'Instead of "$name" (LV$level) from the Core Session',
-      'En lugar de "$name" (LV$level) de la Core Session',
-      'À la place de « $name » (LV$level) de la Core Session');
+  String variantReplaced(String name, int? level, String old, int? oldLevel) => _p(
+      '"$name"${_lv(level)} prende il posto di "$old"${_lv(oldLevel)}',
+      '"$name"${_lv(level)} takes the place of "$old"${_lv(oldLevel)}',
+      '"$name"${_lv(level)} ocupa el lugar de "$old"${_lv(oldLevel)}',
+      '« $name »${_lv(level)} remplace « $old »${_lv(oldLevel)}');
+  String variantCovered(String name, int? level) => _p(
+      'In pausa: qui vale "$name"${_lv(level)}',
+      'Paused: "$name"${_lv(level)} counts here',
+      'En pausa: aquí cuenta "$name"${_lv(level)}',
+      'En pause : ici compte « $name »${_lv(level)}');
+  String variantCoveredIn(String name, int? level, String place) => _p(
+      'In pausa: in $place vale "$name"${_lv(level)}',
+      'Paused: "$name"${_lv(level)} counts in $place',
+      'En pausa: en $place cuenta "$name"${_lv(level)}',
+      'En pause : dans $place compte « $name »${_lv(level)}');
+  String variantDoneToday(String name, int? level) => _p(
+      'Già fatta oggi con "$name"${_lv(level)}',
+      'Already done today with "$name"${_lv(level)}',
+      'Ya hecha hoy con "$name"${_lv(level)}',
+      'Déjà faite aujourd\'hui avec « $name »${_lv(level)}');
+  String variantCoversCore(String name, int? level) => _p(
+      'Al posto di "$name"${_lv(level)} della Core Session',
+      'Instead of "$name"${_lv(level)} from the Core Session',
+      'En lugar de "$name"${_lv(level)} de la Core Session',
+      'À la place de « $name »${_lv(level)} de la Core Session');
   String get variantUnlinked => _p('Ora è una task a sé',
       'Now a task of its own', 'Ahora es una tarea independiente',
       'C\'est maintenant une tâche à part');
@@ -1849,31 +1850,11 @@ class S {
       'Retirer de l’environnement');
   String get editTask =>
       _p('Modifica task', 'Edit task', 'Editar tarea', 'Modifier la tâche');
-  String get conditionsLocked => _p(
-      'Requisiti, orari e tipo sono fermi: cambiano al prossimo level up. '
-          'Nome e icona si cambiano sempre.',
-      'Requirements, times and type are locked: they change at the next '
-          'level up. Name and icon can be changed anytime.',
-      'Requisitos, horarios y tipo están fijos: cambian en la próxima subida '
-          'de nivel. El nombre y el icono se cambian siempre.',
-      'Exigences, horaires et type sont figés : ils changent au prochain '
-          'niveau. Le nom et l’icône se changent à tout moment.');
-
-  /// Editor fuori dalle 12 ore, per le task di cui si cambiano giorni e orari.
-  String get scheduleFromTomorrow => _p(
-      'Giorni e orari si cambiano quando vuoi: la modifica vale da domani. '
-          'Requisiti e tipo cambiano al prossimo level up.',
-      'You can change days and times whenever you like: the change starts '
-          'tomorrow. Requirements and type change at the next level up.',
-      'Los días y horarios se cambian cuando quieras: el cambio vale desde '
-          'mañana. Los requisitos y el tipo cambian en la próxima subida de '
-          'nivel.',
-      'Les jours et horaires se changent quand tu veux : le changement vaut '
-          'dès demain. Les exigences et le type changent au prochain niveau.');
-  String get scheduleSaved => _p('Giorni e orari cambiano da domani',
-      'Days and times change from tomorrow',
-      'Los días y horarios cambian desde mañana',
-      'Les jours et horaires changent dès demain');
+  String get renameTask => _p('Rinomina task', 'Rename task',
+      'Renombrar tarea', 'Renommer la tâche');
+  String get editExpired => _p('Il tempo per le modifiche è scaduto',
+      'The time for changes is over', 'El tiempo para los cambios ha terminado',
+      'Le délai de modification est écoulé');
   String get fromTomorrowCaps => _p('DA DOMANI', 'FROM TOMORROW',
       'DESDE MAÑANA', 'DÈS DEMAIN');
   String get pickOneDay => _p('Scegli almeno un giorno', 'Pick at least one day',
@@ -1889,8 +1870,6 @@ class S {
 
   String get whenLabel => _p('QUANDO', 'WHEN', 'CUÁNDO', 'QUAND');
 
-  String get convertToDaily => _p('Converti in giornaliera', 'Convert to daily',
-      'Convertir en diaria', 'Convertir en quotidienne');
   String get convert => _p('Converti', 'Convert', 'Convertir', 'Convertir');
 
   // --- date (nomi localizzati, gia' capitalizzati) ---

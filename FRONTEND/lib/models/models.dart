@@ -233,8 +233,15 @@ class Task {
   final DateTime? createdOn;
 
   /// Entro questo istante i requisiti si possono ancora correggere
-  /// (finestra di 12h dopo creazione/upgrade).
+  /// (margine dopo creazione, level up, level down o revisione). Le correzioni
+  /// fatte nel margine non lo spostano.
   final DateTime? editableUntil;
+
+  /// Margine per correggere i requisiti.
+  static const editMargin = Duration(hours: 12);
+
+  /// Scadenza di un margine che parte adesso.
+  static DateTime newEditDeadline() => DateTime.now().add(editMargin);
 
   /// Impostato quando la task esce dallo scope (core + ambienti): lo streak
   /// si congela a questa data finche' non rientra in scope.
@@ -242,6 +249,10 @@ class Task {
 
   bool get editable =>
       editableUntil != null && DateTime.now().isBefore(editableUntil!);
+
+  /// "Modifica" c'e' solo nel margine; i pack sono immutabili. Nome e icona
+  /// passano da "Rinomina", sempre.
+  bool get canEditRequirements => editable && !isPackTask;
 
   /// Task conclusa/archiviata (fuori dallo scope).
   final bool archived;
@@ -326,8 +337,8 @@ class Task {
   /// giorni, orario, periodo, finestra). Il level down lo ripristina.
   final List<Map<String, dynamic>> levelHistory;
 
-  /// Giorni e orari gia' scelti ma non ancora in vigore: fuori dalle 12 ore di
-  /// modifica valgono dal giorno dopo. [days], [startMin], [endMin] e
+  /// Giorni e orari gia' scelti ma non ancora in vigore, salvati dalle versioni
+  /// che li lasciavano cambiare fuori dal margine. [days], [startMin], [endMin] e
   /// [windowMinutes] restano quelli di oggi. null = nessuna modifica in attesa.
   final DatedSchedule? nextSchedule;
 
@@ -335,15 +346,11 @@ class Task {
   /// cambiano senza un level up.
   final List<DatedSchedule> scheduleHistory;
 
-  /// Giorni e orari si possono cambiare a qualunque livello, dal giorno dopo.
-  /// Esclusi i pack (immutabili) e chi un orario non ce l'ha.
-  bool get canReschedule =>
-      !isPackTask &&
-      !isRecord &&
-      kind != TaskKind.abstinence &&
-      boost != TaskBoost.occasionSignal;
-
   Difficulty get difficulty => difficultyForLevel(level);
+
+  /// Livello da mostrare. null per l'astinenza: non sale di livello e il suo
+  /// colore segue la campana ([SabusScoring.difficultyOf]), non il livello.
+  int? get shownLevel => kind == TaskKind.abstinence ? null : level;
 
   bool activeOn(DateTime day) => days.contains(Dates.weekdayIndex(day));
 
@@ -588,16 +595,26 @@ class Task {
       );
 
   /// Data (chiave) da cui lo snapshot [i] non vale piu'. Gli snapshot salvati
-  /// prima che la data venisse registrata non ce l'hanno: per l'ultimo si usa
-  /// [streakSince] (l'upgrade lo sposta a quel giorno), per gli altri non si
-  /// puo' sapere e restano fuori dalla valutazione storica.
+  /// prima che la data venisse registrata non ce l'hanno: per l'ultimo si
+  /// ricava ([_lastLevelUpKey]), per gli altri non si puo' sapere e restano
+  /// fuori dalla valutazione storica.
   String? _snapshotUntil(int i) {
     final u = levelHistory[i]['until'];
     if (u is String) return u;
-    if (i == levelHistory.length - 1 && streakSince != null) {
-      return Dates.key(streakSince!);
-    }
-    return null;
+    return i == levelHistory.length - 1 ? _lastLevelUpKey : null;
+  }
+
+  /// Giorno dell'ultimo level up quando lo snapshot non lo dice. L'upgrade
+  /// porta [streakSince] a quel giorno, ma dopo anche una review lo sposta in
+  /// avanti; [editableUntil] invece lo tocca solo il cambio di livello (12 ore
+  /// dopo). Vale il piu' vecchio dei due.
+  String? get _lastLevelUpKey {
+    final since = streakSince == null ? null : Dates.key(streakSince!);
+    final edit = editableUntil == null
+        ? null
+        : Dates.key(editableUntil!.subtract(const Duration(hours: 12)));
+    if (since == null || edit == null) return since;
+    return edit.compareTo(since) < 0 ? edit : since;
   }
 
   /// Configurazione valida in [day]: se il giorno precede un upgrade, quella

@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +12,7 @@ import 'package:way/models/app_data.dart';
 import 'package:way/models/models.dart';
 import 'package:way/models/trend.dart';
 import 'package:way/screens/habit_trend_screen.dart';
+import 'package:way/screens/shell.dart';
 import 'package:way/screens/trend_screen.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
@@ -90,6 +94,19 @@ Future<void> _pump(WidgetTester tester, ProviderContainer c, Widget child,
     ),
   ));
   await tester.pump();
+}
+
+Future<void> _loadFonts() async {
+  final byFamily = <String, FontLoader>{};
+  for (final f in Directory('assets/fonts').listSync().whereType<File>()) {
+    final name = f.uri.pathSegments.last;
+    if (!name.endsWith('.ttf')) continue;
+    (byFamily[name.split('-').first] ??= FontLoader(name.split('-').first))
+        .addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+  }
+  for (final l in byFamily.values) {
+    await l.load();
+  }
 }
 
 void main() {
@@ -193,11 +210,47 @@ void main() {
         t.copyWith(rust: t.id == 'task-socialita' ? .6 : t.rust),
     ]);
     final b = d.bonusBreakdown(Dates.today());
-    int sum(List<BonusPart> l) => l.fold(0, (a, e) => a + e.points);
+    int sum(List<BonusPart> l) => l.fold(0, (a, e) => a + e.value);
     expect(b.earned, greaterThan(0));
     expect(sum(b.carriers), b.earned);
-    expect(sum(b.brakes), b.paused);
+    expect(sum(b.brakes), b.rustPct);
     expect(b.brakes, isNotEmpty);
+  });
+
+  group('la ruggine e\' una percentuale del bonus', () {
+    // Una task porta il bonus con [run] di fila, l'altra e' arrugginita.
+    BonusBreakdown of(int run, {double rust = .6}) {
+      final good = _task('good', TaskKind.complete);
+      final rusty = _task('rusty', TaskKind.complete).copyWith(rust: rust);
+      return _data([good, rusty],
+              (t, i) => t.id == 'good' && i <= run ? 1 : 0)
+          .bonusBreakdown(Dates.today());
+    }
+
+    test('non cambia quando il bonus cresce', () {
+      final short = of(8), long = of(25);
+      expect(short.earned, greaterThan(0));
+      expect(long.earned, greaterThan(short.earned));
+      expect(long.brakes.single.value, short.brakes.single.value);
+      expect(rustPartLabel(long, long.brakes.single),
+          '−${long.brakes.single.value}%');
+    });
+
+    test('si legge anche senza bonus', () {
+      final b = of(-1);
+      expect(b.earned, 0);
+      expect(b.brakes, isNotEmpty);
+      expect(b.brakes.first.value, greaterThan(0));
+    });
+
+    test('meno dell\'1% non e\' zero, e non si legge mai "−0"', () {
+      final t = _task('a', TaskKind.complete);
+      BonusBreakdown b(double loss) => BonusBreakdown(
+          active: 5, paused: 0, rustLoss: loss, carriers: const [],
+          brakes: [BonusPart(t, (loss * 100).round())]);
+      expect(rustPartLabel(b(.004), b(.004).brakes.single), '<1%');
+      expect(rustPartLabel(b(0), b(0).brakes.single), '0%');
+    });
   });
 
   group('giorni visibili nel grafico', () {
@@ -410,5 +463,75 @@ void main() {
       }
     }
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  group('grafico di Trend', () {
+    setUpAll(_loadFonts);
+    // Punti diversi ogni giorno, per 100 giorni.
+    AppData long() => _data([
+          for (var i = 0; i < 3; i++) _task('t$i', TaskKind.complete, age: 100),
+        ], (t, i) => (i + t.id.codeUnitAt(1)) % 3 == 0 ? 0 : 1, days: 100);
+    final chart = find.byType(ScrollDayChart);
+    final back = find.descendant(
+        of: chart, matching: find.text(const S(AppLang.it).backToToday));
+    double? guide(WidgetTester t) => t.widget<ScrollDayChart>(chart).guide;
+
+    Future<void> scrollBack(WidgetTester tester) async {
+      await tester.timedDrag(
+          chart, const Offset(250, 0), const Duration(seconds: 1));
+      // Non pumpAndSettle: nella Shell la card di festa si anima di continuo.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('la linea della media resta fino all\'inizio dello storico',
+        (tester) async {
+      await _pump(tester, await _container(long()), const TrendScreen());
+      await tester.pumpAndSettle();
+      expect(guide(tester), isNotNull);
+      for (var i = 0; i < 6; i++) {
+        await scrollBack(tester);
+        expect(guide(tester), isNotNull);
+        expect(find.textContaining(trendNum(guide(tester)!), findRichText: true),
+            findsWidgets);
+      }
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('riaprendo Trend si torna su oggi', (tester) async {
+      await _pump(tester, await _container(long()), const Shell());
+      await tester.pump(const Duration(seconds: 5));
+      final shell = tester.state<ShellState>(find.byType(Shell));
+      Future<void> go(int i) async {
+        shell.goTo(i);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await go(3);
+      expect(back, findsNothing);
+      await scrollBack(tester);
+      expect(back, findsOneWidget);
+      // Uno sguardo alla scheda accanto senza uscire non perde la posizione.
+      await go(3);
+      expect(back, findsOneWidget);
+      for (final other in [2, 0]) {
+        await go(other);
+        await go(3);
+        expect(chart, findsOneWidget);
+        expect(back, findsNothing);
+        await scrollBack(tester);
+        expect(back, findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 5));
+    });
+  });
+
+  test('un negativo minuscolo non si legge "-0"', () {
+    expect(trendNum(-0.04), '0');
+    expect(trendNum(-0.0), '0');
+    expect(trendNum(-1.25), isNot('-0'));
   });
 }

@@ -307,6 +307,16 @@ class _ScrollDayChartState extends State<ScrollDayChart>
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Creati subito: se nascono solo in dispose(), perche' il grafico si
+    // chiude senza averli usati, il ticker cerca un contesto gia' smontato.
+    _snap;
+    _morph;
+    _glide;
+  }
+
+  @override
   void didUpdateWidget(ScrollDayChart old) {
     super.didUpdateWidget(old);
     if (!identical(old.points, widget.points)) {
@@ -602,7 +612,7 @@ class _ScrollDayChartState extends State<ScrollDayChart>
                             toneColor: widget.toneColor,
                             env: c.advice,
                             grid: c.line,
-                            // In Andamento la guida e' il confronto: va letta.
+                            // In Andamento la guida e' la media: va letta.
                             guideLine: widget.level == null
                                 ? c.line
                                 : c.inkFaint.withValues(alpha: 0.55),

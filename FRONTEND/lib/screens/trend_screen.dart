@@ -21,6 +21,10 @@ import 'habit_trend_screen.dart';
 
 enum _Metric { points, bonus }
 
+/// Quante volte si e' usciti da Trend: quando cambia, il suo grafico riparte
+/// da oggi.
+final trendVisitProvider = StateProvider<int>((_) => 0);
+
 /// Andamento: risponde a "sto migliorando?" (grafico e confronto col periodo
 /// prima) e a "cosa mi frena?" (bonus di oggi e lista delle abitudini). In
 /// alto si sceglie quanto vale un punto del grafico, che scorre nel passato;
@@ -55,6 +59,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     final s = context.s;
     final data = ref.watch(appProvider);
     final today = Dates.today();
+    ref.listen(trendVisitProvider, (_, __) => _visible = null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -124,7 +129,6 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     final sum = visibleTrend([for (final p in pts) p.value], start, end,
         lastIsToday: Dates.sameDay(pts.last.day, today));
     final now = sum.now;
-    final before = sum.beforeDays == null ? null : sum.compare.before;
     final envs = data.envAverages(
         TrendWindow(pts[start].day, pts[end].day), today, value);
     return TrendCard(children: [
@@ -142,13 +146,15 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       ),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ScrollDayChart(
+          // Ogni visita riparte da oggi.
+          key: ValueKey(ref.watch(trendVisitProvider)),
           points: pts,
           level: _grain.days,
           steady: true,
           tapGroup: _tapGroup,
           color: points ? null : c.media,
           toneColor: points ? (b) => chartColor(c, b) : null,
-          guide: before,
+          guide: now,
           format: fmt,
           onWindowChanged: (a, b) => setState(() => _visible = (a, b)),
         ),
@@ -190,8 +196,16 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
 /// Righe mostrate prima di "Mostra tutte".
 const int _kPartsShown = 4;
 
-/// Il bonus di oggi: quanto e' attivo, quanto e' in pausa, e quali task lo
-/// portano o lo frenano, in punti di bonus.
+/// Quanto toglie una task arrugginita, in % del bonus guadagnato. Meno
+/// dell'1% non e' zero; 0% = il margine oltre il tetto la assorbe tutta.
+String rustPartLabel(BonusBreakdown b, BonusPart e) => e.value > 0
+    ? '−${e.value}%'
+    : b.rustLoss > 1e-9
+        ? '<1%'
+        : '0%';
+
+/// Il bonus di oggi: quanto e' attivo, che percentuale ne toglie la ruggine,
+/// e quali task lo portano (in punti) o lo riducono (in % del guadagnato).
 class _BonusCard extends ConsumerStatefulWidget {
   const _BonusCard({required this.breakdown, required this.onOpen});
 
@@ -211,9 +225,7 @@ class _BonusCardState extends ConsumerState<_BonusCard> {
     final s = context.s;
     final data = ref.watch(appProvider);
     final b = widget.breakdown;
-    // Una scala sola per le due liste: le barre si confrontano.
-    final top = [...b.carriers, ...b.brakes]
-        .fold(1, (m, e) => math.max(m, e.points));
+    final top = b.carriers.fold(1, (m, e) => math.max(m, e.value));
     return TrendCard(children: [
       CardTitle(
         s.bonusToday,
@@ -234,32 +246,33 @@ class _BonusCardState extends ConsumerState<_BonusCard> {
         onToggle: () => setState(() => _allUp = !_allUp),
         row: (e) => _part(context, e,
             sub: s.inARow(data.derivedStreak(e.task)),
-            value: '+${e.points}',
-            share: e.points / top,
+            value: '+${e.value}',
+            share: e.value / top,
             color: c.media),
       ),
       _section(
         context,
         title: s.bonusBrakes,
-        total: b.paused > 0 ? s.bonusLost(b.paused) : null,
+        total: b.rustPct > 0 ? s.bonusLost(b.rustPct) : null,
         empty: s.bonusNoBrakes,
         parts: b.brakes,
         all: _allDown,
         onToggle: () => setState(() => _allDown = !_allDown),
         row: (e) => _part(context, e,
             sub: s.cleanAfter(data.rustRepairsLeft(e.task)),
-            value: e.points > 0 ? '−${e.points}' : '0',
-            share: e.points / top,
+            value: rustPartLabel(b, e),
+            // Barra piena = tutto il bonus.
+            share: e.value / 100,
             color: c.hard),
       ),
     ]);
   }
 
-  /// Una barra sola: guadagnato = attivo + in pausa.
+  /// Una barra sola: tutto il guadagnato, col pezzo tolto dalla ruggine.
   Widget _split(BuildContext context, BonusBreakdown b) {
     final c = context.c;
     final s = context.s;
-    Widget block(int n, Color color, String label) => Expanded(
+    Widget block(int n, Color color, String label, {double min = 0.25}) => Expanded(
           flex: n,
           child: Container(
             height: 28,
@@ -269,7 +282,7 @@ class _BonusCardState extends ConsumerState<_BonusCard> {
                 color: color, borderRadius: BorderRadius.circular(5)),
             // Troppo stretto per il testo intero: resta il colore, il numero
             // e' gia' nei titoli delle due liste.
-            child: n / b.earned < 0.25
+            child: n / b.earned < min
                 ? null
                 : Text(label,
                     maxLines: 1,
@@ -281,12 +294,13 @@ class _BonusCardState extends ConsumerState<_BonusCard> {
           ),
         );
     return Semantics(
-      label: s.bonusState(b.active, b.paused),
+      label: s.bonusState(b.active, b.paused > 0 ? b.rustPct : 0),
       excludeSemantics: true,
       child: Row(children: [
         if (b.active > 0) block(b.active, c.media, s.bonusActivePart(b.active)),
         if (b.active > 0 && b.paused > 0) const SizedBox(width: 2),
-        if (b.paused > 0) block(b.paused, c.hard, s.bonusPausedPart(b.paused)),
+        if (b.paused > 0) 
+          block(b.paused, c.hard, '−${b.rustPct}%', min: 0.2),
       ]),
     );
   }
@@ -390,7 +404,7 @@ class _BonusCardState extends ConsumerState<_BonusCard> {
               const SizedBox(width: 10),
               Expanded(flex: 3, child: ShareBar(share: share, color: color)),
               SizedBox(
-                width: 40,
+                width: 48,
                 child: Text(value,
                     textAlign: TextAlign.right,
                     style: WayFonts.ui(

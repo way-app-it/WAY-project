@@ -32,7 +32,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Serve per salvare nelle tue foto le immagini che condividi da WAY.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Serve per usare una tua foto come sfondo dell'immagine da condividere. La foto resta sul telefono.</string>
+	<string>WAY legge solo i file che scegli tu, per esempio un backup da ripristinare.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

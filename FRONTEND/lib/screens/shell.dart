@@ -101,6 +101,21 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   final _controller = PageController();
   int _index = 0;
 
+  static const _trendPage = 3;
+
+  /// Trend e' (anche solo in parte) a schermo.
+  bool _trendShown = false;
+
+  /// Le pagine restano vive: uscito del tutto da Trend, il suo grafico torna
+  /// su oggi. Si fa all'uscita e non al ritorno, cosi' non lo si vede saltare.
+  void _onScroll() {
+    final shown = _controller.page! > _trendPage - 0.99;
+    if (_trendShown && !shown) {
+      ref.read(trendVisitProvider.notifier).state++;
+    }
+    _trendShown = shown;
+  }
+
   /// Le pagine si creano UNA volta e restano vive: prima cambiare scheda
   /// ricreava la Home (setState di onPageChanged a meta' animazione) e la
   /// ricostruiva da zero al ritorno, ricalcolando grafico e card proprio
@@ -112,7 +127,7 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           ref.read(habitsViewProvider.notifier).state = HabitsView.places;
           goTo(1);
         },
-        onOpenTrend: () => goTo(3),
+        onOpenTrend: () => goTo(_trendPage),
       ),
     ),
     const _KeepAlive(child: HabitsScreen()),
@@ -130,6 +145,7 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _controller.addListener(_onScroll);
     // Allinea l'interruttore della vibrazione prima del primo tocco.
     ref.read(hapticsEnabledProvider);
     // Bentornato dopo una pausa per inattivita' (spec 16).
@@ -289,7 +305,15 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         ],
       ),
       bottomNavigationBar:
-          onboardingFull ? null : _TabBar(index: _index, onTap: goTo),
+          onboardingFull
+              ? null
+              // Anche la barra e' "fuori" dal cartellino: toccarla lo chiude.
+              : Listener(
+                  onPointerDown: (_) {
+                    if (fx.card != null) fx.dismissCard();
+                  },
+                  child: _TabBar(index: _index, onTap: goTo),
+                ),
     );
   }
 }

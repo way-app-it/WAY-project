@@ -172,8 +172,8 @@ class _PlaceWizardState extends ConsumerState<PlaceWizard> {
                   if (old.isNotEmpty) {
                     showToast(
                         context,
-                        context.s.variantReplaced(task.name, task.level,
-                            old.first.name, old.first.level));
+                        context.s.variantReplaced(task.name, task.shownLevel,
+                            old.first.name, old.first.shownLevel));
                   }
                   if (pullTrigger) {
                     showToast(

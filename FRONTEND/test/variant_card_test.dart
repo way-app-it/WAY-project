@@ -18,7 +18,10 @@ import 'package:way/widgets/task_strip.dart';
 // tocca il contatore.
 
 Task _task(String id, String name,
-        {String? variantOf, int level = 0, String icon = 'gym'}) =>
+        {String? variantOf,
+        int level = 0,
+        String icon = 'gym',
+        TaskKind kind = TaskKind.complete}) =>
     Task(
       id: id,
       name: name,
@@ -26,7 +29,7 @@ Task _task(String id, String name,
       description: '',
       days: const [0, 1, 2, 3, 4, 5, 6],
       criteria: const [Criterion(id: 'c1', text: 'tutto')],
-      kind: TaskKind.complete,
+      kind: kind,
       reward: RewardCurve.linear,
       target: 1,
       level: level,
@@ -161,6 +164,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('qui'), findsNothing);
     expect(find.text('here'), findsNothing);
+  });
+
+  testWidgets('le varianti di un\'astinenza non mostrano il livello',
+      (tester) async {
+    await _pump(
+        tester,
+        _data().copyWith(tasks: [
+          _task('a', 'Niente zucchero', level: 3, kind: TaskKind.abstinence),
+          _task('b', 'Niente dolci',
+              variantOf: 'a', level: 5, kind: TaskKind.abstinence),
+        ]));
+    await tester.tap(_toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('Niente zucchero'), findsOneWidget);
+    expect(find.byType(LevelTag), findsNothing);
   });
 
   testWidgets('testo grande su schermo stretto: niente overflow',

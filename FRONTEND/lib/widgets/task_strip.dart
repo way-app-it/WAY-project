@@ -130,8 +130,10 @@ class TaskStrip extends ConsumerWidget {
                                     const SizedBox(height: 5),
                                     Row(
                                       children: [
-                                        LevelTag(level: task.level, colors: colors),
-                                        const SizedBox(width: 7),
+                                        if (task.shownLevel case final level?) ...[
+                                          LevelTag(level: level, colors: colors),
+                                          const SizedBox(width: 7),
+                                        ],
                                         Expanded(
                                           child: ClipRRect(
                                             borderRadius: BorderRadius.circular(3),
