@@ -345,6 +345,10 @@ class Task {
 
   Difficulty get difficulty => difficultyForLevel(level);
 
+  /// Livello da mostrare. null per l'astinenza: non sale di livello e il suo
+  /// colore segue la campana ([SabusScoring.difficultyOf]), non il livello.
+  int? get shownLevel => kind == TaskKind.abstinence ? null : level;
+
   bool activeOn(DateTime day) => days.contains(Dates.weekdayIndex(day));
 
   Task copyWith({

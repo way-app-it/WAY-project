@@ -262,7 +262,10 @@ Future<void> showTaskContextSheet(
                 children: [
                   Text(task.name, style: WayFonts.display(size: 18, color: c.ink)),
                   Text(
-                    'LV${task.level} · ${inCore ? context.s.inCore : context.s.outOfCore}',
+                    [
+                      if (task.shownLevel case final level?) 'LV$level',
+                      inCore ? context.s.inCore : context.s.outOfCore,
+                    ].join(' · '),
                     style: WayFonts.ui(size: 12.5, color: c.inkSoft),
                   ),
                 ],
@@ -407,7 +410,7 @@ Future<void> showNotInPlaceSheet(
               icon: Icons.add_rounded,
               label: addable.length == 1
                   ? s.addToPlace(place.name)
-                  : s.addVariantToPlace(t.name, t.level, place.name),
+                  : s.addVariantToPlace(t.name, t.shownLevel, place.name),
               onTap: () => add(t),
             ),
           if (AppStats.variantEligible(root))
@@ -493,8 +496,9 @@ Future<void> showLinkVariantSheet(
                       child: Text(t.name,
                           style: WayFonts.ui(size: 14, color: c.ink)),
                     ),
-                    Text('LV${t.level}',
-                        style: WayFonts.mono(size: 11, color: c.inkFaint)),
+                    if (t.shownLevel case final level?)
+                      Text('LV$level',
+                          style: WayFonts.mono(size: 11, color: c.inkFaint)),
                     const SizedBox(width: 10),
                     Icon(Icons.call_merge_rounded, size: 20, color: c.accent),
                   ],
@@ -614,7 +618,19 @@ Future<void> showTaskDetailSheet(
                 children: [
                   Text(task.name, style: WayFonts.display(size: 18, color: c.ink)),
                   Text(
-                    'LV${task.level} · ${task.kind == TaskKind.measure ? '${context.s.kindMeasure} · ${task.reward == RewardCurve.exponential ? context.s.rewardExp : context.s.rewardLinear}' : task.kind == TaskKind.maintenance ? context.s.kindMaintain : task.kind == TaskKind.abstinence ? context.s.kindAbstinence : context.s.kindComplete}',
+                    [
+                      if (task.shownLevel case final level?) 'LV$level',
+                      switch (task.kind) {
+                        TaskKind.measure => context.s.kindMeasure,
+                        TaskKind.maintenance => context.s.kindMaintain,
+                        TaskKind.abstinence => context.s.kindAbstinence,
+                        TaskKind.complete => context.s.kindComplete,
+                      },
+                      if (task.kind == TaskKind.measure)
+                        task.reward == RewardCurve.exponential
+                            ? context.s.rewardExp
+                            : context.s.rewardLinear,
+                    ].join(' · '),
                     style: WayFonts.ui(size: 12.5, color: c.inkSoft),
                   ),
                 ],
@@ -867,7 +883,7 @@ class _CoreDetailSheet extends ConsumerWidget {
 void _toastReplaced(BuildContext context, Task t, List<Task> old) {
   if (old.isEmpty) return;
   final o = old.first;
-  showToast(context, context.s.variantReplaced(t.name, t.level, o.name, o.level));
+  showToast(context, context.s.variantReplaced(t.name, t.shownLevel, o.name, o.shownLevel));
 }
 
 /// Picker delle task aggiungibili al nucleo (non gia' dentro, niente pack).
@@ -1127,16 +1143,16 @@ class _PlaceDetailSheet extends ConsumerWidget {
 /// dell'ambiente attivo, o e' gia' stata svolta oggi con un'altra.
 String? _coreVariantNote(S s, AppData data, Task t) {
   final inCore = data.coveredBy(t, null);
-  if (inCore != null) return s.variantCovered(inCore.name, inCore.level);
+  if (inCore != null) return s.variantCovered(inCore.name, inCore.shownLevel);
   final place = data.activePlace;
   if (place != null && place.useCore) {
     final here = data.coveredBy(t, place);
     if (here != null) {
-      return s.variantCoveredIn(here.name, here.level, place.name);
+      return s.variantCoveredIn(here.name, here.shownLevel, place.name);
     }
   }
   final done = data.doneInsteadOf(t);
-  return done == null ? null : s.variantDoneToday(done.name, done.level);
+  return done == null ? null : s.variantDoneToday(done.name, done.shownLevel);
 }
 
 /// In un ambiente: la variante e' coperta da un'altra dello stesso ambiente,
@@ -1144,12 +1160,12 @@ String? _coreVariantNote(S s, AppData data, Task t) {
 String? _placeVariantNote(S s, AppData data, Task t, Place place) {
   if (t.archived) return null;
   final by = data.coveredBy(t, place);
-  if (by != null) return s.variantCovered(by.name, by.level);
+  if (by != null) return s.variantCovered(by.name, by.shownLevel);
   if (!place.useCore) return null;
   final core = data.variantsIn(data.coreIds, t.id);
   return core.isEmpty
       ? null
-      : s.variantCoversCore(core.first.name, core.first.level);
+      : s.variantCoversCore(core.first.name, core.first.shownLevel);
 }
 
 /// Riga task compatta dentro la gestione ambiente o core: il tocco (o la matita) apre
