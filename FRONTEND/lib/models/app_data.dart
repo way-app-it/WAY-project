@@ -463,17 +463,20 @@ extension AppStats on AppData {
   /// Senza ambiente attivo resta solo la Core Session. Di ogni abitudine c'e'
   /// al massimo una variante, vedi [_onePerHabit]; una del nucleo gia' svolta
   /// oggi con un'altra variante lascia il posto a quella, vedi [doneInsteadOf].
-  List<Task> tasksInScope() {
+  /// [day] futuro: lo scope che ci sara' quel giorno restando in questo
+  /// ambiente (cio' che hai gia' fatto oggi li' non conta).
+  List<Task> tasksInScope([DateTime? day]) {
     final place = activePlace;
+    final isToday = day == null || Dates.sameDay(day, Dates.today());
     final ids = place == null
-        ? _onePerHabit(const [], coreIds)
-        : _onePerHabit(place.taskIds, place.useCore ? coreIds : const []);
+        ? _onePerHabit(const [], coreIds, day)
+        : _onePerHabit(place.taskIds, place.useCore ? coreIds : const [], day);
     final own = {...?place?.taskIds};
     final scoped = <Task>[];
     for (final id in ids) {
       final t = taskById(id);
       if (t == null) continue;
-      scoped.add(own.contains(id) ? t : doneInsteadOf(t) ?? t);
+      scoped.add(own.contains(id) || !isToday ? t : doneInsteadOf(t) ?? t);
     }
     // Le task dei pack applicati (non sospesi) stanno SEMPRE in scope, sopra
     // l'ambiente attivo: un pack e' una routine che porti con te ovunque.
@@ -664,7 +667,11 @@ extension AppStats on AppData {
   /// su quella del nucleo; se lo stesso posto ne contiene piu' d'una (varianti
   /// collegate quando erano gia' li') vale la prima. Le altre restano salvate
   /// dove sono, coperte. Le archiviate non coprono e non sono coperte.
-  List<String> _onePerHabit(List<String> own, List<String> core) {
+  /// Una variante dell'ambiente non prevista in [day] (default oggi) non copre
+  /// quella del nucleo che invece lo e': altrimenti quel giorno l'abitudine
+  /// sparirebbe del tutto. Una settimanale vale per l'intera settimana.
+  List<String> _onePerHabit(List<String> own, List<String> core,
+      [DateTime? day]) {
     final ids = {...core, ...own};
     if (!tasks.any((t) => t.isVariant)) return ids.toList();
     final winner = <String, String>{}; // principale -> id che vale
@@ -672,6 +679,21 @@ extension AppStats on AppData {
       final t = taskById(id);
       if (t == null || t.archived) continue;
       winner.putIfAbsent(variantRootId(t), () => id);
+    }
+    final when = day ?? Dates.today();
+    bool planned(Task t) {
+      final c = t.configOn(when);
+      return c.period == DomainPeriod.weekly || c.activeOn(when);
+    }
+
+    final ownIds = own.toSet();
+    for (final id in core) {
+      final t = taskById(id);
+      if (t == null || t.archived || !planned(t)) continue;
+      final w = winner[variantRootId(t)]!;
+      if (ownIds.contains(w) && !planned(taskById(w)!)) {
+        winner[variantRootId(t)] = id;
+      }
     }
     bool stays(String id) {
       final t = taskById(id);
