@@ -443,7 +443,9 @@ void main() {
     Future<void> scrollBack(WidgetTester tester) async {
       await tester.timedDrag(
           chart, const Offset(250, 0), const Duration(seconds: 1));
-      await tester.pumpAndSettle();
+      // Non pumpAndSettle: nella Shell la card di festa si anima di continuo.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
     }
 
     testWidgets('la linea della media resta fino all\'inizio dello storico',
@@ -495,27 +497,5 @@ void main() {
     expect(trendNum(-0.04), '0');
     expect(trendNum(-0.0), '0');
     expect(trendNum(-1.25), isNot('-0'));
-  });
-
-  test('chi frena non si legge mai "−0"', () {
-    BonusBreakdown of(double rust) {
-      final seed = buildProxyData();
-      return seed.copyWith(tasks: [
-        for (final t in seed.tasks)
-          t.copyWith(rust: t.id == 'task-socialita' ? rust : 0),
-      ]).bonusBreakdown(Dates.today());
-    }
-
-    String read(BonusBreakdown b) => brakeValue(b, b.brakes.single);
-    expect(read(of(.3)), '−3');
-    // Toglie meno di mezzo punto: il totale in pausa si arrotonda a 0.
-    expect(of(.21).paused, 0);
-    expect(read(of(.21)), '<1');
-    // Ruggine senza bonus: non c'e' niente da togliere.
-    final t = _task('a', TaskKind.complete);
-    expect(
-        read(_data([t.copyWith(rust: .6)], (_, i) => i < 5 ? 0 : 1)
-            .bonusBreakdown(Dates.today())),
-        '');
   });
 }

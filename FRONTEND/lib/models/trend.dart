@@ -140,16 +140,12 @@ class BonusBreakdown {
   const BonusBreakdown({
     required this.active,
     required this.paused,
-    required this.losing,
     required this.carriers,
     required this.brakes,
   });
 
   final int active, paused;
   int get earned => active + paused;
-
-  /// La ruggine toglie bonus, anche meno di un punto ([paused] arrotonda a 0).
-  final bool losing;
   final List<BonusPart> carriers, brakes;
 }
 
@@ -388,7 +384,6 @@ extension TrendStats on AppData {
     return BonusBreakdown(
       active: active,
       paused: paused,
-      losing: dayBonusPaused(day) > 1e-9,
       carriers: [
         for (var i = 0; i < plus.length; i++)
           if (up[i] > 0) BonusPart(plus[i].task, up[i]),

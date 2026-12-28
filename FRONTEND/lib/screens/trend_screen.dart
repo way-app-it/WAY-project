@@ -193,12 +193,6 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
   }
 }
 
-/// Quanto toglie la ruggine di una task, come si legge nella card. Meno di un
-/// punto non e' zero; senza bonus non c'e' nulla da togliere e il numero non
-/// serve.
-String brakeValue(BonusBreakdown b, BonusPart e) =>
-    e.points > 0 ? '−${e.points}' : (b.losing ? '<1' : '');
-
 /// Righe mostrate prima di "Mostra tutte".
 const int _kPartsShown = 4;
 
@@ -260,7 +254,7 @@ class _BonusCardState extends ConsumerState<_BonusCard> {
         onToggle: () => setState(() => _allDown = !_allDown),
         row: (e) => _part(context, e,
             sub: s.cleanAfter(data.rustRepairsLeft(e.task)),
-            value: brakeValue(b, e),
+            value: e.points > 0 ? '−${e.points}' : '0',
             share: e.points / top,
             color: c.hard),
       ),
