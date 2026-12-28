@@ -289,7 +289,15 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         ],
       ),
       bottomNavigationBar:
-          onboardingFull ? null : _TabBar(index: _index, onTap: goTo),
+          onboardingFull
+              ? null
+              // Anche la barra e' "fuori" dal cartellino: toccarla lo chiude.
+              : Listener(
+                  onPointerDown: (_) {
+                    if (fx.card != null) fx.dismissCard();
+                  },
+                  child: _TabBar(index: _index, onTap: goTo),
+                ),
     );
   }
 }

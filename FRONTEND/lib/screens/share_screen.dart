@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,7 +84,6 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
 
   final _shot = GlobalKey();
   late ShareStyle _style;
-  ImageProvider? _photo;
 
   /// Sempre spento all'apertura: il nome esce solo per scelta esplicita.
   bool _showPrivate = false;
@@ -100,42 +98,8 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
   }
 
   void _pickStyle(ShareStyle v) {
-    if (v == ShareStyle.photo) {
-      _pickPhoto();
-      return;
-    }
     ref.read(prefsProvider).setString(_styleKey, v.name);
     setState(() => _style = v);
-  }
-
-  Future<void> _pickPhoto() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    final failed = context.s.sharePhotoFailed;
-    try {
-      final res = await FilePicker.platform.pickFiles(
-          type: FileType.image, allowCompression: false, compressionQuality: 0);
-      final path = res?.files.single.path;
-      if (path == null || !mounted) return;
-      // Le foto del telefono sono enormi: basta la risoluzione dell'uscita.
-      final img = ResizeImage(FileImage(File(path)),
-          width: 1440, policy: ResizeImagePolicy.fit);
-      var ok = true;
-      await precacheImage(img, context, onError: (_, __) => ok = false);
-      if (!mounted) return;
-      if (!ok) {
-        showToast(context, failed);
-        return;
-      }
-      setState(() {
-        _photo = img;
-        _style = ShareStyle.photo;
-      });
-    } catch (_) {
-      if (mounted) showToast(context, failed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _share(Rect origin) async {
@@ -198,7 +162,6 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
                     child: ShareCard(
                       moment: m,
                       style: _style,
-                      photo: _photo,
                       showPrivate: _showPrivate,
                     ),
                   ),
@@ -208,7 +171,7 @@ class _ShareScreenState extends ConsumerState<ShareScreen> {
             const SizedBox(height: 14),
             Segmented<ShareStyle>(
               values: ShareStyle.values,
-              labels: [s.shareStyleScene, s.shareStyleNeon, s.shareStylePhoto],
+              labels: [s.shareStyleScene, s.shareStyleNeon],
               selected: _style,
               onChanged: _pickStyle,
             ),

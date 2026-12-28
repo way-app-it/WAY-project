@@ -182,7 +182,7 @@ void celebrateReading(BuildContext context, WidgetRef ref, Goal g,
             tr(context, 'Archivialo o estendilo', 'Archive it or extend it')
           ],
         ),
-        hold: const Duration(milliseconds: 3200));
+        hold: const Duration(milliseconds: 2600));
   } else if (r.milestone) {
     fx.burst(FxBurst(origin: center, count: 30, power: 420, spread: 2.5));
     fx.showCard(FxCard(
