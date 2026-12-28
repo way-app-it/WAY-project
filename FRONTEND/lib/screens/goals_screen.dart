@@ -261,8 +261,8 @@ class GoalsScreen extends ConsumerWidget {
               Text(
                 tr(
                     context,
-                    'Se smetti di aprire l’app per 3 giorni, obiettivi, streak e ruggine si congelano da soli.',
-                    'If you stop opening the app for 3 days, goals, streaks and rust freeze on their own.'),
+                    'Se non apri l’app per 3 giorni, si congela tutto.',
+                    'If you don’t open the app for 3 days, everything freezes.'),
                 style: WayFonts.ui(size: 11.5, color: c.inkFaint),
               ),
             ],
@@ -310,8 +310,8 @@ class _EmptyGoals extends StatelessWidget {
         Text(
             tr(
                 context,
-                'Un obiettivo è un numero da raggiungere: 75 kg, 60 CFU, 10 km, 30 giorni puliti. Le task che colleghi ci mettono l’energia, il tracker misura dove sei.',
-                'A goal is a number to reach: 75 kg, 60 credits, 10 km, 30 days clean. The tasks you link put in the energy, the tracker measures where you are.'),
+                'Un obiettivo è un numero da raggiungere: 75 kg, 60 CFU, 10 km. Collega le task che ti ci portano.',
+                'A goal is a number to reach: 75 kg, 60 credits, 10 km. Link the tasks that get you there.'),
             style: WayFonts.ui(size: 13, color: c.inkSoft)),
       ]),
     );
@@ -620,8 +620,8 @@ class GoalChoiceCard extends ConsumerWidget {
             Text(
                 tr(
                     context,
-                    'Archivialo nella collezione, oppure estendilo: nuovo traguardo, nuove tappe, stesse task.',
-                    'Archive it in your collection, or extend it: new target, new milestones, same tasks.'),
+                    'Archivialo, oppure estendilo con un nuovo traguardo.',
+                    'Archive it, or extend it with a new target.'),
                 style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
             const SizedBox(height: 12),
             Row(children: [
@@ -749,8 +749,8 @@ class _ExtendSheetState extends ConsumerState<_ExtendSheet> {
               Text(
                   tr(
                       context,
-                      'Riparti da ${goalVal(context, g, base)} con nuove tappe. Le task collegate restano le stesse.',
-                      'You restart from ${goalVal(context, g, base)} with new milestones. Linked tasks stay the same.'),
+                      'Riparti da ${goalVal(context, g, base)} con le stesse task.',
+                      'Start again from ${goalVal(context, g, base)} with the same tasks.'),
                   style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
               const SizedBox(height: 14),
               TextField(
@@ -800,17 +800,17 @@ class _ExtendSheetState extends ConsumerState<_ExtendSheet> {
                             suggested == null
                                 ? tr(
                                     context,
-                                    'Scegli tu il prossimo traguardo: le tappe le calcolo io.',
-                                    'Pick the next target yourself: I’ll work out the milestones.')
+                                    'Scegli il traguardo, alle tappe pensa WAY.',
+                                    'Pick the target, WAY sets the milestones.')
                                 : mastery
                                     ? tr(
                                         context,
-                                        'Livello di maestria: chiede almeno lo sforzo del tratto che hai concluso. Al traguardo guadagni una stella.',
-                                        'Mastery level: it takes at least the effort of the leg you just finished. Reach it to earn a star.')
+                                        'Livello di maestria: al traguardo guadagni una stella.',
+                                        'Mastery level: reach it to earn a star.')
                                     : tr(
                                         context,
-                                        'Più facile del suggerito: va bene, ma al traguardo niente stella di maestria.',
-                                        'Easier than suggested: that’s fine, but no mastery star at the target.'),
+                                        'Più facile del suggerito: niente stella al traguardo.',
+                                        'Easier than suggested: no star at the target.'),
                             style: WayFonts.ui(size: 12.5, color: c.ink)),
                       ),
                     ]),
@@ -862,8 +862,8 @@ class TrackingCard extends ConsumerWidget {
     } else if (pending == 0) {
       sub = tr(
           context,
-          'Tutti gli obiettivi hanno una rilevazione questa settimana',
-          'Every goal has a reading this week');
+          'Tutto aggiornato questa settimana',
+          'All up to date this week');
     } else if (sunday) {
       sub = tr(
           context,
@@ -946,8 +946,8 @@ class TrackerScreen extends ConsumerWidget {
           Text(
               tr(
                   context,
-                  'Una rilevazione a settimana basta. Se non è cambiato niente, dillo: conta anche quello. Di domenica il tracking completo vale il 2% del punteggio del giorno.',
-                  'One reading a week is enough. If nothing changed, say so: that counts too. On Sunday a complete tracking is worth 2% of the day’s score.'),
+                  'Basta una rilevazione a settimana, anche se non è cambiato niente. La domenica vale il 2% del punteggio.',
+                  'One reading a week is enough, even if nothing changed. On Sunday it’s worth 2% of the score.'),
               style: WayFonts.ui(size: 13, color: c.inkSoft)),
           const SizedBox(height: 16),
           if (goals.isEmpty)
@@ -1506,8 +1506,8 @@ class _GoalWizardScreenState extends ConsumerState<GoalWizardScreen> {
                 child: Text(
                     tr(
                         context,
-                        'Niente date da scegliere. Nelle prime 3 settimane l’app impara il tuo ritmo dalle rilevazioni, poi ti mostra le tappe e le aggiusta da sola.',
-                        'No dates to pick. In the first 3 weeks the app learns your pace from your readings, then shows the milestones and adjusts them on its own.'),
+                        'Nessuna data da scegliere: in 3 settimane WAY impara il tuo ritmo e calcola le tappe.',
+                        'No dates to pick: in 3 weeks WAY learns your pace and sets the milestones.'),
                     style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
               ),
             ]),
@@ -1717,8 +1717,8 @@ class GoalPage extends ConsumerWidget {
         title: Text(tr(context, 'Eliminare l’obiettivo?', 'Delete this goal?')),
         content: Text(tr(
             context,
-            'Le task collegate restano: perdono solo il collegamento.',
-            'Linked tasks stay: they only lose the link.')),
+            'Le task collegate restano.',
+            'Linked tasks stay.')),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
@@ -1785,50 +1785,50 @@ class _MoodCard extends ConsumerWidget {
           left > 0
               ? tr(
                   context,
-                  'Sto imparando il tuo ritmo. Tra $left giorni ti mostro le prime tappe: intanto registra una rilevazione a settimana.',
-                  'I’m learning your pace. In $left days I’ll show you the first milestones: meanwhile, log one reading a week.')
+                  'Prime tappe tra $left giorni. Intanto aggiorna il valore una volta a settimana.',
+                  'First milestones in $left days. Meanwhile, update the value once a week.')
               : tr(
                   context,
-                  'Mi servono almeno 3 rilevazioni per stimare le tappe. Ne manca poco.',
-                  'I need at least 3 readings to estimate the milestones. Almost there.'),
+                  'Servono almeno 3 rilevazioni per calcolare le tappe.',
+                  'It takes at least 3 readings to set the milestones.'),
         ),
       GoalMood.noTasks => (
           Icons.link_rounded,
           c.accent,
           tr(
               context,
-              'Collega le task che ti avvicinano a questo obiettivo: così vedo quanta energia ci metti.',
-              'Link the tasks that bring you closer to this goal: that’s how I see how much energy you put in.'),
+              'Collega le task che ti avvicinano a questo obiettivo.',
+              'Link the tasks that bring you closer to this goal.'),
         ),
       GoalMood.keepGoing => (
           Icons.local_fire_department_rounded,
           c.easy,
-          tr(context, 'Stai investendo energia e si vede. Continua così.',
-              'You’re putting in energy and it shows. Keep going.'),
+          tr(context, 'Ti stai impegnando e si vede. Continua così.',
+              'You’re putting in the work and it shows. Keep going.'),
         ),
       GoalMood.lessEffort => (
           Icons.battery_3_bar_rounded,
           c.media,
           tr(
               context,
-              'Ti stai impegnando meno di prima su questo obiettivo. Anche una task fatta oggi rimette in moto le cose.',
-              'You’re putting in less effort than before on this goal. Even one task done today gets things moving again.'),
+              'Ti stai impegnando meno di prima. Basta una task oggi per ripartire.',
+              'You’re putting in less than before. One task today gets you moving again.'),
         ),
       GoalMood.slowDespiteEffort => (
           Icons.terrain_rounded,
           c.media,
           tr(
               context,
-              'Stai procedendo piano nonostante gli sforzi. Continua così, oppure riprogetta le task che ci colleghi.',
-              'Progress is slow despite your effort. Keep going, or redesign the tasks you link to it.'),
+              'Ti impegni ma avanzi piano. Continua, o cambia le task collegate.',
+              'You’re working hard but moving slowly. Keep going, or change the linked tasks.'),
         ),
       GoalMood.restart => (
           Icons.replay_rounded,
           c.hard,
           tr(
               context,
-              'Impegno e progressi sono calati. Riparti da una task piccola: per oggi basta quella.',
-              'Effort and progress have dropped. Restart with one small task: that’s enough for today.'),
+              'Impegno e progressi in calo. Per oggi basta una task piccola.',
+              'Effort and progress are down. One small task is enough for today.'),
         ),
       GoalMood.reached => (
           Icons.emoji_events_rounded,
@@ -1836,8 +1836,8 @@ class _MoodCard extends ConsumerWidget {
           g.awaitingChoice
               ? tr(
                   context,
-                  'Ce l’hai fatta. Decidi tu se chiuderlo qui o alzare l’asticella.',
-                  'You made it. You decide whether to stop here or raise the bar.')
+                  'Ce l’hai fatta. Chiudi qui o alzi l’asticella?',
+                  'You made it. Stop here or raise the bar?')
               : tr(
                   context,
                   'Ce l’hai fatta. L’obiettivo è nella tua collezione.',
@@ -2046,8 +2046,8 @@ class _EnergyPanel extends ConsumerWidget {
           Text(
               tr(
                   context,
-                  'Nessuna task collegata. Una task può contribuire a più obiettivi: l’alimentazione aiuta sia il salto in alto sia il salto in lungo.',
-                  'No linked tasks yet. A task can feed several goals: nutrition helps both high jump and long jump.'),
+                  'Nessuna task collegata. Una task può valere per più obiettivi.',
+                  'No linked tasks yet. One task can count towards several goals.'),
               style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
         for (final r in rows)
           Padding(
@@ -2150,8 +2150,8 @@ class _SeedsPanel extends ConsumerWidget {
             title: tr(context, 'Un’astinenza', 'An abstinence'),
             body: tr(
                 context,
-                'Crea la task di astinenza dal wizard delle task, poi trascinala nel tracker: i giorni puliti si contano da soli.',
-                'Create the abstinence task from the task wizard, then drag it into the tracker: clean days count themselves.'),
+                'Crea una task di astinenza e trascinala nel tracker: i giorni puliti si contano da soli.',
+                'Create an abstinence task and drag it into the tracker: clean days are counted for you.'),
             action: tr(context, 'Crea', 'Create'),
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -2246,8 +2246,8 @@ class _GoalBadges extends ConsumerWidget {
       title: tr(context, 'Badge', 'Badges'),
       child: list.isEmpty
           ? Text(
-              tr(context, 'Il primo arriva con la prima tappa.',
-                  'The first one comes with the first milestone.'),
+              tr(context, 'Il primo arriva alla prima tappa.',
+                  'You’ll get one at your first milestone.'),
               style: WayFonts.ui(size: 12.5, color: c.inkFaint))
           : Wrap(spacing: 8, runSpacing: 8, children: [
               for (final e in list)
@@ -2578,8 +2578,8 @@ class BadgesSection extends ConsumerWidget {
         Text(
             tr(
                 context,
-                'Arrivano con le tappe, i traguardi e i record. Non danno punti e non si perdono.',
-                'They come with milestones, targets and records. They give no points and are never lost.'),
+                'Li ottieni con tappe, traguardi e record. Non si perdono mai.',
+                'You earn them with milestones, targets and records. You never lose them.'),
             style: WayFonts.ui(size: 12.5, color: c.inkFaint)),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final e in list) _BadgeChip(id: e.key),
@@ -2602,8 +2602,8 @@ Future<void> showWelcomeBack(BuildContext context, WidgetRef ref) async {
       title: Text(tr(context, 'Bentornato', 'Welcome back')),
       content: Text(tr(
           context,
-          'L’app era ferma dal ${_shortDate(context, from)} ($days giorni). Abbiamo congelato tutto: streak, ruggine e obiettivi ripartono da oggi, dal punto in cui li avevi lasciati.',
-          'The app was idle since ${_shortDate(context, from)} ($days days). We froze everything: streaks, rust and goals restart today, from where you left them.')),
+          'Mancavi dal ${_shortDate(context, from)} ($days giorni). Era tutto congelato: riparti da dove avevi lasciato.',
+          'You’ve been away since ${_shortDate(context, from)} ($days days). Everything was frozen: pick up where you left off.')),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
