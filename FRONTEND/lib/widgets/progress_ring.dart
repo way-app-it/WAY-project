@@ -29,8 +29,7 @@ class ProgressRing extends StatefulWidget {
   /// continua sbiadito fin qui (quanto la ruggine ti sta trattenendo ORA).
   final int? ghost;
 
-  /// Tetto = massimo raggiungibile = salute dell'ambiente. Una tacca netta vi
-  /// segna il soffitto del giorno (non chiude il fantasma, e' un riferimento).
+  /// Tacca di riferimento sull'anello, in %: in Oggi e' la media da superare.
   final int? mark;
   final Color? markColor;
 
@@ -130,6 +129,7 @@ class _ProgressRingState extends State<ProgressRing>
                     : null,
                 mark: widget.mark?.toDouble(),
                 markColor: widget.markColor ?? c.inkSoft,
+                halo: c.surface2,
               ),
             ),
           ),
@@ -170,9 +170,13 @@ class _RingPainter extends CustomPainter {
     this.ghost,
     this.mark,
     this.markColor,
+    required this.halo,
   });
 
   final double percent;
+
+  /// Sfondo della card: contorno della tacca.
+  final Color halo;
   final double bonus;
   final Color track;
   final Color base;
@@ -247,22 +251,27 @@ class _RingPainter extends CustomPainter {
       }
     }
 
-    // Tacca del TETTO (massimo raggiungibile = salute ambiente): un riferimento,
-    // non un tappo. Il fantasma puo' anche superarla (bonus).
+    // Tacca di riferimento, con un bordo scuro che la stacca dall'arco.
     final m = mark;
     if (m != null) {
       final a = start + (m.clamp(0, 100) / 100) * 2 * math.pi;
       final ctr = rect.center;
       final outer = rect.width / 2 + stroke / 2 + 1.5;
       final inner = rect.width / 2 - stroke / 2 - 1.5;
-      canvas.drawLine(
-        Offset(ctr.dx + inner * math.cos(a), ctr.dy + inner * math.sin(a)),
-        Offset(ctr.dx + outer * math.cos(a), ctr.dy + outer * math.sin(a)),
-        Paint()
-          ..color = markColor ?? base
-          ..strokeWidth = 2.6
-          ..strokeCap = StrokeCap.round,
-      );
+      final p0 =
+          Offset(ctr.dx + inner * math.cos(a), ctr.dy + inner * math.sin(a));
+      final p1 =
+          Offset(ctr.dx + outer * math.cos(a), ctr.dy + outer * math.sin(a));
+      for (final (color, width) in [(halo, 6.5), (markColor ?? base, 2.8)]) {
+        canvas.drawLine(
+          p0,
+          p1,
+          Paint()
+            ..color = color
+            ..strokeWidth = width
+            ..strokeCap = StrokeCap.round,
+        );
+      }
     }
   }
 

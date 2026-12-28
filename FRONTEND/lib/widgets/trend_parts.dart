@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../fx/haptics.dart';
 import '../l10n/strings.dart';
+import '../models/day_rating.dart';
 import '../models/trend.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
@@ -383,6 +384,95 @@ class DeltaLine extends StatelessWidget {
   }
 }
 
+/// Il giorno contro la sua media: quanto manca se e' oggi ed e' ancora sotto,
+/// altrimenti lo scarto e, per i punti, il voto.
+class AverageLine extends StatelessWidget {
+  const AverageLine(
+      {super.key,
+      required this.value,
+      required this.reference,
+      required this.running,
+      required this.points});
+
+  final double value;
+  final DayReference? reference;
+
+  /// La giornata e' ancora in corso.
+  final bool running;
+
+  /// Punti (true) o bonus in % (false).
+  final bool points;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = context.s;
+    final style = WayFonts.ui(size: 14.5, color: c.inkSoft);
+    final strong = TextStyle(fontWeight: FontWeight.w700, color: c.ink);
+    final r = reference;
+    if (r == null) return Text(s.trendNoCompare, style: style);
+    // Dai numeri gia' arrotondati: lo scarto torna con quelli a schermo.
+    double shown(double v) => points
+        ? (v * 10).roundToDouble() / 10
+        : v.roundToDouble();
+    final d = shown(value) - shown(r.mean);
+    String fmt(double v) => points ? trendNum(v) : '${v.round()}%';
+    final mean = fmt(r.mean);
+    if (running && points && value <= r.mean) {
+      return Text.rich(TextSpan(style: style, children: [
+        TextSpan(text: '${s.averageLeftLead} '),
+        TextSpan(text: s.pointsLeft(trendNum(d < -0.05 ? -d : 0.1)), style: strong),
+        TextSpan(text: ' ${s.averageLeftTail(mean)}'),
+      ]));
+    }
+    final flat = d.abs() < 0.05;
+    // "Sopra" e "sotto" li dice gia' lo scarto: si aggiunge solo il resto.
+    final vote = ratingOf(r.score(value));
+    final rating =
+        !points || vote == DayRating.above || vote == DayRating.below
+            ? ''
+            : ' · ${s.ratingName(vote).toLowerCase()}';
+    return Text.rich(TextSpan(style: style, children: [
+      if (!flat)
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 3),
+            child: Icon(
+                d < 0
+                    ? Icons.arrow_downward_rounded
+                    : running && points
+                        ? Icons.check_rounded
+                        : Icons.arrow_upward_rounded,
+                size: 16,
+                color: d > 0 ? c.accent : c.hard),
+          ),
+        ),
+      if (flat)
+        TextSpan(text: s.averageSame(mean))
+      else ...[
+        TextSpan(
+            text: d > 0 ? s.averageAbove(fmt(d)) : s.averageBelow(fmt(-d)),
+            style: strong),
+        TextSpan(text: ' ${s.averageOf(mean)}'),
+      ],
+      TextSpan(text: rating),
+    ]));
+  }
+}
+
+/// Colore del voto: corallo sotto, grigio nella norma, neon sopra.
+Color ratingColor(WayColors c, DayRating r) {
+  const mid = Color(0xFFA9A9AE);
+  return switch (r) {
+    DayRating.farBelow => c.hard,
+    DayRating.below => lerpOklab(mid, c.hard, 0.45),
+    DayRating.usual => mid,
+    DayRating.above => lerpOklab(mid, c.accent, 0.5),
+    DayRating.farAbove => c.accent,
+  };
+}
+
 /// Barra orizzontale con estremi arrotondati; [mark] e' una tacca (0..1).
 class ShareBar extends StatelessWidget {
   const ShareBar(
@@ -554,12 +644,11 @@ class FactRows extends StatelessWidget {
 }
 
 /// Legenda del grafico di Andamento: ogni segno disegnato com'e', con il suo
-/// significato accanto. [colors]: anche la scala dei colori (nella vista Bonus
-/// la linea ha una tinta sola).
+/// significato accanto, piu' la scala dei colori di [colors].
 class ChartGuide extends StatelessWidget {
   const ChartGuide({super.key, required this.colors});
 
-  final bool colors;
+  final GuideColors colors;
 
   @override
   Widget build(BuildContext context) {
@@ -575,7 +664,7 @@ class ChartGuide extends StatelessWidget {
                 child: Stack(alignment: Alignment.center, children: [
                   Positioned.fill(
                     child: CustomPaint(
-                      painter: _SignPainter(sign, c, colors ? null : c.media),
+                      painter: _SignPainter(sign, c, colors),
                     ),
                   ),
                   if (sign == _Sign.env)
@@ -617,31 +706,50 @@ class ChartGuide extends StatelessWidget {
       row(_Sign.env, s.guideEnv),
       row(_Sign.cut, s.guideCut),
       row(_Sign.week, s.guideWeek),
-      if (colors) ...[
+      if (colors != GuideColors.none) ...[
         const SizedBox(height: 4),
         Text(s.chartLegendTitle,
             style: WayFonts.ui(
                 size: 15, weight: FontWeight.w700, color: c.ink)),
         const SizedBox(height: 4),
-        Text(s.chartLegendBody,
+        Text(colors == GuideColors.rating ? s.ratingInfo : s.chartLegendBody,
             style: WayFonts.ui(size: 13.5, color: c.inkSoft)),
         const SizedBox(height: 12),
-        const ChartLegend(),
+        if (colors == GuideColors.bonus)
+          const ChartLegend()
+        else
+          for (final r in DayRating.values.reversed)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                      color: ratingColor(c, r), shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 10),
+                Text(s.ratingName(r),
+                    style: WayFonts.ui(size: 13, color: c.ink)),
+              ]),
+            ),
       ],
     ]);
   }
 }
 
+/// Cosa dicono i colori del grafico spiegato da [ChartGuide].
+enum GuideColors { rating, bonus, none }
+
 enum _Sign { curve, average, env, cut, week }
 
 class _SignPainter extends CustomPainter {
-  _SignPainter(this.sign, this.c, this.tint);
+  _SignPainter(this.sign, this.c, this.colors);
 
   final _Sign sign;
   final WayColors c;
 
-  /// Tinta unica della curva (null = la scala del bonus).
-  final Color? tint;
+  final GuideColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -666,8 +774,23 @@ class _SignPainter extends CustomPainter {
           Offset(w - 3, h * .22),
         ];
         final cols = [
-          for (final b in const [0.0, 0.12, 0.3, 0.5]) tint ?? chartColor(c, b),
+          for (final (i, b) in const [0.0, 0.12, 0.3, 0.5].indexed)
+            switch (colors) {
+              GuideColors.rating => ratingColor(
+                  c,
+                  const [
+                    DayRating.farBelow,
+                    DayRating.above,
+                    DayRating.usual,
+                    DayRating.farAbove,
+                  ][i]),
+              GuideColors.bonus => chartColor(c, b),
+              GuideColors.none => c.media,
+            },
         ];
+        final thread = colors == GuideColors.rating
+            ? List.filled(cols.length, c.inkFaint)
+            : cols;
         final path = Path()..moveTo(dots[0].dx, dots[0].dy);
         for (var i = 1; i < dots.length; i++) {
           final a = dots[i - 1], b = dots[i], m = (a.dx + b.dx) / 2;
@@ -676,7 +799,7 @@ class _SignPainter extends CustomPainter {
         canvas.drawPath(
             path,
             Paint()
-              ..shader = LinearGradient(colors: cols)
+              ..shader = LinearGradient(colors: thread)
                   .createShader(Offset.zero & size)
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2);
@@ -707,5 +830,5 @@ class _SignPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SignPainter old) =>
-      old.sign != sign || old.c != c || old.tint != tint;
+      old.sign != sign || old.c != c || old.colors != colors;
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../models/day_rating.dart' show DayRating;
+
 /// Lingue supportate.
 enum AppLang {
   it('Italiano', 'it'),
@@ -795,13 +797,9 @@ class S {
       _p('$v in meno', '$v less', '$v menos', '$v de moins');
   String get pointsPerDay => _p('punti al giorno', 'points a day',
       'puntos al día', 'points par jour');
-  String lastDays(int n) => _p('Ultimi $n giorni', 'Last $n days',
-      'Últimos $n días', '$n derniers jours');
-  String get bonusPerDay => _p('di bonus al giorno', 'bonus a day',
-      'de bonus al día', 'de bonus par jour');
+  String get lastWeek => _p('Ultimi 7 giorni', 'Last 7 days',
+      'Últimos 7 días', '7 derniers jours');
   String get onAverage => _p('in media', 'on average', 'de media', 'en moyenne');
-  String get metricPoints => _p('Punti', 'Points', 'Puntos', 'Points');
-  String get metricBonus => 'Bonus';
   String pointsUnit(String v) =>
       _p('$v punti', '$v points', '$v puntos', '$v points');
   String chartBefore(String v) =>
@@ -819,23 +817,84 @@ class S {
       'Completa la primera tarea para ver cómo vas.',
       'Fais ta première tâche pour voir où tu en es.');
   String get trendInfo => _p(
-      'Il numero grande è la media dei giorni che vedi. Trascina il grafico per andare indietro. Oggi non conta nella media finché non finisce.',
-      'The big number is the average of the days shown. Drag the chart to go back. Today doesn’t count in the average until it’s over.',
-      'El número grande es la media de los días que ves. Arrastra el gráfico para ir atrás. Hoy no cuenta en la media hasta que termine.',
-      'Le grand nombre est la moyenne des jours affichés. Fais glisser le graphique pour revenir en arrière. Aujourd’hui ne compte pas dans la moyenne tant qu’il n’est pas fini.');
+      'Il numero grande è il giorno all’estrema destra del grafico: oggi, o quello su cui ti fermi scorrendo. Sotto trovi il confronto con la sua media.',
+      'The big number is the day at the far right of the chart: today, or the one you stop on when you scroll. Below it is how it compares with its average.',
+      'El número grande es el día en el extremo derecho del gráfico: hoy, o el día en que te paras al desplazarte. Debajo ves la comparación con su media.',
+      'Le grand nombre est le jour tout à droite du graphique : aujourd’hui, ou celui où tu t’arrêtes en faisant défiler. En dessous, la comparaison avec sa moyenne.');
+  // Il giorno contro la sua media.
+  String get pointsToday =>
+      _p('punti oggi', 'points today', 'puntos hoy', 'points aujourd’hui');
+  String pointsOnDay(String day) =>
+      _p('punti, $day', 'points, $day', 'puntos, $day', 'points, $day');
+  String get bonusOfToday => _p('di bonus oggi', 'bonus today',
+      'de bonus hoy', 'de bonus aujourd’hui');
+  String bonusOnDay(String day) => _p('di bonus, $day', 'bonus, $day',
+      'de bonus, $day', 'de bonus, $day');
+  String get averageLeftLead => _p('Ancora', 'Another', 'Te faltan', 'Encore');
+  String pointsLeft(String v) => v == '1'
+      ? _p('1 punto', '1 point', '1 punto', '1 point')
+      : pointsUnit(v);
+  String averageLeftTail(String avg) => _p('per superare la media di $avg',
+      'to beat your average of $avg', 'para superar tu media de $avg',
+      'pour dépasser ta moyenne de $avg');
+  String averageAbove(String v) =>
+      _p('$v sopra', '$v above', '$v por encima', '$v au-dessus');
+  String averageBelow(String v) =>
+      _p('$v sotto', '$v below', '$v por debajo', '$v en dessous');
+  String averageSame(String avg) => _p('In linea con la media di $avg',
+      'In line with your average of $avg', 'En línea con tu media de $avg',
+      'Égal à ta moyenne de $avg');
+  String averageOf(String avg) => _p('la media di $avg',
+      'your average of $avg', 'de tu media de $avg', 'de ta moyenne de $avg');
+  String averageLeftToday(String v) => _p(
+      'Ancora $v punti per la media di 2 settimane',
+      'Another $v points to your 2-week average',
+      'Te faltan $v puntos para tu media de 2 semanas',
+      'Encore $v points pour ta moyenne sur 2 semaines');
+  String averageBeatenBy(String v) => _p('Media superata di $v punti',
+      'Average beaten by $v points', 'Media superada por $v puntos',
+      'Moyenne dépassée de $v points');
+  String get alertAverageBeaten => _p('Media superata', 'Average beaten',
+      'Media superada', 'Moyenne dépassée');
+  String alertAverageBeatenSub(String points, String avg) => _p(
+      '$points punti oggi, la media è $avg',
+      '$points points today, your average is $avg',
+      '$points puntos hoy, tu media es $avg',
+      '$points points aujourd’hui, ta moyenne est de $avg');
+  // Grafici in prova.
+  String get chartRating => _p('Voto', 'Rating', 'Nota', 'Note');
+  String get chartBonusColor =>
+      _p('Con bonus', 'With bonus', 'Con bonus', 'Avec bonus');
+  String get chartBonusOnly =>
+      _p('Solo bonus', 'Bonus only', 'Solo bonus', 'Bonus seul');
+  String ratingName(DayRating r) => switch (r) {
+        DayRating.farBelow =>
+          _p('Molto sotto', 'Far below', 'Muy por debajo', 'Bien en dessous'),
+        DayRating.below => _p('Sotto', 'Below', 'Por debajo', 'En dessous'),
+        DayRating.usual =>
+          _p('Nella norma', 'As usual', 'Lo habitual', 'Comme d’habitude'),
+        DayRating.above => _p('Sopra', 'Above', 'Por encima', 'Au-dessus'),
+        DayRating.farAbove =>
+          _p('Molto sopra', 'Far above', 'Muy por encima', 'Bien au-dessus'),
+      };
+  String get ratingInfo => _p(
+      'Il voto confronta il giorno con le 2 settimane prima e tiene conto di quanto oscillano di solito i tuoi punti. Oggi non può essere sotto finché è in corso.',
+      'The rating compares the day with the 2 weeks before it, allowing for how much your points usually swing. Today can’t be below while it is still going.',
+      'La nota compara el día con las 2 semanas anteriores y tiene en cuenta cuánto suelen variar tus puntos. Hoy no puede estar por debajo mientras siga en curso.',
+      'La note compare le jour aux 2 semaines d’avant, en tenant compte des variations habituelles de tes points. Aujourd’hui ne peut pas être en dessous tant qu’il n’est pas fini.');
   // Legenda "Come si legge": una riga per ogni segno del grafico.
   String get chartHowTo => _p('Come si legge', 'How to read it',
       'Cómo se lee', 'Comment le lire');
   String get guideDots => _p(
-      'Un giorno, o la media di 3 o 7: scegli in alto.',
-      'One day, or the average of 3 or 7: choose at the top.',
-      'Un día, o la media de 3 o 7: elige arriba.',
-      'Un jour, ou la moyenne de 3 ou 7 : choisis en haut.');
-  String get guideBefore => _p(
-      'La media dei giorni subito prima di quelli che vedi. Se la curva sta sopra, stai facendo meglio di prima.',
-      'The average of the days just before the ones you see. If the curve is above it, you are doing better than before.',
-      'La media de los días justo antes de los que ves. Si la curva está por encima, vas mejor que antes.',
-      'La moyenne des jours juste avant ceux affichés. Si la courbe est au-dessus, tu fais mieux qu’avant.');
+      'Ogni pallino è un giorno, oppure la media di 3 o 7 giorni: lo scegli in alto.',
+      'Each dot is one day, or the average of 3 or 7 days: you choose at the top.',
+      'Cada punto es un día, o la media de 3 o 7 días: lo eliges arriba.',
+      'Chaque point est un jour, ou la moyenne de 3 ou 7 jours : tu choisis en haut.');
+  String get guideAverage => _p(
+      'La media delle 2 settimane prima di ogni giorno.',
+      'The average of the 2 weeks before each day.',
+      'La media de las 2 semanas anteriores a cada día.',
+      'La moyenne des 2 semaines avant chaque jour.');
   String get guideEnv => _p(
       'Hai cambiato ambiente. Tocca il punto per vedere quale.',
       'You changed place. Tap the point to see which one.',
@@ -854,13 +913,6 @@ class S {
   String get grainDay => _p('Giorno', 'Day', 'Día', 'Jour');
   String get grainThreeDays => _p('3 giorni', '3 days', '3 días', '3 jours');
   String get grainWeek => _p('Settimana', 'Week', 'Semana', 'Semaine');
-  String vsDaysBefore(int n) => _p('sui $n giorni prima',
-      'on the $n days before', 'que los $n días anteriores',
-      'que les $n jours d’avant');
-  // Corta: su una riga la card non cambia altezza passando da un livello
-  // all'altro.
-  String get vsRecent => _p(
-      'in 2 settimane', 'in 2 weeks', 'en 2 semanas', 'en 2 semaines');
   String get habitsPeriodNote => _p(
       'Ultime 2 settimane, rispetto alle 2 prima',
       'Last 2 weeks, compared with the 2 before',
