@@ -12,8 +12,8 @@ import 'day_chart.dart';
 import 'rust_bonus_card.dart';
 import 'trend_parts.dart';
 
-/// Punti degli ultimi 7 giorni chiusi. Oggi resta fuori: e' gia' nell'anello,
-/// e al mattino farebbe sembrare un crollo una giornata appena iniziata.
+/// Punti degli ultimi 7 giorni chiusi piu' oggi, dal vivo: la linea finisce
+/// sullo stesso punto del grafico di Andamento e si muove a ogni task.
 /// Come negli altri grafici, i giorni senza dato non ci sono.
 List<DayPoint> lastWeekPoints(AppData data) {
   final today = Dates.today();
@@ -21,13 +21,25 @@ List<DayPoint> lastWeekPoints(AppData data) {
   final first = Dates.dayOf(data.firstLoggedDay);
   return buildDayPoints(
     first: first.isAfter(from) ? first : from,
-    last: Dates.addDays(today, -1),
+    last: today,
     value: (d) => DayStatCache.of(data, d)?.points,
     tone: (d) => DayStatCache.of(data, d)?.bonus ?? 0,
   );
 }
 
-/// Riga con la media e la linea degli ultimi 7 giorni, senza comandi: al
+/// Media dei giorni chiusi. Oggi e' ancora in corso e la abbasserebbe: resta
+/// fuori se non e' l'unico, come in Andamento.
+double weekAverage(List<DayPoint> points) {
+  final today = Dates.today();
+  final closed = [
+    for (final p in points)
+      if (!Dates.sameDay(p.day, today)) p.value,
+  ];
+  final v = closed.isEmpty ? [for (final p in points) p.value] : closed;
+  return v.fold(0.0, (a, b) => a + b) / v.length;
+}
+
+/// Riga con la media e la linea degli ultimi 7 giorni e di oggi, senza comandi: al
 /// tocco apre Andamento. Servono almeno due punti per fare una linea.
 class WeekGlance extends StatelessWidget {
   const WeekGlance({super.key, required this.points, required this.onTap})
@@ -42,8 +54,7 @@ class WeekGlance extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final s = context.s;
-    final avg = trendNum(
-        points.fold(0.0, (sum, p) => sum + p.value) / points.length);
+    final avg = trendNum(weekAverage(points));
     return Semantics(
       container: true,
       button: true,
