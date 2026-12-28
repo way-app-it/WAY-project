@@ -762,8 +762,8 @@ class S {
       _p('$v in meno', '$v less', '$v menos', '$v de moins');
   String get pointsPerDay => _p('punti al giorno', 'points a day',
       'puntos al día', 'points par jour');
-  String get lastWeek => _p('Ultimi 7 giorni', 'Last 7 days',
-      'Últimos 7 días', '7 derniers jours');
+  String lastDays(int n) => _p('Ultimi $n giorni', 'Last $n days',
+      'Últimos $n días', '$n derniers jours');
   String get bonusPerDay => _p('di bonus al giorno', 'bonus a day',
       'de bonus al día', 'de bonus par jour');
   String get onAverage => _p('in media', 'on average', 'de media', 'en moyenne');

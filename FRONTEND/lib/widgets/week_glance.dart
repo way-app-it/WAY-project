@@ -12,12 +12,16 @@ import 'day_chart.dart';
 import 'rust_bonus_card.dart';
 import 'trend_parts.dart';
 
-/// Punti degli ultimi 7 giorni chiusi piu' oggi, dal vivo: la linea finisce
+/// Giorni chiusi nella linea di Oggi: due settimane in poco spazio danno una
+/// curva con piu' profondita' di una sola.
+const int kGlanceDays = 14;
+
+/// Punti degli ultimi [kGlanceDays] giorni chiusi piu' oggi, dal vivo: la linea finisce
 /// sullo stesso punto del grafico di Andamento e si muove a ogni task.
 /// Come negli altri grafici, i giorni senza dato non ci sono.
-List<DayPoint> lastWeekPoints(AppData data) {
+List<DayPoint> glancePoints(AppData data) {
   final today = Dates.today();
-  final from = Dates.addDays(today, -7);
+  final from = Dates.addDays(today, -kGlanceDays);
   final first = Dates.dayOf(data.firstLoggedDay);
   return buildDayPoints(
     first: first.isAfter(from) ? first : from,
@@ -39,7 +43,7 @@ double weekAverage(List<DayPoint> points) {
   return v.fold(0.0, (a, b) => a + b) / v.length;
 }
 
-/// Riga con la media e la linea degli ultimi 7 giorni e di oggi, senza comandi: al
+/// Riga con la media e la linea degli ultimi [kGlanceDays] giorni e di oggi, senza comandi: al
 /// tocco apre Andamento. Servono almeno due punti per fare una linea.
 class WeekGlance extends StatelessWidget {
   const WeekGlance({super.key, required this.points, required this.onTap})
@@ -58,7 +62,7 @@ class WeekGlance extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '${s.lastWeek}: $avg ${s.pointsPerDay}. ${s.navTrend}',
+      label: '${s.lastDays(kGlanceDays)}: $avg ${s.pointsPerDay}. ${s.navTrend}',
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(
@@ -77,7 +81,7 @@ class WeekGlance extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(s.lastWeek,
+                    Text(s.lastDays(kGlanceDays),
                         style: WayFonts.ui(size: 12, color: c.inkFaint)),
                     const SizedBox(height: 2),
                     Text.rich(TextSpan(children: [
@@ -94,7 +98,7 @@ class WeekGlance extends StatelessWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: SizedBox(
-                  height: 36,
+                  height: 60,
                   child: CustomPaint(
                     painter: _WeekLinePainter(
                       values: [for (final p in points) p.value],
@@ -123,9 +127,9 @@ class _WeekLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final hi = values.reduce(math.max), lo = values.reduce(math.min);
-    // Una settimana quasi piatta deve sembrare piatta: la scala non scende
-    // sotto il 40% del giorno piu' alto.
-    final range = math.max(hi - lo, math.max(hi * 0.4, 1.0));
+    // La scala segue i dati, cosi' le oscillazioni si vedono; il minimo (15%
+    // del giorno piu' alto) evita di gonfiare differenze da niente.
+    final range = math.max(hi - lo, math.max(hi * 0.15, 1.0));
     final mid = (hi + lo) / 2;
     final pts = [
       for (var i = 0; i < values.length; i++)
