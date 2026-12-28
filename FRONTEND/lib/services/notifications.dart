@@ -235,7 +235,6 @@ class NotificationService {
   List<Reminder> reminders(AppData data, {int horizon = 7}) {
     final now = DateTime.now();
     final todayKey = Dates.key(Dates.today());
-    final tasks = data.tasksInScope();
     final weeklyDone = <String>{};
 
     // Messaggi gia' formattati, raggruppati per istante.
@@ -249,7 +248,8 @@ class NotificationService {
       final day = Dates.addDays(Dates.today(), d);
       final wd = Dates.weekdayIndex(day);
       final isToday = Dates.key(day) == todayKey;
-      for (final t in tasks) {
+      // Lo scope di quel giorno: una variante puo' valere solo in certi giorni.
+      for (final t in data.tasksInScope(day)) {
         // Giorni e orari di quel giorno: una modifica puo' valere da domani.
         final config = t.configOn(day);
         if (!config.days.contains(wd)) continue;

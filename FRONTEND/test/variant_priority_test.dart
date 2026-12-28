@@ -8,6 +8,7 @@ import 'package:way/l10n/strings.dart';
 import 'package:way/models/app_data.dart';
 import 'package:way/models/models.dart';
 import 'package:way/models/sabus_scoring.dart';
+import 'package:way/services/notifications.dart';
 import 'package:way/sheets/sheets.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
@@ -246,6 +247,69 @@ void main() {
     expect(_scope(on(_today, 10)), ['a']);
     expect(_scope(on(_today, 20)), ['b']);
     expect(_scope(on(Dates.addDays(_today, -1), 20)), ['a']);
+  });
+
+  group('variante dell ambiente non prevista oggi', () {
+    final wd = Dates.weekdayIndex(_today);
+    final otherDays = [for (var i = 0; i < 7; i++) if (i != wd) i];
+    AppData off({List<int>? coreDays, DomainPeriod? period, bool useCore = true}) =>
+        _data(
+          tasks: [
+            _task('a').copyWith(days: coreDays, startMin: 480, endMin: 600),
+            _task('b', variantOf: 'a').copyWith(
+                days: otherDays, period: period, startMin: 540, endMin: 660),
+            _task('x'),
+          ],
+          places: [
+            _place('home', []),
+            _place('office', ['b'], useCore: useCore),
+          ],
+          active: 'home',
+        );
+
+    test('attivando l ambiente la task del nucleo resta in lista', () async {
+      final c = await _container(off());
+      c.read(appProvider.notifier).activatePlace('office');
+      final d = c.read(appProvider);
+      expect(_scope(d), ['a', 'x']);
+      expect([for (final t in d.tasksForFilter(HomeFilter.tutte)) t.id],
+          ['a', 'x']);
+      expect(d.scopeDays[_k], ['a', 'x']);
+      expect(d.coveredBy(d.taskById('a')!, d.activePlace), isNull);
+      // domani la variante e' prevista e torna a coprire
+      expect([for (final t in d.tasksInScope(Dates.addDays(_today, 1))) t.id],
+          ['x', 'b']);
+    });
+
+    test('se nemmeno quella del nucleo e prevista, resta la variante', () {
+      final d = off(coreDays: otherDays).copyWith(activePlaceId: 'office');
+      expect(_scope(d), ['x', 'b']);
+      expect([for (final t in d.tasksFor(_today)) t.id], ['x']);
+    });
+
+    test('una settimanale copre anche nei giorni non previsti', () {
+      final d = off(period: DomainPeriod.weekly)
+          .copyWith(activePlaceId: 'office');
+      expect(_scope(d), ['x', 'b']);
+    });
+
+    test('un ambiente senza nucleo non la fa rientrare', () {
+      final d = off(useCore: false).copyWith(activePlaceId: 'office');
+      expect(_scope(d), ['b']);
+    });
+
+    test('i promemoria seguono la variante di ogni giorno', () {
+      final d = off().copyWith(activePlaceId: 'office');
+      final byDay = <String, Set<String>>{};
+      for (final r in NotificationService().reminders(d)) {
+        if (r.taskId == null || r.taskId == 'x') continue;
+        (byDay[Dates.key(r.when)] ??= {}).add(r.taskId!);
+      }
+      // oggi solo quella del nucleo (o niente, se l'orario e' gia' passato)
+      expect(byDay.remove(_k) ?? {'a'}, {'a'});
+      expect(byDay.length, 6);
+      expect(byDay.values, everyElement({'b'}));
+    });
   });
 
   testWidgets('i fogli dicono quale variante vale', (tester) async {

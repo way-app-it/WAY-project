@@ -318,7 +318,8 @@ Future<void> showTaskContextSheet(
             !task.archived &&
             AppStats.variantEligible(task) &&
             !place.taskIds.contains(task.id) &&
-            data.coveredBy(task, place) == null)
+            // Anche se oggi non e' prevista: li' ce n'e' gia' una.
+            data.variantsIn(place.taskIds, task.id).isEmpty)
           SheetAction(
             icon: Icons.call_split_rounded,
             label: context.s.createVariantFor(place.name),

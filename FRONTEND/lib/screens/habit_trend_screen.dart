@@ -380,14 +380,14 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
     final b = data.bonusBreakdown(today);
     int of(List<BonusPart> l) => l
         .where((e) => e.task.id == task.id)
-        .fold(0, (a, e) => a + e.points);
+        .fold(0, (a, e) => a + e.value);
     final up = of(b.carriers), down = of(b.brakes);
     final health = (data.taskHealth(task) * 100).round();
     return TrendCard(gap: 10, children: [
       CardTitle(s.onTodayBonus),
       FactRows([
         (s.factBrings, up > 0 ? '+$up' : '0'),
-        if (down > 0) (s.factTakes, '−$down'),
+        if (down > 0) (s.factTakes, s.bonusLost(down)),
         (s.factStreak, s.inARow(data.derivedStreak(task))),
         (s.factHealth, '$health%'),
         if (health < 100)

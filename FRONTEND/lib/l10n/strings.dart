@@ -367,15 +367,15 @@ class S {
 
   String get info => _p('Info', 'Info', 'Info', 'Info');
   String get bonusRustInfo => _p(
-      'Il bonus cresce con le serie, da 3 giorni di fila, e quando superi il target. Arriva fino a +60%, massimo +30% per task.\n\nLa ruggine toglie una percentuale del bonus. Cresce quando salti una task.\n\nPer pulirla, completa la task più volte di fila. Se superi il target fai prima.',
-      'Your bonus grows with streaks, from 3 days in a row, and when you beat a target. It goes up to +60%, with +30% at most per task.\n\nRust takes away a percentage of the bonus. It grows when you skip a task.\n\nTo clear it, do the task several times in a row. Beating the target speeds it up.',
-      'El bonus crece con las rachas, desde 3 días seguidos, y cuando superas el objetivo. Llega hasta +60%, con un máximo de +30% por tarea.\n\nEl óxido quita un porcentaje del bonus. Crece cuando te saltas una tarea.\n\nPara limpiarlo, haz la tarea varias veces seguidas. Si superas el objetivo, tardas menos.',
-      'Le bonus augmente avec les séries, dès 3 jours d’affilée, et quand tu dépasses l’objectif. Il monte jusqu’à +60 %, avec +30 % maximum par tâche.\n\nLa rouille enlève un pourcentage du bonus. Elle augmente quand tu sautes une tâche.\n\nPour l’enlever, fais la tâche plusieurs fois de suite. Dépasser l’objectif accélère les choses.');
+      'Il bonus cresce con le serie, da 3 giorni di fila, e quando superi il target. Arriva fino a +60%, massimo +30% per task.\n\nLa ruggine toglie una percentuale del bonus. Cresce quando salti una task, molto meno dopo una serie lunga.\n\nPer pulirla, completa la task più volte di fila. Se superi il target fai prima.',
+      'Your bonus grows with streaks, from 3 days in a row, and when you beat a target. It goes up to +60%, with +30% at most per task.\n\nRust takes away a percentage of the bonus. It grows when you skip a task, much less after a long streak.\n\nTo clear it, do the task several times in a row. Beating the target speeds it up.',
+      'El bonus crece con las rachas, desde 3 días seguidos, y cuando superas el objetivo. Llega hasta +60%, con un máximo de +30% por tarea.\n\nEl óxido quita un porcentaje del bonus. Crece cuando te saltas una tarea, mucho menos tras una racha larga.\n\nPara limpiarlo, haz la tarea varias veces seguidas. Si superas el objetivo, tardas menos.',
+      'Le bonus augmente avec les séries, dès 3 jours d’affilée, et quand tu dépasses l’objectif. Il monte jusqu’à +60 %, avec +30 % maximum par tâche.\n\nLa rouille enlève un pourcentage du bonus. Elle augmente quand tu sautes une tâche, bien moins après une longue série.\n\nPour l’enlever, fais la tâche plusieurs fois de suite. Dépasser l’objectif accélère les choses.');
   String bonusState(int active, int paused) => _p(
-      'Bonus +$active%${paused > 0 ? ', +$paused% in pausa' : ''}',
-      'Bonus +$active%${paused > 0 ? ', +$paused% paused' : ''}',
-      'Bonus +$active%${paused > 0 ? ', +$paused% en pausa' : ''}',
-      'Bonus +$active %${paused > 0 ? ', +$paused % en pause' : ''}');
+      'Bonus +$active%${paused > 0 ? ', la ruggine ne toglie il $paused%' : ''}',
+      'Bonus +$active%${paused > 0 ? ', rust takes $paused% of it' : ''}',
+      'Bonus +$active%${paused > 0 ? ', el óxido quita el $paused%' : ''}',
+      'Bonus +$active %${paused > 0 ? ', la rouille en enlève $paused %' : ''}');
 
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
@@ -871,16 +871,14 @@ class S {
       _p('Bonus di oggi', 'Today’s bonus', 'Bonus de hoy', 'Bonus du jour');
   String bonusActivePart(int n) =>
       _p('$n attivo', '$n active', '$n activo', '$n actif');
-  String bonusPausedPart(int n) =>
-      _p('$n in pausa', '$n paused', '$n en pausa', '$n en pause');
-  String get bonusCarriers => _p('Chi lo porta', 'What brings it',
-      'Quién lo aporta', 'Ce qui l’apporte');
-  String get bonusBrakes => _p('Chi lo frena', 'What holds it back',
-      'Quién lo frena', 'Ce qui le freine');
+  String get bonusCarriers => _p('Task con bonus', 'Bonus tasks',
+      'Tareas con bonus', 'Tâches avec bonus');
+  String get bonusBrakes => _p('Task arrugginite', 'Rusted tasks',
+      'Tareas oxidadas', 'Tâches rouillées');
   String bonusEarned(int n) =>
       _p('+$n guadagnati', '+$n earned', '+$n ganados', '+$n gagnés');
-  String bonusLost(int n) => _p('−$n per la ruggine', '−$n from rust',
-      '−$n por el óxido', '−$n à cause de la rouille');
+  String bonusLost(int pct) => _p('−$pct% del bonus', '−$pct% of the bonus',
+      '−$pct% del bonus', '−$pct % du bonus');
   String get bonusNoCarriers => _p(
       'Il bonus parte da 3 giorni di fila.',
       'The bonus starts at 3 days in a row.',
