@@ -1543,8 +1543,10 @@ class S {
   String get addShort => _p('Aggiungi', 'Add', 'Añadir', 'Ajouter');
 
   // --- varianti delle task ---
-  String get variantsCaps =>
-      _p('VARIANTI', 'VARIANTS', 'VARIANTES', 'VARIANTES');
+  String variantCount(int n) =>
+      _p('$n varianti', '$n variants', '$n variantes', '$n variantes');
+  /// Accanto all'ambiente attivo, nell'elenco delle varianti.
+  String get hereShort => _p('qui', 'here', 'aquí', 'ici');
   String variantHint(String name, int n) => _p(
       'Hai $n task "$name": uniscile come varianti della stessa abitudine, una per ambiente.',
       'You have $n "$name" tasks: merge them as variants of the same habit, one per environment.',
