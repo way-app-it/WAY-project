@@ -503,6 +503,32 @@ void main() {
     });
   });
 
+  test('level up senza data: una review non sposta lo storico', () {
+    final today = Dates.today();
+    DateTime ago(int n) => Dates.addDays(today, -n);
+    Criterion cr(String t) => Criterion(id: t, text: t);
+    // Salita 20 giorni fa (snapshot senza "until"), review 1 giorno fa.
+    final t = _task('m').copyWith(
+      kind: TaskKind.maintenance,
+      level: 1,
+      criteria: [cr('a'), cr('b')],
+      streakSince: ago(1),
+      editableUntil: ago(20).add(const Duration(hours: 25)),
+      levelHistory: [
+        {
+          ...const {'kind': 'maintenance', 'target': 1.0, 'period': 'daily'},
+          'days': const [0, 1, 2, 3, 4, 5, 6],
+          'windowMinutes': 120,
+          'criteria': [cr('a').toJson()],
+        },
+      ],
+    );
+    expect(t.configOn(ago(10)).criteria.length, 2);
+    expect(t.configOn(ago(21)).criteria.length, 1);
+    // Senza review i due indizi coincidono.
+    expect(t.copyWith(streakSince: ago(20)).configOn(ago(20)).criteria.length, 2);
+  });
+
   group('codipendente col trigger saltato', () {
     final today = Dates.today();
     final trig = _task('a', sinceDays: 30);
