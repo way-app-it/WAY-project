@@ -193,11 +193,47 @@ void main() {
         t.copyWith(rust: t.id == 'task-socialita' ? .6 : t.rust),
     ]);
     final b = d.bonusBreakdown(Dates.today());
-    int sum(List<BonusPart> l) => l.fold(0, (a, e) => a + e.points);
+    int sum(List<BonusPart> l) => l.fold(0, (a, e) => a + e.value);
     expect(b.earned, greaterThan(0));
     expect(sum(b.carriers), b.earned);
-    expect(sum(b.brakes), b.paused);
+    expect(sum(b.brakes), b.rustPct);
     expect(b.brakes, isNotEmpty);
+  });
+
+  group('la ruggine e\' una percentuale del bonus', () {
+    // Una task porta il bonus con [run] di fila, l'altra e' arrugginita.
+    BonusBreakdown of(int run, {double rust = .6}) {
+      final good = _task('good', TaskKind.complete);
+      final rusty = _task('rusty', TaskKind.complete).copyWith(rust: rust);
+      return _data([good, rusty],
+              (t, i) => t.id == 'good' && i <= run ? 1 : 0)
+          .bonusBreakdown(Dates.today());
+    }
+
+    test('non cambia quando il bonus cresce', () {
+      final short = of(8), long = of(25);
+      expect(short.earned, greaterThan(0));
+      expect(long.earned, greaterThan(short.earned));
+      expect(long.brakes.single.value, short.brakes.single.value);
+      expect(rustPartLabel(long, long.brakes.single),
+          '−${long.brakes.single.value}%');
+    });
+
+    test('si legge anche senza bonus', () {
+      final b = of(-1);
+      expect(b.earned, 0);
+      expect(b.brakes, isNotEmpty);
+      expect(b.brakes.first.value, greaterThan(0));
+    });
+
+    test('meno dell\'1% non e\' zero, e non si legge mai "−0"', () {
+      final t = _task('a', TaskKind.complete);
+      BonusBreakdown b(double loss) => BonusBreakdown(
+          active: 5, paused: 0, rustLoss: loss, carriers: const [],
+          brakes: [BonusPart(t, (loss * 100).round())]);
+      expect(rustPartLabel(b(.004), b(.004).brakes.single), '<1%');
+      expect(rustPartLabel(b(0), b(0).brakes.single), '0%');
+    });
   });
 
   group('giorni visibili nel grafico', () {

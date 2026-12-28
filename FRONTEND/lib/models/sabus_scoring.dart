@@ -1130,6 +1130,14 @@ extension SabusScoring on AppData {
   double dayBonusPaused(DateTime day) => math.max(
       0, dayBonusFraction(day) - _bonusBeforeRust(day) * bonusHealthOn(day));
 
+  /// Quota [0,1] del bonus guadagnato che la ruggine toglie. A parita' di
+  /// ruggine non cambia quando il bonus cresce (solo il margine oltre
+  /// [bonusCap] la riduce). Senza bonus e' la quota che toglierebbe.
+  double dayRustLoss(DateTime day) {
+    final full = dayBonusFraction(day);
+    return full > 0 ? dayBonusPaused(day) / full : 1 - bonusHealthOn(day);
+  }
+
   /// % del giorno da sigillare dati i punti base: base * (1 + bonus effettivo)
   /// / attesi. Unica formula, usata da anello, grafico, review e chiusura.
   int sealPct(DateTime day, double base) {
