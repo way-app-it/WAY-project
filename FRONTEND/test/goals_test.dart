@@ -243,7 +243,7 @@ void main() {
   });
 
   group('task Tracking della domenica', () {
-    test('rilevazioni nella settimana: 2% del massimo nel punteggio', () {
+    test('rilevazioni nella settimana: +8% del massimo nel punteggio', () {
       var sunday = Dates.today();
       while (sunday.weekday != DateTime.sunday) {
         sunday = Dates.addDays(sunday, -1);
@@ -269,11 +269,14 @@ void main() {
       ]);
       expect(tracked.trackingDoneOn(sunday), isTrue);
       expect(tracked.trackingPoints(sunday),
-          closeTo(trackingShare * tracked.expectedPointsFor(sunday), 1e-9));
+          closeTo(0.08 * tracked.expectedPointsFor(sunday), 1e-9));
       expect(
           tracked.dayPoints(sunday),
           closeTo(
               base.dayPoints(sunday) + tracked.trackingPoints(sunday), 1e-9));
+      // Si somma alla percentuale: tutte le task fatte = 108%, non 100%.
+      expect(base.sealPct(sunday, base.dayPoints(sunday)), 100);
+      expect(tracked.sealPct(sunday, tracked.dayPoints(sunday)), 108);
       // Il lunedi' non c'e' la task.
       expect(tracked.trackingDueOn(Dates.addDays(sunday, 1)), isFalse);
     });

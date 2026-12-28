@@ -110,25 +110,27 @@ class TaskStrip extends ConsumerWidget {
                             const SizedBox(height: 5),
                             Row(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colors.bg,
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  child: Text(
-                                    'LV${task.level}',
-                                    style: WayFonts.mono(
-                                      size: 9.5,
-                                      weight: FontWeight.w600,
-                                      color: colors.fg,
+                                if (task.shownLevel case final level?) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colors.bg,
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: Text(
+                                      'LV$level',
+                                      style: WayFonts.mono(
+                                        size: 9.5,
+                                        weight: FontWeight.w600,
+                                        color: colors.fg,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 7),
+                                  const SizedBox(width: 7),
+                                ],
                                 Expanded(
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(3),

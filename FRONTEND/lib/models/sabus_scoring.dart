@@ -926,7 +926,7 @@ extension SabusScoring on AppData {
     for (final t in tasksInScopeOn(day)) {
       sum += taskDayEarned(t, day);
     }
-    // Task Tracking della domenica: 2% del valore giornaliero massimo.
+    // Task Tracking della domenica: [trackingShare] dei punti previsti.
     return sum + trackingPoints(day);
   }
 

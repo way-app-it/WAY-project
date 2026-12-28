@@ -102,7 +102,10 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: WayFonts.display(size: 23, color: c.ink, height: 1.2)),
-            Text('$kind · LV${task.level}',
+            Text(
+                task.shownLevel == null
+                    ? kind
+                    : '$kind · LV${task.shownLevel}',
                 style: WayFonts.mono(size: 11.5, color: c.inkFaint)),
           ]),
         ),
