@@ -134,8 +134,11 @@ class S {
   String get typeCaps => _p('TIPO', 'TYPE', 'TIPO', 'TYPE');
   String get targetExample => _p('es. 3', 'e.g. 3', 'p. ej. 3', 'ex. 3');
   String get timingFixed => _p('Fissa', 'Fixed', 'Fija', 'Fixe');
-  String get timingLinked =>
-      _p('Codipendente', 'Linked', 'Vinculada', 'Liée');
+  String get timingLinked => _p(
+      'Collegata',
+      'Linked',
+      'Vinculada',
+      'Liée');
   String get windowFree => _p('Libera', 'Open', 'Libre', 'Libre');
   String get editorLevelUp => 'LEVEL UP';
   String targetNow(String v) => _p('Ora $v: alzalo se ti viene facile',
@@ -143,20 +146,26 @@ class S {
       'Actuel $v : augmente-le si c’est facile');
   String targetFromTo(String a, String b) =>
       _p('Da $a a $b', 'From $a to $b', 'De $a a $b', 'De $a à $b');
-  String get upgradeToNumber => _p('Misura una quantità (diventa number)',
-      'Track a quantity (make it a number)', 'Mide una cantidad (pasa a número)',
-      'Mesurer une quantité (devient nombre)');
+  String get upgradeToNumber => _p(
+      'Misura una quantità',
+      'Track an amount',
+      'Mide una cantidad',
+      'Mesurer une quantité');
   String get keepAsCheck => _p('Lasciala a spunta', 'Keep it as a check',
       'Déjala como casilla', 'La garder en case à cocher');
-  String get companionCaps => _p('NUOVA TASK NELL’AMBIENTE',
-      'NEW TASK IN THE ENVIRONMENT', 'NUEVA TAREA EN EL ENTORNO',
-      'NOUVELLE TÂCHE DANS L’ENVIRONNEMENT');
+  String get companionCaps => _p(
+      'NUOVA TASK NELL’AMBIENTE',
+      'NEW TASK IN THIS PLACE',
+      'NUEVA TAREA EN EL ENTORNO',
+      'NOUVELLE TÂCHE DANS CE LIEU');
   String get companionCapsCore =>
       _p('NUOVA TASK NEL CORE', 'NEW TASK IN THE CORE', 'NUEVA TAREA EN EL CORE',
           'NOUVELLE TÂCHE DANS LE CORE');
-  String get companionAdd => _p('+ aggiungi una task all’ambiente',
-      '+ add a task to the environment', '+ añadir una tarea al entorno',
-      '+ ajouter une tâche à l’environnement');
+  String get companionAdd => _p(
+      '+ aggiungi una task all’ambiente',
+      '+ add a task to this place',
+      '+ añadir una tarea al entorno',
+      '+ ajouter une tâche à ce lieu');
   String get companionAddCore => _p('+ aggiungi una task al Core',
       '+ add a task to the Core', '+ añadir una tarea al Core',
       '+ ajouter une tâche au Core');
@@ -165,20 +174,20 @@ class S {
       'ex. Étirements après la course');
   String companionNote(String main, bool core) => core
       ? _p(
-          'Vive per conto suo. Se $main scende di livello esce dal Core; per i prossimi level up di $main deve restare in salute.',
-          'It lives on its own. If $main levels down it leaves the Core; $main can level up again only while it stays healthy.',
-          'Va por su cuenta. Si $main baja de nivel sale del Core; $main solo sube de nivel si esta sigue sana.',
-          'Elle vit seule. Si $main perd un niveau, elle quitte le Core ; $main ne monte que si elle reste en bonne santé.')
+          'Se $main scende di livello, questa esce dal Core. Per far salire $main tienila in salute.',
+          'If $main levels down, this one leaves the Core. Keep it healthy to level up $main.',
+          'Si $main baja de nivel, esta sale del Core. Mantenla sana para subir $main.',
+          'Si $main perd un niveau, celle-ci quitte le Core. Garde-la en bonne santé pour faire monter $main.')
       : _p(
-          'Vive per conto suo. Se $main scende di livello esce dall’ambiente; per i prossimi level up di $main deve restare in salute.',
-          'It lives on its own. If $main levels down it leaves the environment; $main can level up again only while it stays healthy.',
-          'Va por su cuenta. Si $main baja de nivel sale del entorno; $main solo sube de nivel si esta sigue sana.',
-          'Elle vit seule. Si $main perd un niveau, elle quitte l’environnement ; $main ne monte que si elle reste en bonne santé.');
+          'Se $main scende di livello, questa esce dall’ambiente. Per far salire $main tienila in salute.',
+          'If $main levels down, this one leaves this place. Keep it healthy to level up $main.',
+          'Si $main baja de nivel, esta sale del entorno. Mantenla sana para subir $main.',
+          'Si $main perd un niveau, celle-ci quitte le lieu. Garde-la en bonne santé pour faire monter $main.');
   String upgradeWaitsFor(String name, int pct) => _p(
-      'Level up in attesa: $name è al $pct% di salute (serve 80%)',
-      'Level up on hold: $name is at $pct% health (needs 80%)',
-      'Subida en espera: $name está al $pct% de salud (necesita 80%)',
-      'Montée en attente : $name est à $pct % de santé (80 % requis)');
+      'Level up in attesa: $name è al $pct% di salute (serve l’80%)',
+      'Level up on hold: $name is at $pct% health (80% needed)',
+      'Subida en espera: $name está al $pct% de salud (hace falta un 80%)',
+      'Montée en attente : $name est à $pct % de santé (il faut 80 %)');
   String get editorReconfig =>
       _p('RICONFIGURA', 'RECONFIGURE', 'RECONFIGURAR', 'RECONFIGURER');
   String get editorEdit => _p('MODIFICA', 'EDIT', 'EDITAR', 'MODIFIER');
@@ -187,9 +196,9 @@ class S {
   String get targetCaps => 'TARGET';
   String get presentInCaps =>
       _p('PRESENTE IN', 'USED IN', 'PRESENTE EN', 'PRÉSENTE DANS');
-  String criteriaCaps(int n) => _p('CRITERI DI VALIDAZIONE ($n)',
-      'VALIDATION CRITERIA ($n)', 'CRITERIOS DE VALIDACIÓN ($n)',
-      'CRITÈRES DE VALIDATION ($n)');
+  String criteriaCaps(int n) => _p('CRITERI ($n)',
+      'CRITERIA ($n)', 'CRITERIOS ($n)',
+      'CRITÈRES ($n)');
   String criteriaCount(int n) =>
       _p('$n criteri', '$n criteria', '$n criterios', '$n critères');
   String get newestFirst =>
@@ -197,71 +206,82 @@ class S {
   String get oldestFirst => _p('↑ MENO RECENTI', '↑ OLDEST',
       '↑ MÁS ANTIGUOS', '↑ PLUS ANCIENS');
   String rustingNote(int health, int left) => _p(
-      'Arrugginita · salute $health% · ~$left completamenti di fila per togliere la ruggine. Oppure ridimensionala o archiviala.',
-      'Rusty · health $health% · ~$left completions in a row to remove the rust. Or scale it down or archive it.',
-      'Se está oxidando · $health% de salud · ~$left completados seguidos para limpiarla. O redúcela o archívala.',
-      'Elle rouille · $health% de santé · ~$left réussites régulières pour la nettoyer. Ou allège-la ou archive-la.');
-  String outOfCoreToast(String name) => _p('$name fuori dal nucleo',
-      '$name out of the core', '$name fuera del núcleo', '$name hors du noyau');
-  String inCoreToast(String name) => _p("$name è nel nucleo",
-      '$name is in the core', '$name está en el núcleo', '$name est dans le noyau');
+      'Salute $health%. Falla ~$left volte di fila per togliere la ruggine, oppure rendila più facile.',
+      'Health $health%. Do it ~$left times in a row to clear the rust, or make it easier.',
+      'Salud $health%. Hazla ~$left veces seguidas para quitar el óxido, o hazla más fácil.',
+      'Santé $health %. Fais-la ~$left fois de suite pour enlever la rouille, ou rends-la plus facile.');
+  String outOfCoreToast(String name) => _p(
+      '$name non è più nel Core',
+      '$name is out of the Core',
+      '$name ya no está en el Core',
+      '$name n’est plus dans le Core');
+  String inCoreToast(String name) => _p(
+      '$name è nel Core',
+      '$name is in the Core',
+      '$name está en el Core',
+      '$name est dans le Core');
   String get criterionExample => _p(
-      'Es. blocchi da almeno 45 minuti continuativi',
-      'E.g. blocks of at least 45 uninterrupted minutes',
-      'P. ej. bloques de al menos 45 minutos seguidos',
-      'Ex. des blocs d’au moins 45 minutes sans pause');
+      'Es. almeno 45 minuti senza pause',
+      'E.g. at least 45 minutes without a break',
+      'P. ej. al menos 45 minutos sin pausa',
+      'Ex. au moins 45 minutes sans pause');
   String healthPct(int h) =>
       _p('Salute $h%', 'Health $h%', 'Salud $h%', 'Santé $h%');
   String get healthFine => _p(
-      'Nessuna ruggine: il bonus costanza resta pieno.',
-      'No rust: your consistency bonus stays full.',
-      'En forma. Sigue así: el bono de constancia sigue completo.',
-      'En forme. Continue : le bonus de constance reste plein.');
+      'Nessuna ruggine: bonus pieno.',
+      'No rust: full bonus.',
+      'Sin óxido: bonus completo.',
+      'Pas de rouille : bonus complet.');
   String healthRusty(String weight, int left) => _p(
-      'Arrugginita: oggi vale ×$weight (saltarla costa di più, farla rende di più) e mette in pausa parte del bonus costanza. Per togliere la ruggine: ~$left ${left == 1 ? 'completamento' : 'completamenti'} di fila.',
-      'Rusty: today it is worth ×$weight (skipping costs more, doing it pays more) and it pauses part of your consistency bonus. To remove the rust: ~$left ${left == 1 ? 'completion' : 'completions'} in a row.',
-      'Descuidada: hoy vale ×$weight (saltarla cuesta más, hacerla rinde más) y pausa parte del bono de constancia. Hace falta constancia para limpiarla: ~$left ${left == 1 ? 'completado' : 'completados'} seguidos.',
-      'Négligée : aujourd’hui elle vaut ×$weight (la sauter coûte plus, la faire rapporte plus) et met en pause une partie du bonus de constance. Il faut de la constance pour la nettoyer : ~$left ${left == 1 ? 'réussite' : 'réussites'} d’affilée.');
+      'Oggi vale ×$weight: farla rende di più, saltarla costa di più. Intanto frena il bonus. Per pulirla: ~$left ${left == 1 ? 'volta' : 'volte di fila'}.',
+      'Worth ×$weight today: doing it pays more, skipping it costs more. Meanwhile it holds back your bonus. To clear it: ~$left ${left == 1 ? 'time' : 'times in a row'}.',
+      'Hoy vale ×$weight: hacerla suma más, saltarla cuesta más. Mientras tanto frena el bonus. Para limpiarla: ~$left ${left == 1 ? 'vez' : 'veces seguidas'}.',
+      'Elle vaut ×$weight aujourd’hui : la faire rapporte plus, la sauter coûte plus. En attendant, elle freine le bonus. Pour la nettoyer : ~$left ${left == 1 ? 'fois' : 'fois de suite'}.');
   /// Soglia della review, nella spia della salute (sotto soglia o no).
   String reviewAt(int health) => _p(
-      'Se la salute scende al $health% puoi rivederla: la rendi più facile o scendi di livello, e la ruggine si azzera.',
-      'If health drops to $health% you can review it: make it easier or level down, and the rust is cleared.',
-      'Si la salud baja al $health% puedes revisarla: la haces más fácil o bajas de nivel, y el óxido se borra.',
-      'Si la santé tombe à $health %, tu peux la revoir : rends-la plus facile ou descends d’un niveau, et la rouille disparaît.');
+      'Se la salute scende al $health% puoi renderla più facile e azzerare la ruggine.',
+      'If health drops to $health% you can make it easier and clear the rust.',
+      'Si la salud baja al $health% puedes hacerla más fácil y borrar el óxido.',
+      'Si la santé tombe à $health %, tu pourras la rendre plus facile et effacer la rouille.');
   String reviewOpen(int health) => _p(
-      'La salute è scesa al $health% o meno: tocca Rivedi sulla card per renderla più facile o scendere di livello. La ruggine si azzera.',
-      'Health is at $health% or below: tap Review on the card to make it easier or level down. The rust is cleared.',
-      'La salud está al $health% o menos: toca Revisar en la tarjeta para hacerla más fácil o bajar de nivel. El óxido se borra.',
-      'La santé est à $health % ou moins : touche Revoir sur la carte pour la rendre plus facile ou descendre d’un niveau. La rouille disparaît.');
+      'Salute al $health% o meno: tocca Rivedi per renderla più facile e azzerare la ruggine.',
+      'Health at $health% or less: tap Review to make it easier and clear the rust.',
+      'Salud al $health% o menos: toca Revisar para hacerla más fácil y borrar el óxido.',
+      'Santé à $health % ou moins : touche Revoir pour la rendre plus facile et effacer la rouille.');
   String get reviewCleansRust => _p(
-      'Quando confermi, la ruggine si azzera e la task riparte pulita.',
-      'When you confirm, the rust is cleared and the task starts fresh.',
-      'Al confirmar, el óxido se borra y la tarea empieza de cero.',
-      'Quand tu confirmes, la rouille disparaît et la tâche repart à neuf.');
+      'Se confermi, la ruggine si azzera.',
+      'Confirming clears the rust.',
+      'Al confirmar, el óxido se borra.',
+      'En confirmant, la rouille disparaît.');
   String get yourEnvironments => _p('I tuoi ambienti', 'Your places',
       'Tus entornos', 'Tes lieux');
   String get envExplain => _p(
-      'Un ambiente è un carico di lavoro che ha senso in un posto e in un periodo. Senza ambienti resta attiva solo la core session.',
-      'A place is a workload that makes sense in a location and a period. Without places only the core session stays active.',
-      'Un entorno es una carga de trabajo que tiene sentido en un lugar y un periodo. Sin entornos solo queda activa la core session.',
-      'Un lieu est une charge de travail qui a du sens à un endroit et à une période. Sans lieux, seule la core session reste active.');
+      'Raccoglie le task di un luogo o di un periodo. Senza ambienti resta attivo solo il Core.',
+      'It groups the tasks for a location or a period. Without one, only the Core is active.',
+      'Reúne las tareas de un lugar o de un periodo. Sin entornos, solo queda activo el Core.',
+      'Il regroupe les tâches d’un endroit ou d’une période. Sans lieu, seul le Core reste actif.');
   String get hubEmpty => _p('Hub vuoto', 'Empty hub', 'Hub vacío', 'Hub vide');
-  String tasksLoaded(int n) => _p('$n task in carico', '$n tasks loaded',
-      '$n tareas cargadas', '$n tâches chargées');
+  String tasksLoaded(int n) => _p(
+      '$n task attive',
+      '$n active tasks',
+      '$n tareas activas',
+      '$n tâches actives');
   String get frequencyCaps =>
       _p('TIPOLOGIA', 'FREQUENCY', 'FRECUENCIA', 'FRÉQUENCE');
   String get periodDaily =>
       _p('Giornaliera', 'Daily', 'Diaria', 'Quotidienne');
   String get periodWeekly =>
       _p('Settimanale', 'Weekly', 'Semanal', 'Hebdomadaire');
-  String get periodDailyNote => _p('Va fatta in ogni giorno selezionato.',
-      'Do it on every selected day.', 'Hazla cada día seleccionado.',
-      'À faire chaque jour sélectionné.');
+  String get periodDailyNote => _p(
+      'In tutti i giorni scelti.',
+      'On every chosen day.',
+      'Todos los días elegidos.',
+      'Tous les jours choisis.');
   String get periodWeeklyNote => _p(
-      'Basta farla una volta, in uno dei giorni selezionati.',
-      'Once is enough, on any of the selected days.',
-      'Basta una vez, en uno de los días seleccionados.',
-      'Une fois suffit, l’un des jours sélectionnés.');
+      'Una volta, in uno dei giorni scelti.',
+      'Once, on any of the chosen days.',
+      'Una vez, en uno de los días elegidos.',
+      'Une fois, l’un des jours choisis.');
   String get fromHour => _p('Dalle', 'From', 'Desde', 'De');
   String get toHour => _p('Alle', 'To', 'Hasta', 'À');
   String get allDay =>
@@ -271,10 +291,10 @@ class S {
   String get timeStepNote => _p('Passi di 5 minuti', '5-minute steps',
       'Pasos de 5 minutos', 'Pas de 5 minutes');
   String get timeAdjustedNote => _p(
-      'Fuori dalla finestra possibile: usiamo l’orario più vicino',
-      'Outside the allowed window: the closest time is used',
-      'Fuera de la ventana posible: se usa la hora más cercana',
-      'Hors de la plage possible : l’heure la plus proche est utilisée');
+      'Orario non possibile: usiamo il più vicino',
+      'Time not available: using the closest one',
+      'Hora no disponible: usamos la más cercana',
+      'Heure impossible : on prend la plus proche');
   String get dayPctCaps => _p('% GIORNO', '% DAY', '% DÍA', '% JOUR');
   String get allDaysCaps => _p('TUTTI\nI GIORNI', 'EVERY\nDAY',
       'TODOS\nLOS DÍAS', 'TOUS\nLES JOURS');
@@ -290,8 +310,11 @@ class S {
       'Done · LV$level', 'Hecha · LV$level', 'Faite · LV$level');
   String get rewardDayDone => _p('Giornata completata', 'Day complete',
       'Día completado', 'Journée réussie');
-  String get rewardAllClosed => _p('tutte le task chiuse', 'every task closed',
-      'todas las tareas cerradas', 'toutes les tâches bouclées');
+  String get rewardAllClosed => _p(
+      'tutte le task fatte',
+      'all tasks done',
+      'todas las tareas hechas',
+      'toutes les tâches faites');
   String get rewardTodayTarget => _p('Target di oggi', 'Today’s target',
       'Objetivo de hoy', 'Objectif du jour');
   String rewardDoneOf(int done, int total) => _p('$done su $total task',
@@ -313,9 +336,11 @@ class S {
 
   String levelUpNowFor(String name) => _p('Sali ora: $name',
       'Level up now: $name', 'Sube ya: $name', 'Monte maintenant : $name');
-  String get levelUpSuggestedHint => _p('Consigliato: la task è diventata facile',
-      'Suggested: the task has become easy', 'Sugerido: la tarea se volvió fácil',
-      'Conseillé : la tâche est devenue facile');
+  String get levelUpSuggestedHint => _p(
+      'Ormai ti viene facile',
+      'It’s become easy for you',
+      'Ya te resulta fácil',
+      'C’est devenu facile pour toi');
 
   String get refreshToday => _p('Aggiorna Oggi', 'Refresh Today',
       'Actualizar Hoy', 'Actualiser Aujourd’hui');
@@ -323,35 +348,29 @@ class S {
       _p('Aggiornato', 'Updated', 'Actualizado', 'Actualisé');
 
   String upgradeIn(int level, int left) => _p(
-      'LV$level tra $left ${left == 1 ? 'riuscita' : 'riuscite'}',
-      'LV$level in $left ${left == 1 ? 'success' : 'successes'}',
-      'LV$level en $left ${left == 1 ? 'logro' : 'logros'}',
-      'LV$level dans $left ${left == 1 ? 'réussite' : 'réussites'}');
+      'ancora $left per LV$level',
+      '$left more to LV$level',
+      '$left más para LV$level',
+      'encore $left pour LV$level');
 
   String coreCardSub(int n) => _p(
-      '$n task · attive in ogni ambiente che la tiene accesa',
-      '$n tasks · active in every place that keeps it on',
-      '$n tareas · activas en cada entorno que la mantiene',
-      '$n tâches · actives dans chaque lieu qui la garde');
+      '$n task · in tutti gli ambienti con il Core attivo',
+      '$n tasks · in every place with the Core on',
+      '$n tareas · en todos los entornos con el Core activo',
+      '$n tâches · dans tous les lieux où le Core est actif');
 
-  String get tasksInCore => _p('Task nella Core Session',
-      'Tasks in the Core Session', 'Tareas de la Core Session',
-      'Tâches de la Core Session');
+  String get tasksInCore => _p(
+      'Task nel Core',
+      'Tasks in the Core',
+      'Tareas del Core',
+      'Tâches du Core');
 
   String get info => _p('Info', 'Info', 'Info', 'Info');
   String get bonusRustInfo => _p(
-      'Il bonus nasce dalle serie (da 3 giorni di fila) e da quello che le number fanno oltre il target. Sale in modo lineare: veloce fino al 30%, poi a metà velocità fino al tetto del +60%. Una task da sola arriva al massimo al +30%.\n\n'
-          'La ruggine lo mette in pausa: cresce quando salti una task e conta come somma, quindi una o due task trascurate bastano a fermarne gran parte. Se hai costanza oltre il tetto, quel margine ne assorbe un po\'. Dopo una serie lunga uno sbaglio pesa molto meno.\n\n'
-          'Per toglierla completa la task più volte di fila. Superare il target o farla subito dopo il trigger la toglie più in fretta.',
-      'The bonus comes from streaks (from 3 days in a row) and from what number tasks do beyond the target. It grows linearly: fast up to 30%, then at half speed up to the +60% cap. A single task can bring +30% at most.\n\n'
-          'Rust pauses it: it grows when you skip a task and adds up, so one or two neglected tasks are enough to stop most of it. If your streaks go beyond the cap, that margin absorbs some of it. After a long streak, one slip weighs much less.\n\n'
-          'To remove it, complete the task several times in a row. Beating the target or doing it right after the trigger removes it faster.',
-      'El bonus nace de las rachas (desde 3 días seguidos) y de lo que las tareas numéricas hacen más allá del objetivo. Sube de forma lineal: rápido hasta el 30%, luego a mitad de velocidad hasta el tope de +60%. Una sola tarea aporta como máximo +30%.\n\n'
-          'El óxido lo pausa: crece cuando saltas una tarea y se suma, así que una o dos tareas descuidadas bastan para frenar gran parte. Si tus rachas superan el tope, ese margen absorbe un poco. Tras una racha larga, un fallo pesa mucho menos.\n\n'
-          'Para quitarlo, completa la tarea varias veces seguidas. Superar el objetivo o hacerla justo después del disparador lo quita más rápido.',
-      'Le bonus vient des séries (dès 3 jours d’affilée) et de ce que les tâches chiffrées font au-delà de l’objectif. Il monte de façon linéaire : vite jusqu’à 30 %, puis deux fois moins vite jusqu’au plafond de +60 %. Une seule tâche apporte au plus +30 %.\n\n'
-          'La rouille le met en pause : elle grandit quand tu sautes une tâche et s’additionne, donc une ou deux tâches négligées suffisent à en bloquer l’essentiel. Si tes séries dépassent le plafond, cette marge en absorbe un peu. Après une longue série, un faux pas pèse bien moins.\n\n'
-          'Pour l’enlever, fais la tâche plusieurs fois d’affilée. Dépasser l’objectif ou la faire juste après le déclencheur l’enlève plus vite.');
+      'Il bonus cresce con le serie, da 3 giorni di fila, e quando superi il target. Arriva fino a +60%, massimo +30% per task.\n\nLa ruggine toglie una percentuale del bonus. Cresce quando salti una task, molto meno dopo una serie lunga.\n\nPer pulirla, completa la task più volte di fila. Se superi il target fai prima.',
+      'Your bonus grows with streaks, from 3 days in a row, and when you beat a target. It goes up to +60%, with +30% at most per task.\n\nRust takes away a percentage of the bonus. It grows when you skip a task, much less after a long streak.\n\nTo clear it, do the task several times in a row. Beating the target speeds it up.',
+      'El bonus crece con las rachas, desde 3 días seguidos, y cuando superas el objetivo. Llega hasta +60%, con un máximo de +30% por tarea.\n\nEl óxido quita un porcentaje del bonus. Crece cuando te saltas una tarea, mucho menos tras una racha larga.\n\nPara limpiarlo, haz la tarea varias veces seguidas. Si superas el objetivo, tardas menos.',
+      'Le bonus augmente avec les séries, dès 3 jours d’affilée, et quand tu dépasses l’objectif. Il monte jusqu’à +60 %, avec +30 % maximum par tâche.\n\nLa rouille enlève un pourcentage du bonus. Elle augmente quand tu sautes une tâche, bien moins après une longue série.\n\nPour l’enlever, fais la tâche plusieurs fois de suite. Dépasser l’objectif accélère les choses.');
   String bonusState(int active, int paused) => _p(
       'Bonus +$active%${paused > 0 ? ', la ruggine ne toglie il $paused%' : ''}',
       'Bonus +$active%${paused > 0 ? ', rust takes $paused% of it' : ''}',
@@ -361,10 +380,10 @@ class S {
   String get chartLegendTitle => _p('Colori del grafico', 'Chart colors',
       'Colores del gráfico', 'Couleurs du graphique');
   String get chartLegendBody => _p(
-      'Il colore dice quanto bonus attivo avevi in quei giorni (al netto della ruggine).',
-      'The color shows how much active bonus you had around those days (after rust).',
-      'El color indica cuánto bonus activo tenías en esos días (descontado el óxido).',
-      'La couleur indique le bonus actif ces jours-là (après la rouille).');
+      'Il colore indica il bonus di quei giorni, tolta la ruggine.',
+      'The color shows the bonus on those days, after rust.',
+      'El color indica el bonus de esos días, descontado el óxido.',
+      'La couleur indique le bonus de ces jours-là, rouille déduite.');
   String get legendHabits =>
       _p('Bonus fino a +5%', 'Bonus up to +5%', 'Bonus hasta +5%',
       'Bonus jusqu’à +5 %');
@@ -393,10 +412,10 @@ class S {
       'Your data stays here', 'Tus datos se quedan aquí',
       'Tes données restent ici');
   String get localOnlyBody => _p(
-      'Niente account, niente server: tutto è salvato solo su questo telefono. Per sicurezza, fai un backup qui sotto.',
-      'No account, no servers: everything is stored on this phone only. To be safe, make a backup below.',
-      'Sin cuenta ni servidores: todo se guarda solo en este teléfono. Por seguridad, haz una copia abajo.',
-      'Pas de compte, pas de serveur : tout est enregistré uniquement sur ce téléphone. Par sécurité, fais une sauvegarde ci-dessous.');
+      'Niente account né server: è tutto solo su questo telefono. Fai un backup qui sotto.',
+      'No account, no servers: everything stays on this phone. Make a backup below.',
+      'Sin cuenta ni servidores: todo está solo en este teléfono. Haz una copia aquí abajo.',
+      'Ni compte ni serveur : tout reste sur ce téléphone. Fais une sauvegarde ci-dessous.');
   String get localProfile =>
       _p('Profilo locale', 'Local profile', 'Perfil local', 'Profil local');
   String get yourName => _p('Il tuo nome', 'Your name', 'Tu nombre', 'Ton nom');
@@ -423,9 +442,9 @@ class S {
       'Importar copia del portapapeles',
       'Importer la sauvegarde du presse-papiers');
   String get exportBackupClipboard => _p(
-      'Esporta backup negli appunti',
+      'Copia backup negli appunti',
       'Copy backup to clipboard',
-      'Copiar copia al portapapeles',
+      'Copiar los datos al portapapeles',
       'Copier la sauvegarde dans le presse-papiers');
   String get shareFailed => _p('Condivisione non riuscita', 'Share failed',
       'No se pudo compartir', 'Échec du partage');
@@ -434,10 +453,10 @@ class S {
   String get backupInvalid => _p(
       'Backup non valido', 'Invalid backup', 'Copia no válida', 'Sauvegarde non valide');
   String get backupCopied => _p(
-      'Backup copiato negli appunti',
-      'Backup copied to clipboard',
-      'Copia copiada al portapapeles',
-      'Sauvegarde copiée dans le presse-papiers');
+      'Backup copiato',
+      'Backup copied',
+      'Copia lista en el portapapeles',
+      'Sauvegarde copiée');
   String get saveBackupFile => _p(
       'Salva backup su file',
       'Save backup to file',
@@ -466,30 +485,30 @@ class S {
       '¿Restaurar esta copia?',
       'Restaurer cette sauvegarde ?');
   String get backupReplaceBody => _p(
-      'I dati su questo telefono verranno sostituiti da quelli del backup.',
-      'The data on this phone will be replaced by the backup.',
-      'Los datos de este teléfono se sustituirán por los de la copia.',
-      'Les données de ce téléphone seront remplacées par la sauvegarde.');
+      'Il backup sostituirà i dati su questo telefono.',
+      'The backup will replace the data on this phone.',
+      'La copia sustituirá los datos de este teléfono.',
+      'La sauvegarde remplacera les données de ce téléphone.');
   String get backupOverwriteTitle => _p(
       'Stai per sostituire i tuoi dati',
       'You are about to replace your data',
       'Vas a sustituir tus datos',
       'Tu vas remplacer tes données');
   String get backupIsEmpty => _p(
-      'Questo backup è vuoto: sul telefono non resterebbe niente.',
-      'This backup is empty: nothing would be left on the phone.',
-      'Esta copia está vacía: no quedaría nada en el teléfono.',
-      'Cette sauvegarde est vide : il ne resterait rien sur le téléphone.');
+      'Questo backup è vuoto: perderesti tutti i dati.',
+      'This backup is empty: you would lose all your data.',
+      'Esta copia está vacía: perderías todos tus datos.',
+      'Cette sauvegarde est vide : tu perdrais toutes tes données.');
   String get backupIsOlder => _p(
-      'Questo backup è più vecchio dei dati sul telefono.',
-      'This backup is older than the data on the phone.',
-      'Esta copia es más antigua que los datos del teléfono.',
-      'Cette sauvegarde est plus ancienne que les données du téléphone.');
+      'Il backup è più vecchio dei dati sul telefono.',
+      'The backup is older than the data on this phone.',
+      'La copia es más antigua que los datos del teléfono.',
+      'La sauvegarde est plus ancienne que les données du téléphone.');
   String get backupIsConflict => _p(
-      'Questo backup è diverso dai dati sul telefono.',
-      'This backup is different from the data on the phone.',
-      'Esta copia es distinta de los datos del teléfono.',
-      'Cette sauvegarde est différente des données du téléphone.');
+      'Il backup è diverso dai dati sul telefono.',
+      'The backup differs from the data on this phone.',
+      'La copia es distinta de los datos del teléfono.',
+      'La sauvegarde est différente des données du téléphone.');
   String get backupOnPhone => _p('Su questo telefono', 'On this phone',
       'En este teléfono', 'Sur ce téléphone');
   String get backupInFile =>
@@ -499,29 +518,32 @@ class S {
   String get backupReplaceAction => _p('Sostituisci i dati', 'Replace data',
       'Sustituir los datos', 'Remplacer les données');
   String get backupInvalidBody => _p(
-      'Non è un backup di WAY, oppure è incompleto. I tuoi dati non sono stati toccati.',
-      'This is not a WAY backup, or it is incomplete. Your data has not been touched.',
-      'No es una copia de WAY o está incompleta. Tus datos no se han tocado.',
-      'Ce n’est pas une sauvegarde WAY, ou elle est incomplète. Tes données n’ont pas été touchées.');
+      'Non è un backup di WAY o è incompleto. I tuoi dati non sono cambiati.',
+      'It’s not a WAY backup, or it’s incomplete. Your data hasn’t changed.',
+      'No es una copia de WAY o está incompleta. Tus datos no han cambiado.',
+      'Ce n’est pas une sauvegarde WAY, ou elle est incomplète. Tes données n’ont pas changé.');
   String get backupTooNewTitle => _p('Aggiorna WAY', 'Update WAY',
       'Actualiza WAY', 'Mets WAY à jour');
   String get backupTooNewBody => _p(
-      'Questo backup viene da una versione più recente dell’app. Aggiornala e riprova: i tuoi dati non sono stati toccati.',
-      'This backup comes from a newer version of the app. Update it and try again: your data has not been touched.',
-      'Esta copia viene de una versión más reciente de la app. Actualízala y vuelve a intentarlo: tus datos no se han tocado.',
-      'Cette sauvegarde vient d’une version plus récente de l’app. Mets-la à jour et réessaie : tes données n’ont pas été touchées.');
+      'Il backup viene da una versione più recente. Aggiorna l’app e riprova. I tuoi dati non sono cambiati.',
+      'This backup comes from a newer version. Update the app and try again. Your data hasn’t changed.',
+      'La copia es de una versión más reciente. Actualiza la app e inténtalo de nuevo. Tus datos no han cambiado.',
+      'Cette sauvegarde vient d’une version plus récente. Mets l’app à jour et réessaie. Tes données n’ont pas changé.');
   String get backupRestoreFailed => _p(
-      'Ripristino non riuscito. I tuoi dati non sono stati toccati.',
-      'Restore failed. Your data has not been touched.',
-      'No se pudo restaurar. Tus datos no se han tocado.',
-      'Échec de la restauration. Tes données n’ont pas été touchées.');
+      'Ripristino non riuscito. I tuoi dati non sono cambiati.',
+      'Restore failed. Your data hasn’t changed.',
+      'No se pudo restaurar. Tus datos no han cambiado.',
+      'Échec de la restauration. Tes données n’ont pas changé.');
   String get backupUndoRestore => _p(
-      'Riprendi i dati di prima del ripristino',
-      'Get back the data from before the restore',
-      'Recuperar los datos de antes de restaurar',
-      'Récupérer les données d’avant la restauration');
-  String backupUndoSub(String when) => _p('Messi da parte il $when',
-      'Set aside on $when', 'Guardados el $when', 'Mises de côté le $when');
+      'Annulla l’ultimo ripristino',
+      'Undo the last restore',
+      'Deshacer la última restauración',
+      'Annuler la dernière restauration');
+  String backupUndoSub(String when) => _p(
+      'Torna ai dati del $when',
+      'Go back to your data from $when',
+      'Vuelve a los datos del $when',
+      'Revenir aux données du $when');
   String get restore =>
       _p('Ripristina', 'Restore', 'Restaurar', 'Restaurer');
 
@@ -582,15 +604,15 @@ class S {
   String earlyShort(int days, int need) => _p('Anticipato $days/$need',
       'Early $days/$need', 'Anticipada $days/$need', 'Anticipé $days/$need');
   String get reasonEither => _p(
-      'Ogni giorno oltre il 150% del target o nel primo 30% della finestra',
-      'Every day over 150% of the target or in the first 30% of the window',
-      'Cada día por encima del 150% del objetivo o en el primer 30% de la ventana',
-      'Chaque jour au-delà de 150 % de la cible ou dans les premiers 30 % de la fenêtre');
+      'Ogni giorno oltre il 150% del target, o nel primo 30% dell’orario',
+      'Every day over 150% of the target, or in the first 30% of the time window',
+      'Cada día por encima del 150% del objetivo, o en el primer 30% del horario',
+      'Chaque jour au-delà de 150 % de l’objectif, ou dans les premiers 30 % du créneau');
   String get earlyInfoFoot => _p(
-      'Ogni pallino è un giorno che rispetta tutto. Quando sono pieni puoi salire prima. Un giorno che non vale li svuota.',
-      'Each dot is a day that meets everything. When they are full you can level up early. A day that misses empties them.',
-      'Cada punto es un día que cumple todo. Cuando están llenos puedes subir antes. Un día que falla los vacía.',
-      'Chaque point est un jour qui remplit tout. Quand ils sont pleins, tu peux monter plus tôt. Un jour manqué les vide.');
+      'Un pallino per ogni giorno riuscito. Quando sono pieni sali prima; se ne salti uno si svuotano.',
+      'One dot for each day you make it. Fill them all to level up early; miss a day and they empty.',
+      'Un punto por cada día logrado. Al llenarlos subes antes; si fallas un día, se vacían.',
+      'Un point par jour réussi. Une fois pleins, tu montes plus tôt ; un jour manqué les vide.');
   String get earlyUnlockedLine => _p('Level up anticipato sbloccato',
       'Early level up unlocked', 'Subida anticipada desbloqueada',
       'Montée anticipée débloquée');
@@ -606,36 +628,39 @@ class S {
   String reasonHealthDays(int n) => _p('$n giorni di fila al 100% di salute',
       '$n days in a row at 100% health', '$n días seguidos al 100% de salud',
       '$n jours d’affilée à 100 % de santé');
-  String get reasonOverTarget => _p('Ogni giorno oltre il 150% del target',
+  String get reasonOverTarget => _p(
+      'Ogni giorno oltre il 150% del target',
       'Every day over 150% of the target',
       'Cada día por encima del 150% del objetivo',
-      'Chaque jour au-delà de 150 % de la cible');
-  String get reasonWindow => _p('Ogni giorno nel primo 30% della finestra',
-      'Every day in the first 30% of the window',
-      'Cada día en el primer 30% de la ventana',
-      'Chaque jour dans les premiers 30 % de la fenêtre');
+      'Chaque jour au-delà de 150 % de l’objectif');
+  String get reasonWindow => _p(
+      'Ogni giorno nel primo 30% dell’orario',
+      'Every day in the first 30% of the time window',
+      'Cada día en el primer 30% del horario',
+      'Chaque jour dans les premiers 30 % du créneau');
   String get reasonOverOrWindow => _p(
-      'Ogni giorno +50% sul target o nel primo 30% della finestra',
-      'Every day +50% on target or in the first 30% of the window',
-      'Cada día +50% sobre el objetivo o en el primer 30% de la ventana',
-      'Chaque jour +50 % sur la cible ou dans les premiers 30 % de la fenêtre');
-  String reasonStandard(int n) => _p('$n riuscite: requisiti consolidati',
-      '$n successes: requirements consolidated',
-      '$n logros: requisitos consolidados',
-      '$n réussites : critères consolidés');
+      'Ogni giorno +50% sul target o nel primo 30% dell’orario',
+      'Every day 50% over target, or in the first 30% of the time window',
+      'Cada día un 50% más del objetivo, o en el primer 30% del horario',
+      'Chaque jour 50 % de plus que l’objectif, ou dans les premiers 30 % du créneau');
+  String reasonStandard(int n) => _p(
+      'Completata $n volte',
+      'Done $n times',
+      'Completada $n veces',
+      'Réussie $n fois');
   String earlyOrWait(int n) => _p(
-      'Puoi salire adesso o aspettare: alla soglia piena mancano $n ${n == 1 ? 'riuscita' : 'riuscite'}.',
-      'Level up now or wait: $n ${n == 1 ? 'success' : 'successes'} left to the full threshold.',
-      'Sube ahora o espera: faltan $n ${n == 1 ? 'logro' : 'logros'} para el umbral completo.',
-      'Monte maintenant ou attends : il reste $n ${n == 1 ? 'réussite' : 'réussites'} avant le seuil complet.');
+      'Puoi salire ora, o aspettare ancora $n ${n == 1 ? 'completamento' : 'completamenti'}.',
+      'Level up now, or wait for $n more ${n == 1 ? 'completion' : 'completions'}.',
+      'Sube ahora o espera $n ${n == 1 ? 'vez' : 'veces'} más.',
+      'Monte maintenant, ou attends encore $n ${n == 1 ? 'réussite' : 'réussites'}.');
   String get ctaLevelUp => _p('Sali di livello', 'Level up', 'Subir de nivel',
       'Monter de niveau');
   String get ctaLater => _p('Più tardi', 'Later', 'Más tarde', 'Plus tard');
   String suggestedTargetNote(String v) => _p(
-      'Negli ultimi giorni non sei mai sceso sotto $v: il nuovo target parte da qui.',
-      'Lately you never went below $v: the new target starts there.',
-      'Últimamente nunca bajaste de $v: el nuevo objetivo parte de ahí.',
-      'Ces derniers jours tu n’es jamais descendu sous $v : la nouvelle cible part de là.');
+      'Ultimamente hai sempre fatto almeno $v: ripartiamo da qui.',
+      'You’ve been doing at least $v lately: let’s start there.',
+      'Últimamente siempre has hecho al menos $v: partimos de ahí.',
+      'Ces derniers temps tu as toujours fait au moins $v : on part de là.');
 
   String get bonusLabel => _p('BONUS COSTANZA', 'CONSISTENCY BONUS',
       'BONUS DE CONSTANCIA', 'BONUS DE RÉGULARITÉ');
@@ -644,34 +669,34 @@ class S {
       'Superi spesso il target: alzalo.',
       'You often beat the target: raise it.',
       'Superas a menudo el objetivo: súbelo.',
-      'Tu dépasses souvent la cible : augmente-la.');
+      'Tu dépasses souvent l’objectif : augmente-le.');
   String get hintNarrowWindow => _p(
-      'Sei tempestivo: restringi la finestra.',
-      "You're quick: narrow the window.",
-      'Eres puntual: reduce la ventana.',
-      'Tu es rapide : resserre la fenêtre.');
+      'La fai sempre presto: accorcia l’orario.',
+      'You always do it early: shorten the time window.',
+      'Siempre la haces pronto: acorta el horario.',
+      'Tu la fais toujours tôt : raccourcis le créneau.');
   String get hintHarderCriteria => _p(
-      'Sei regolare: aggiungi o irrigidisci un requisito.',
-      "You're consistent: add or tighten a requirement.",
+      'Sei costante: aggiungi o alza un requisito.',
+      'You’re consistent: add or raise a requirement.',
       'Eres constante: añade o endurece un requisito.',
-      'Tu es régulier : ajoute ou durcis un critère.');
+      'Tu es régulier : ajoute ou durcis une exigence.');
   String get flashEarlyUpgrade => _p('Sembra facile: puoi salire di livello',
       'Looks easy: you can level up', 'Parece fácil: puedes subir de nivel',
       'Ça a l\'air facile : tu peux monter de niveau');
   String get yesterdayReview => _p('Ieri — rivedi', 'Yesterday — review',
       'Ayer — revisar', 'Hier — revoir');
   String get reviewSubtitle => _p(
-      'Rivaluta a mente fredda · entro stasera',
-      'Reassess with a clear head · by tonight',
-      'Revalora con calma · antes de esta noche',
-      'Réévalue à tête reposée · avant ce soir');
+      'Puoi correggerla fino a stasera',
+      'You can fix it until tonight',
+      'Puedes corregirlo hasta esta noche',
+      'Tu peux corriger jusqu’à ce soir');
   String get relapseToday =>
       _p('Ricaduta oggi', 'Relapsed today', 'Recaída hoy', 'Rechute aujourd’hui');
   String cleanStreak(int days, String reward) => _p(
       'Pulito · ${days}g · +$reward',
       'Clean · ${days}d · +$reward',
       'Limpio · ${days}d · +$reward',
-      'Propre · ${days}j · +$reward');
+      'Sans craquer · ${days}j · +$reward');
   String get relapse => _p('Ricaduta', 'Relapse', 'Recaída', 'Rechute');
   String get archive => _p('Archivia', 'Archive', 'Archivar', 'Archiver');
   String get reconfigure => _p('Rivedi', 'Review', 'Revisar', 'Revoir');
@@ -686,42 +711,46 @@ class S {
           ? _p('Buon pomeriggio', 'Good afternoon', 'Buenas tardes', 'Bon après-midi')
           : _p('Buonasera', 'Good evening', 'Buenas noches', 'Bonsoir'));
   String get emptyEnvBody => _p(
-      'Oggi non è previsto nulla in questo ambiente.',
-      'Nothing scheduled in this environment today.',
-      'Hoy no hay nada previsto en este entorno.',
-      'Rien de prévu dans cet environnement aujourd’hui.');
+      'Oggi qui non c’è niente in programma.',
+      'Nothing planned here today.',
+      'Hoy no hay nada previsto aquí.',
+      'Rien de prévu ici aujourd’hui.');
 
   String get emptyAllDoneTitle => _p('Tutto fatto per oggi',
       'All done for today', 'Todo hecho por hoy', 'Tout est fait pour aujourd’hui');
   String get emptyAllDoneBody => _p(
-      'Trovi le task completate in «Tutte».',
-      'You can find your completed tasks under “All”.',
-      'Encuentras las tareas completadas en «Todas».',
-      'Retrouve les tâches terminées dans « Toutes ».');
-  String get emptyLaterTitle => _p('Niente da fare in questo momento',
-      'Nothing to do right now', 'Nada que hacer ahora mismo',
+      'Le trovi in «Tutte».',
+      'Find them under “All”.',
+      'Las encuentras en «Todas».',
+      'Retrouve-les dans « Toutes ».');
+  String get emptyLaterTitle => _p(
+      'Per ora niente da fare',
+      'Nothing to do right now',
+      'Nada que hacer por ahora',
       'Rien à faire pour le moment');
   String emptyLaterBody(String time) => _p(
-      'La prossima task si apre alle $time. In «Tutte» vedi l\'intera giornata.',
-      'Your next task opens at $time. See the whole day under “All”.',
-      'La próxima tarea se abre a las $time. En «Todas» ves todo el día.',
-      'La prochaine tâche s’ouvre à $time. Vois toute la journée dans « Toutes ».');
+      'La prossima si apre alle $time. In «Tutte» vedi la giornata.',
+      'The next one opens at $time. See the whole day under “All”.',
+      'La próxima se abre a las $time. En «Todas» ves todo el día.',
+      'La prochaine s’ouvre à $time. Toute la journée est dans « Toutes ».');
   String get emptyHiddenTitle => _p('Hai nascosto le task rimaste',
       'You hid the remaining tasks', 'Has ocultado las tareas restantes',
       'Tu as masqué les tâches restantes');
   String get emptyHiddenBody => _p(
-      'Tocca l\'occhio in alto per rivederle.',
-      'Tap the eye above to show them again.',
-      'Toca el ojo de arriba para volver a verlas.',
+      'Tocca l’occhio in alto per rivederle.',
+      'Tap the eye at the top to show them.',
+      'Toca el ojo de arriba para verlas.',
       'Touche l’œil en haut pour les revoir.');
-  String get emptyClosedTitle => _p('Orario finito per oggi',
-      'Time is up for today', 'Se acabó el horario de hoy',
-      'L’horaire du jour est terminé');
+  String get emptyClosedTitle => _p(
+      'Tempo scaduto per oggi',
+      'Time’s up for today',
+      'Se acabó el tiempo por hoy',
+      'C’est fini pour aujourd’hui');
   String get emptyClosedBody => _p(
-      'Le task rimaste oggi non si possono più completare. Le vedi in «Tutte».',
-      'The remaining tasks can no longer be completed today. See them under “All”.',
-      'Las tareas restantes ya no se pueden completar hoy. Las ves en «Todas».',
-      'Les tâches restantes ne peuvent plus être faites aujourd’hui. Vois-les dans « Toutes ».');
+      'Le task rimaste non si possono più fare. Le vedi in «Tutte».',
+      'The remaining tasks have expired. See them under “All”.',
+      'Las tareas restantes ya no se pueden hacer. Las ves en «Todas».',
+      'Les tâches restantes ne sont plus faisables. Elles sont dans « Toutes ».');
 
   // --- trend ---
   String get healthy =>
@@ -731,10 +760,13 @@ class S {
       '1 punto = $n d', '1 point = $n j');
   String daysCut(int n) => _p('${n}g', '${n}d', '${n}d', '${n}j');
   // Cambio d'ambiente segnato sui grafici.
-  String get envChangeCaps => _p('CAMBIO AMBIENTE', 'ENVIRONMENT CHANGE',
-      'CAMBIO DE ENTORNO', 'CHANGEMENT D\'ENVIRONNEMENT');
-  String get envRemoved => _p('ambiente eliminato', 'deleted environment',
-      'entorno eliminado', 'environnement supprimé');
+  String get envChangeCaps => _p('CAMBIO AMBIENTE', 'PLACE CHANGE',
+      'CAMBIO DE ENTORNO', 'CHANGEMENT DE LIEU');
+  String get envRemoved => _p(
+      'ambiente eliminato',
+      'deleted place',
+      'entorno eliminado',
+      'lieu supprimé');
   String get rangeWeek => _p('7 giorni', '7 days', '7 días', '7 jours');
   String get rangeMonth => _p('30 giorni', '30 days', '30 días', '30 jours');
   String get rangeYear => _p('Storico', 'All', 'Histórico', 'Historique');
@@ -750,10 +782,11 @@ class S {
       'que los 3 meses anteriores', 'que les 3 mois d’avant');
   String get vsFirstMonth => _p('sul primo mese', 'on the first month',
       'que el primer mes', 'que le premier mois');
-  String get trendNoCompare => _p('Ancora poco storico per un confronto',
-      'Not enough history to compare yet',
-      'Aún hay poco historial para comparar',
-      'Pas encore assez d’historique pour comparer');
+  String get trendNoCompare => _p(
+      'Dati ancora insufficienti per un confronto',
+      'Not enough data to compare yet',
+      'Aún faltan datos para comparar',
+      'Pas encore assez de données pour comparer');
   String get trendSame =>
       _p('Uguale', 'Same', 'Igual', 'Pareil');
   String moreThan(String v) =>
@@ -775,47 +808,49 @@ class S {
       _p('prima $v', 'before $v', 'antes $v', 'avant $v');
   String chartTarget(String v) =>
       _p('target $v', 'target $v', 'objetivo $v', 'objectif $v');
-  String get trendEmptyTitle => _p('Ancora nessun giorno registrato',
-      'No days recorded yet', 'Aún no hay días registrados',
-      'Aucun jour enregistré');
+  String get trendEmptyTitle => _p(
+      'Ancora nessun dato',
+      'No data yet',
+      'Aún no hay datos',
+      'Pas encore de données');
   String get trendEmptyBody => _p(
-      'Completa la prima task: da qui in poi vedrai come vai.',
-      'Complete your first task: from then on you will see how you are doing.',
-      'Completa la primera tarea: a partir de ahí verás cómo vas.',
-      'Fais ta première tâche : tu verras ensuite comment tu avances.');
+      'Completa la prima task per vedere come vai.',
+      'Complete your first task to see how you’re doing.',
+      'Completa la primera tarea para ver cómo vas.',
+      'Fais ta première tâche pour voir où tu en es.');
   String get trendInfo => _p(
-      'Il numero grande è la media dei giorni che vedi. Trascina il grafico per tornare indietro nel tempo. Oggi si vede ma non entra nelle medie, perché è ancora in corso.',
-      'The big number is the average of the days you see. Drag the chart to go back in time. Today is shown but not counted in the averages, because it is still going.',
-      'El número grande es la media de los días que ves. Arrastra el gráfico para ir atrás en el tiempo. Hoy se ve, pero no entra en las medias porque sigue en curso.',
-      'Le grand nombre est la moyenne des jours affichés. Fais glisser le graphique pour remonter dans le temps. Aujourd’hui apparaît, mais ne compte pas dans les moyennes car la journée n’est pas finie.');
+      'Il numero grande è la media dei giorni che vedi. Trascina il grafico per andare indietro. Oggi non conta nella media finché non finisce.',
+      'The big number is the average of the days shown. Drag the chart to go back. Today doesn’t count in the average until it’s over.',
+      'El número grande es la media de los días que ves. Arrastra el gráfico para ir atrás. Hoy no cuenta en la media hasta que termine.',
+      'Le grand nombre est la moyenne des jours affichés. Fais glisser le graphique pour revenir en arrière. Aujourd’hui ne compte pas dans la moyenne tant qu’il n’est pas fini.');
   // Legenda "Come si legge": una riga per ogni segno del grafico.
   String get chartHowTo => _p('Come si legge', 'How to read it',
       'Cómo se lee', 'Comment le lire');
   String get guideDots => _p(
-      'Ogni pallino è un giorno, oppure la media di 3 o 7 giorni: lo scegli in alto.',
-      'Each dot is one day, or the average of 3 or 7 days: you choose at the top.',
-      'Cada punto es un día, o la media de 3 o 7 días: lo eliges arriba.',
-      'Chaque point est un jour, ou la moyenne de 3 ou 7 jours : tu choisis en haut.');
-  String get guideAverage => _p(
-      'La media dei giorni che vedi, la stessa del numero grande.',
-      'The average of the days you see, the same as the big number.',
-      'La media de los días que ves, la misma del número grande.',
-      'La moyenne des jours affichés, la même que le grand nombre.');
+      'Un giorno, o la media di 3 o 7: scegli in alto.',
+      'One day, or the average of 3 or 7: choose at the top.',
+      'Un día, o la media de 3 o 7: elige arriba.',
+      'Un jour, ou la moyenne de 3 ou 7 : choisis en haut.');
+  String get guideBefore => _p(
+      'La media dei giorni subito prima di quelli che vedi. Se la curva sta sopra, stai facendo meglio di prima.',
+      'The average of the days just before the ones you see. If the curve is above it, you are doing better than before.',
+      'La media de los días justo antes de los que ves. Si la curva está por encima, vas mejor que antes.',
+      'La moyenne des jours juste avant ceux affichés. Si la courbe est au-dessus, tu fais mieux qu’avant.');
   String get guideEnv => _p(
-      'Hai cambiato ambiente: l’icona è quella in cui sei entrato. Tocca il punto per leggerne il nome.',
-      'You changed environment: the icon is the one you moved to. Tap the point to read its name.',
-      'Cambiaste de entorno: el icono es el del entorno al que pasaste. Toca el punto para leer su nombre.',
-      'Tu as changé d’environnement : l’icône est celle de l’environnement rejoint. Touche le point pour lire son nom.');
+      'Hai cambiato ambiente. Tocca il punto per vedere quale.',
+      'You changed place. Tap the point to see which one.',
+      'Cambiaste de entorno. Toca el punto para ver cuál.',
+      'Tu as changé de lieu. Touche le point pour voir lequel.');
   String get guideCut => _p(
-      'Giorni senza dati, tolti dal grafico. Il numero dice quanti.',
-      'Days without data, left out of the chart. The number says how many.',
-      'Días sin datos, quitados del gráfico. El número dice cuántos.',
-      'Jours sans données, retirés du graphique. Le nombre dit combien.');
+      'Giorni senza dati, esclusi dal grafico.',
+      'Days without data, left out of the chart.',
+      'Días sin datos, fuera del gráfico.',
+      'Jours sans données, exclus du graphique.');
   String get guideWeek => _p(
-      'Inizio di una settimana, solo nella vista Giorno.',
-      'Start of a week, only in the Day view.',
-      'Inicio de una semana, solo en la vista Día.',
-      'Début d’une semaine, seulement dans la vue Jour.');
+      'Inizio settimana, solo nella vista Giorno.',
+      'Start of the week, in the Day view only.',
+      'Inicio de semana, solo en la vista Día.',
+      'Début de semaine, seulement dans la vue Jour.');
   String get grainDay => _p('Giorno', 'Day', 'Día', 'Jour');
   String get grainThreeDays => _p('3 giorni', '3 days', '3 días', '3 jours');
   String get grainWeek => _p('Settimana', 'Week', 'Semana', 'Semaine');
@@ -845,14 +880,15 @@ class S {
   String bonusLost(int pct) => _p('−$pct% del bonus', '−$pct% of the bonus',
       '−$pct% del bonus', '−$pct % du bonus');
   String get bonusNoCarriers => _p(
-      'Nessuna serie attiva: il bonus parte da 3 di fila.',
-      'No active streak: the bonus starts at 3 in a row.',
-      'Sin rachas activas: el bonus empieza con 3 seguidas.',
-      'Aucune série active : le bonus commence à 3 d’affilée.');
-  String get bonusNoBrakes => _p('Niente ruggine che pesa: bonus pieno.',
-      'No rust weighing on it: full bonus.',
-      'Sin óxido que pese: bonus completo.',
-      'Aucune rouille qui pèse : bonus complet.');
+      'Il bonus parte da 3 giorni di fila.',
+      'The bonus starts at 3 days in a row.',
+      'El bonus empieza con 3 días seguidos.',
+      'Le bonus commence à 3 jours d’affilée.');
+  String get bonusNoBrakes => _p(
+      'Niente ruggine: bonus pieno.',
+      'No rust: full bonus.',
+      'Sin óxido: bonus completo.',
+      'Pas de rouille : bonus complet.');
   String inARow(int n) =>
       _p('$n di fila', '$n in a row', '$n seguidas', '$n d’affilée');
   String cleanAfter(int n) => _p('$n di fila e torna pulita',
@@ -865,19 +901,25 @@ class S {
   // Lista delle abitudini.
   String get yourHabits =>
       _p('Le tue abitudini', 'Your habits', 'Tus hábitos', 'Tes habitudes');
-  String get habitsRecover =>
-      _p('Da recuperare', 'To recover', 'Por recuperar', 'À rattraper');
+  String get habitsRecover => _p(
+      'Da recuperare',
+      'Need attention',
+      'Por recuperar',
+      'À rattraper');
   String get habitsGrowing =>
       _p('In crescita', 'Growing', 'En alza', 'En progrès');
   String get habitsFalling => _p('In calo', 'Dropping', 'En baja', 'En baisse');
   String get habitsStable => _p('Stabili', 'Steady', 'Estables', 'Stables');
-  String get habitsFresh => _p('Ancora senza confronto', 'Nothing to compare yet',
-      'Aún sin comparación', 'Pas encore de comparaison');
+  String get habitsFresh => _p(
+      'Ancora pochi dati',
+      'Not enough data yet',
+      'Aún hay pocos datos',
+      'Pas encore assez de données');
   String get noHabitsTitle => _p('Nessuna abitudine qui', 'No habits here',
       'Ningún hábito aquí', 'Aucune habitude ici');
   String get noHabitsBody => _p(
       'Aggiungi una task a questo ambiente o al Core.',
-      'Add a task to this environment or to the Core.',
+      'Add a task to this place or to the Core.',
       'Añade una tarea a este entorno o al Core.',
       'Ajoute une tâche à ce lieu ou au Core.');
   String avgOnTarget(String avg, String target) => _p(
@@ -886,10 +928,10 @@ class S {
   String timesPct(int pct) => _p('$pct% delle volte', '$pct% of the time',
       '$pct% de las veces', '$pct % du temps');
   String cleanDays(int n) => _p(
-      n == 1 ? '1 giorno pulito' : '$n giorni puliti',
-      n == 1 ? '1 clean day' : '$n clean days',
-      n == 1 ? '1 día limpio' : '$n días limpios',
-      n == 1 ? '1 jour sans' : '$n jours sans');
+      '${n == 1 ? '1 giorno pulito' : '$n giorni puliti'}',
+      '${n == 1 ? '1 clean day' : '$n clean days'}',
+      '${n == 1 ? '1 día limpio' : '$n días limpios'}',
+      '${n == 1 ? '1 jour sans craquer' : '$n jours sans craquer'}');
   // Dettaglio di un'abitudine.
   String get backLabel => _p('Indietro', 'Back', 'Atrás', 'Retour');
   String get whereBest => _p('Dove ti riesce meglio', 'Where it goes best',
@@ -915,23 +957,20 @@ class S {
   String ofCount(int a, int b) =>
       _p('$a su $b', '$a of $b', '$a de $b', '$a sur $b');
   String peakIn(int days) => _p(
-      days == 1 ? 'Domani sei al picco: è quando resistere vale di più.'
-          : 'Fra $days giorni sei al picco: è quando resistere vale di più.',
-      days == 1 ? 'You peak tomorrow: that is when holding on is worth the most.'
-          : 'You peak in $days days: that is when holding on is worth the most.',
-      days == 1 ? 'Mañana llegas al pico: es cuando más vale resistir.'
-          : 'En $days días llegas al pico: es cuando más vale resistir.',
-      days == 1 ? 'Demain tu es au pic : c’est là que tenir vaut le plus.'
-          : 'Dans $days jours tu es au pic : c’est là que tenir vaut le plus.');
-  String get peakNow => _p('Sei al picco: oggi resistere vale più che mai.',
-      'You are at the peak: holding on is worth the most today.',
+      '${days == 1 ? 'Domani' : 'Fra $days giorni'} sei al picco: è quando resistere vale di più.',
+      'You peak ${days == 1 ? 'tomorrow' : 'in $days days'}: that’s when holding on counts most.',
+      '${days == 1 ? 'Mañana' : 'En $days días'} llegas al pico: es cuando más vale resistir.',
+      '${days == 1 ? 'Demain' : 'Dans $days jours'}, c’est le pic : le moment où tenir compte le plus.');
+  String get peakNow => _p(
+      'Sei al picco: resistere oggi vale il massimo.',
+      'You’re at the peak: holding on counts most today.',
       'Estás en el pico: hoy resistir vale más que nunca.',
-      'Tu es au pic : tenir vaut plus que jamais aujourd’hui.');
+      'C’est le pic : tenir aujourd’hui compte plus que jamais.');
   String get peakPassed => _p(
-      'Il picco è alle spalle: ogni giorno pesa un po’ meno.',
-      'The peak is behind you: each day weighs a little less.',
-      'El pico quedó atrás: cada día pesa un poco menos.',
-      'Le pic est derrière toi : chaque jour pèse un peu moins.');
+      'Il picco è passato: ogni giorno pesa un po’ meno.',
+      'The peak is behind you: each day counts a little less.',
+      'El pico ya pasó: cada día pesa un poco menos.',
+      'Le pic est passé : chaque jour pèse un peu moins.');
   String bellChartLabel(int day, int peak) => _p(
       'Curva dei punti: oggi giorno $day, picco al giorno $peak',
       'Points curve: today is day $day, peak at day $peak',
@@ -953,8 +992,11 @@ class S {
   String get milestoneBeatLast => _p('Battere l’ultima serie',
       'Beat your last run', 'Superar la última racha',
       'Battre la dernière série');
-  String get milestoneEnd => _p('Fine dell’astinenza', 'End of the abstinence',
-      'Fin de la abstinencia', 'Fin de l’abstinence');
+  String get milestoneEnd => _p(
+      'Fine dell’astinenza',
+      'End of abstinence',
+      'Fin de la abstinencia',
+      'Fin de l’abstinence');
   String inDays(int n) => _p(n == 1 ? 'domani' : 'fra $n giorni',
       n == 1 ? 'tomorrow' : 'in $n days', n == 1 ? 'mañana' : 'en $n días',
       n == 1 ? 'demain' : 'dans $n jours');
@@ -969,39 +1011,44 @@ class S {
   String get taskSheetLabel => _p('Apri la task', 'Open the task',
       'Abrir la tarea', 'Ouvrir la tâche');
   String variantsMergedNote(int n) => _p(
-      'Unisce le $n varianti di questa abitudine.',
-      'Merges the $n variants of this habit.',
+      'Somma le $n varianti di questa abitudine.',
+      'Combines the $n variants of this habit.',
       'Une las $n variantes de este hábito.',
       'Regroupe les $n variantes de cette habitude.');
 
   // --- wizard creazione (condiviso task_wizard / first_run) ---
   String taskCreated(String name) => _p('Task creata: $name',
       'Task created: $name', 'Tarea creada: $name', 'Tâche créée : $name');
-  String get wizStepRecognition =>
-      _p('Riconoscimento', 'Recognition', 'Reconocimiento', 'Reconnaissance');
+  String get wizStepRecognition => _p(
+      'Nome e icona',
+      'Name and icon',
+      'Nombre e icono',
+      'Nom et icône');
   String get wizStepDuration =>
       _p('Durata', 'Duration', 'Duración', 'Durée');
   String get wizStepCriteria =>
       _p('Criteri', 'Criteria', 'Criterios', 'Critères');
   String get wizStepType => _p('Tipologia', 'Type', 'Tipo', 'Type');
   String get wizSubRecognition => _p(
-      "Come si chiama e come la riconosci in un colpo d'occhio.",
-      "What it's called and how you recognize it at a glance.",
-      'Cómo se llama y cómo la reconoces de un vistazo.',
-      'Comment elle s’appelle et comment tu la reconnais d’un coup d’œil.');
+      'Falla riconoscere a colpo d’occhio.',
+      'Make it easy to spot.',
+      'Que se reconozca de un vistazo.',
+      'Pour la reconnaître d’un coup d’œil.');
   String get wizSubDuration => _p(
-      "Nei giorni che scegli WAY se l'aspetta. Negli altri no.",
-      'On the days you choose, WAY expects it. Not on the others.',
-      'En los días que elijas, WAY la espera. En los demás no.',
-      'Les jours que tu choisis, WAY l’attend. Pas les autres.');
+      'Scegli i giorni e l’orario.',
+      'Choose the days and time.',
+      'Elige los días y el horario.',
+      'Choisis les jours et l’horaire.');
   String get wizSubCriteria => _p(
-      'Ogni condizione che aggiungi rende la task più impegnativa.',
-      'Each condition you add makes the task more demanding.',
-      'Cada condición que añades hace la tarea más exigente.',
-      'Chaque condition ajoutée rend la tâche plus exigeante.');
-  String get wizSubType => _p("Come si registra l'esecuzione ogni giorno.",
-      'How you log it each day.', 'Cómo registras su ejecución cada día.',
-      'Comment tu la consignes chaque jour.');
+      'Più requisiti aggiungi, più è impegnativa.',
+      'The more you add, the harder it gets.',
+      'Cuantos más añadas, más exigente será.',
+      'Plus tu en ajoutes, plus elle est exigeante.');
+  String get wizSubType => _p(
+      'Scegli come segnarla ogni giorno.',
+      'Choose how to log it each day.',
+      'Elige cómo registrarla cada día.',
+      'Choisis comment la noter chaque jour.');
   String get createTask =>
       _p('Crea la task', 'Create task', 'Crear tarea', 'Créer la tâche');
   String get continueLabel =>
@@ -1021,73 +1068,66 @@ class S {
   String get kindMeasureSub => _p('Quantità al giorno', 'Amount per day',
       'Cantidad al día', 'Quantité par jour');
   String get kindMaintain => _p('Mantieni', 'Maintain', 'Mantén', 'Maintenir');
-  String get kindMaintainSub => _p('Intatta finché non la infrangi',
-      'Intact until you break it', 'Intacta hasta que la rompas',
-      'Intacte jusqu’à ce que tu la brises');
+  String get kindMaintainSub => _p(
+      'Vale finché non la infrangi',
+      'Counts until you break it',
+      'Vale hasta que la rompes',
+      'Compte tant que tu la respectes');
   String get kindAbstinence =>
       _p('Astinenza', 'Abstinence', 'Abstinencia', 'Abstinence');
-  String get kindAbstinenceSub => _p('Il valore è nel non ricadere',
-      'The value is in not relapsing', 'El valor está en no recaer',
-      'La valeur est de ne pas rechuter');
+  String get kindAbstinenceSub => _p(
+      'Conta i giorni senza ricadute',
+      'Counts days without a relapse',
+      'Cuenta los días sin recaídas',
+      'Compte les jours sans rechute');
   String get kindCompleteDesc => _p(
-      'Task senza gradazione: o è rispettata o no.',
-      'Task with no gradation: either met or not.',
-      'Tarea sin gradación: o se cumple o no.',
-      'Tâche sans gradation : elle est remplie ou non.');
+      'Fatta o non fatta, senza vie di mezzo.',
+      'Done or not done, nothing in between.',
+      'Hecha o no hecha, sin término medio.',
+      'Faite ou pas faite, sans entre-deux.');
   String get kindMeasureDesc => _p(
-      'La quantità dice la qualità: ore di studio, pagine, uscite.',
-      'The amount tells the quality: study hours, pages, outings.',
-      'La cantidad dice la calidad: horas de estudio, páginas, salidas.',
-      'La quantité dit la qualité : heures d’étude, pages, sorties.');
+      'Conta quanto fai: ore, pagine, chilometri.',
+      'Count how much you do: hours, pages, miles.',
+      'Cuenta cuánto haces: horas, páginas, kilómetros.',
+      'Compte ce que tu fais : heures, pages, kilomètres.');
   String get kindMaintainDesc => _p(
-      'Parte completata e resta valida finché non infrangi una delle '
-          'condizioni (i criteri del passo precedente). Alla prima infrazione '
-          'la giornata è persa.',
-      'Starts complete and stays valid until you break one of the conditions '
-          '(the criteria from the previous step). At the first breach the day '
-          'is lost.',
-      'Empieza completada y sigue válida hasta que rompes una de las '
-          'condiciones (los criterios del paso anterior). A la primera '
-          'infracción el día se pierde.',
-      'Commence remplie et reste valide jusqu’à ce que tu brises une des '
-          'conditions (les critères de l’étape précédente). À la première '
-          'entorse, la journée est perdue.');
+      'Parte già completata. Se infrangi un criterio, la giornata è persa.',
+      'It starts as done. Break one of the criteria and the day is lost.',
+      'Empieza completada. Si incumples un criterio, pierdes el día.',
+      'Elle commence validée. Si tu enfreins un critère, la journée est perdue.');
   String get kindAbstinenceDesc => _p(
-      'Ogni giorno pulito conta. Il punteggio cresce nella fase critica '
-          'iniziale e poi si stabilizza: scegli quanto dura.',
-      'Every clean day counts. The score grows in the initial critical phase '
-          'then stabilizes: choose how long it lasts.',
-      'Cada día limpio cuenta. La puntuación crece en la fase crítica inicial '
-          'y luego se estabiliza: elige cuánto dura.',
-      'Chaque jour propre compte. Le score croît dans la phase critique '
-          'initiale puis se stabilise : choisis sa durée.');
-  String get rewardSystem => _p('SISTEMA DI RICOMPENSA', 'REWARD SYSTEM',
-      'SISTEMA DE RECOMPENSA', 'SYSTÈME DE RÉCOMPENSE');
+      'Ogni giorno pulito conta, soprattutto nella fase critica iniziale. Scegli quanto dura.',
+      'Every clean day counts, especially in the critical early phase. Choose how long it lasts.',
+      'Cada día limpio cuenta, sobre todo en la fase crítica inicial. Elige cuánto dura.',
+      'Chaque jour sans craquer compte, surtout pendant la phase critique du début. Choisis sa durée.');
+  String get rewardSystem => _p(
+      'COME CRESCONO I PUNTI',
+      'HOW POINTS GROW',
+      'CÓMO CRECEN LOS PUNTOS',
+      'COMMENT MONTENT LES POINTS');
   String get rewardLinear => _p('Lineare', 'Linear', 'Lineal', 'Linéaire');
-  String get rewardLinearSub => _p('Attrito costante', 'Constant friction',
-      'Fricción constante', 'Friction constante');
+  String get rewardLinearSub => _p(
+      'Fatica costante',
+      'Steady effort',
+      'Esfuerzo constante',
+      'Effort constant');
   String get rewardExp =>
       _p('Esponenziale', 'Exponential', 'Exponencial', 'Exponentielle');
-  String get rewardExpSub => _p('Attrito crescente', 'Growing friction',
-      'Fricción creciente', 'Friction croissante');
+  String get rewardExpSub => _p(
+      'Fatica crescente',
+      'Growing effort',
+      'Esfuerzo creciente',
+      'Effort croissant');
   String get rewardLinearDesc => _p(
-      'Ogni unità in più vale quanto la precedente. Adatto quando continuare '
-          "non costa fatica aggiuntiva: uscire con gli amici una volta in più.",
-      'Each extra unit is worth the same as the previous. Good when continuing '
-          'costs no extra effort: going out with friends one more time.',
-      'Cada unidad extra vale igual que la anterior. Útil cuando continuar no '
-          'cuesta esfuerzo extra: salir con amigos una vez más.',
-      'Chaque unité en plus vaut autant que la précédente. Utile quand '
-          'continuer ne coûte pas d’effort en plus : sortir une fois de plus.');
+      'Ogni unità vale uguale. Per quando continuare non pesa, come uscire con gli amici.',
+      'Every unit is worth the same. For things that don’t get harder, like seeing friends.',
+      'Cada unidad vale lo mismo. Para lo que no cansa más al seguir, como salir con amigos.',
+      'Chaque unité vaut autant. Pour ce qui ne devient pas plus dur, comme sortir entre amis.');
   String get rewardExpDesc => _p(
-      'Ogni unità in più vale più della precedente. Adatto quando la fatica '
-          "cresce: la quinta ora di studio non è la prima.",
-      'Each extra unit is worth more than the previous. Good when effort '
-          "grows: the fifth study hour isn't the first.",
-      'Cada unidad extra vale más que la anterior. Útil cuando el esfuerzo '
-          'crece: la quinta hora de estudio no es la primera.',
-      'Chaque unité en plus vaut plus que la précédente. Utile quand l’effort '
-          'croît : la cinquième heure d’étude n’est pas la première.');
+      'Ogni unità vale più della precedente. Per quando la fatica cresce, come le ore di studio.',
+      'Each unit is worth more than the last. For things that get harder, like hours of study.',
+      'Cada unidad vale más que la anterior. Para lo que cansa cada vez más, como las horas de estudio.',
+      'Chaque unité vaut plus que la précédente. Pour ce qui devient plus dur, comme les heures d’étude.');
   String get dailyTarget => _p('Target giornaliero', 'Daily target',
       'Objetivo diario', 'Objectif quotidien');
   String get targetHint =>
@@ -1099,72 +1139,88 @@ class S {
   String get phaseLong => _p('Lunga', 'Long', 'Larga', 'Longue');
 
   // --- codipendenza ---
-  String get tfFixed => _p('Timeframe fisso', 'Fixed timeframe',
-      'Horario fijo', 'Créneau fixe');
-  String get tfFixedSub => _p('Giorni e orario stabiliti', 'Set days and hours',
-      'Días y horas definidos', 'Jours et heures définis');
-  String get tfCodep =>
-      _p('Codipendenza', 'Codependency', 'Codependencia', 'Codépendance');
+  String get tfFixed => _p(
+      'Orario fisso',
+      'Fixed time',
+      'Horario fijo',
+      'Horaire fixe');
+  String get tfFixedSub => _p(
+      'Scegli tu giorni e ore',
+      'You choose days and hours',
+      'Tú eliges días y horas',
+      'Tu choisis jours et heures');
+  String get tfCodep => _p(
+      'Dopo un’altra task',
+      'After another task',
+      'Después de otra tarea',
+      'Après une autre tâche');
   String get tfCodepSub => _p(
-      'Si sblocca al completamento di un\'altra task',
-      'Unlocks when another task is done',
-      'Se desbloquea al completar otra tarea',
-      'Se débloque quand une autre tâche est faite');
-  String get codepTrigger => _p('TASK TRIGGER', 'TRIGGER TASK',
-      'TAREA DISPARADORA', 'TÂCHE DÉCLENCHEUSE');
+      'Si sblocca quando la completi',
+      'Unlocks when you finish it',
+      'Se desbloquea al completarla',
+      'Se débloque quand tu la finis');
+  String get codepTrigger => _p(
+      'DOPO QUALE TASK',
+      'AFTER WHICH TASK',
+      'DESPUÉS DE QUÉ TAREA',
+      'APRÈS QUELLE TÂCHE');
   String get codepTriggerHint => _p(
-      'Quale completamento apre la finestra?',
-      'Which completion opens the window?',
-      '¿Qué finalización abre la ventana?',
-      'Quelle réalisation ouvre la fenêtre ?');
-  String get codepWindow => _p('FINESTRA', 'WINDOW', 'VENTANA', 'FENÊTRE');
+      'Quando la completi, si sblocca questa.',
+      'Finishing it unlocks this one.',
+      'Al completarla se desbloquea esta.',
+      'La terminer débloque celle-ci.');
+  String get codepWindow => _p(
+      'TEMPO A DISPOSIZIONE',
+      'TIME YOU HAVE',
+      'TIEMPO DISPONIBLE',
+      'TEMPS DISPONIBLE');
   String get codepDaysLabel => _p('GIORNI', 'DAYS', 'DÍAS', 'JOURS');
   String get codepDaysHint => _p(
-      'Solo nei giorni in cui e\' attivo il trigger.',
-      'Only on days when the trigger is active.',
-      'Solo los días en que el disparador está activo.',
-      'Seulement les jours où le déclencheur est actif.');
+      'Solo nei giorni in cui c’è anche l’altra task.',
+      'Only on days when the other task is planned.',
+      'Solo los días en que también toca la otra tarea.',
+      'Seulement les jours où l’autre tâche est prévue.');
   String get triggerNeededByDependent => _p(
-      'Serve a una task codipendente in questo ambiente.',
-      'Needed by a codependent task in this environment.',
-      'La necesita una tarea codependiente en este entorno.',
-      'Nécessaire à une tâche codépendante dans cet environnement.');
+      'Un’altra task qui dipende da questa.',
+      'Another task here depends on this one.',
+      'Otra tarea de aquí depende de esta.',
+      'Une autre tâche ici dépend de celle-ci.');
   String triggerAutoAdded(String name) => _p(
-      'Aggiunto anche il trigger «$name»',
-      'Trigger "$name" added too',
-      'También se añadió el disparador «$name»',
-      'Déclencheur « $name » ajouté aussi');
+      'Aggiunta anche «$name», che la sblocca',
+      'Also added “$name”, which unlocks it',
+      'También se añadió «$name», que la desbloquea',
+      '« $name » ajoutée aussi, car elle la débloque');
   String get codepNoTriggers => _p(
-      'Serve almeno una task Completa o Numero gia\' esistente da usare come trigger.',
-      'You need at least one existing Complete or Number task to use as a trigger.',
-      'Necesitas al menos una tarea Completa o Número ya existente como disparador.',
-      'Il faut au moins une tâche Complète ou Nombre déjà existante comme déclencheur.');
+      'Prima serve un’altra task, di tipo Completa o Misura.',
+      'You need another task first, of type Complete or Measure.',
+      'Primero hace falta otra tarea, de tipo Completa o Medida.',
+      'Il faut d’abord une autre tâche, de type Complète ou Mesure.');
   String get codepNoTriggersYet => _p(
-      'Non hai ancora una task da cui farla dipendere: creala qui, poi torni a questa.',
-      'You don’t have a task for it to depend on yet: create it here, then come back to this one.',
-      'Aún no tienes una tarea de la que dependa: créala aquí y luego vuelves a esta.',
-      'Tu n’as pas encore de tâche dont la faire dépendre : crée-la ici, puis reviens à celle-ci.');
+      'Prima serve la task da completare: creala ora, poi torni qui.',
+      'You need the task that comes first: create it now, then come back here.',
+      'Primero hace falta la otra tarea: créala ahora y luego vuelves aquí.',
+      'Il faut d’abord l’autre tâche : crée-la maintenant, puis reviens ici.');
   String get codepCreateTrigger => _p('Crea una nuova task', 'Create a new task',
       'Crear una tarea nueva', 'Créer une nouvelle tâche');
   String codepCreatingTrigger(String dependent) => _p(
-      'Stai creando la task che sbloccherà "$dependent". Starà negli stessi posti; quando hai finito torni lì.',
-      'You’re creating the task that will unlock “$dependent”. It will live in the same places; you’ll go back there when you’re done.',
-      'Estás creando la tarea que desbloqueará «$dependent». Estará en los mismos lugares; al terminar vuelves allí.',
-      'Tu crées la tâche qui débloquera « $dependent ». Elle sera aux mêmes endroits ; à la fin, tu y reviens.');
+      'Questa task sbloccherà «$dependent». Quando hai finito torni lì.',
+      'This task will unlock “$dependent”. You’ll go back there when you’re done.',
+      'Esta tarea desbloqueará «$dependent». Al terminar vuelves allí.',
+      'Cette tâche débloquera « $dependent ». À la fin, tu y reviens.');
   String codepDesc(String trigger, String window) => _p(
-      'Dopo aver completato "$trigger" hai $window per completare questa task. Fuori dalla finestra non vale, e nei giorni senza "$trigger" la task e\' neutra.',
-      'After you complete "$trigger" you have $window to complete this task. Outside the window it doesn\'t count, and on days without "$trigger" the task is neutral.',
-      'Tras completar "$trigger" tienes $window para completar esta tarea. Fuera de la ventana no cuenta, y los días sin "$trigger" la tarea es neutra.',
-      'Après avoir fait "$trigger", tu as $window pour faire cette tâche. Hors de la fenêtre ça ne compte pas, et les jours sans "$trigger" la tâche est neutre.');
+      'Si apre quando completi «$trigger». Tempo per farla: $window. Se «$trigger» non è prevista, non conta.',
+      'Opens when you finish “$trigger”. Time to do it: $window. If “$trigger” isn’t planned, it doesn’t count.',
+      'Se abre al completar «$trigger». Tiempo para hacerla: $window. Si «$trigger» no toca, no cuenta.',
+      'S’ouvre quand tu finis « $trigger ». Temps pour la faire : $window. Si « $trigger » n’est pas prévue, elle ne compte pas.');
   String winMinutes(int m) => _p('$m min', '$m min', '$m min', '$m min');
   String winHours(int h) => _p('${h}h', '${h}h', '${h}h', '${h}h');
   String codepWaiting(String trigger) => _p('In attesa di $trigger',
       'Waiting for $trigger', 'Esperando $trigger', 'En attente de $trigger');
   String codepOpenUntil(String time) => _p(
-      'Finestra aperta · chiude $time',
-      'Window open · closes $time',
-      'Ventana abierta · cierra $time',
-      'Fenêtre ouverte · ferme $time');
+      'Aperta fino alle $time',
+      'Open until $time',
+      'Abierta hasta las $time',
+      'Ouverte jusqu’à $time');
   /// Timer compatto della finestra aperta (entra anche nelle card strette).
   String codepTimer(String left, String time) => '$left · $time';
   String get codepUnlocked => _p('Sbloccata oggi', 'Unlocked today',
@@ -1277,120 +1333,158 @@ class S {
   String get levelDownAction => _p('Scendi di livello', 'Level down',
       'Bajar de nivel', 'Descendre d’un niveau');
   String get levelDownRestoreNote => _p(
-      'Verranno ripristinati criteri, tipo e timeframe del livello precedente.',
-      'Criteria, type and timeframe of the previous level will be restored.',
-      'Se restaurarán criterios, tipo y horario del nivel anterior.',
-      'Les critères, le type et le créneau du niveau précédent seront restaurés.');
+      'Tornano criteri, tipo e orario del livello precedente.',
+      'Criteria, type and time go back to the previous level.',
+      'Vuelven los criterios, el tipo y el horario del nivel anterior.',
+      'Les critères, le type et l’horaire du niveau précédent reviennent.');
   String get levelDownNoHistory => _p(
-      'Nessuno stato precedente salvato: verra\' solo abbassato il livello.',
-      'No previous state saved: only the level will be lowered.',
-      'No hay estado anterior guardado: solo se bajará el nivel.',
-      'Aucun état précédent enregistré : seul le niveau sera abaissé.');
+      'Cambia solo il livello: del precedente non c’è altro di salvato.',
+      'Only the level changes: nothing else was saved from the previous one.',
+      'Solo cambia el nivel: no hay nada más guardado del anterior.',
+      'Seul le niveau change : rien d’autre n’a été gardé du précédent.');
   String get levelUpAction =>
       _p('Sali di livello', 'Level up', 'Subir de nivel', 'Monter de niveau');
   String get consolidate =>
       _p('Consolida', 'Consolidate', 'Consolidar', 'Consolider');
-  String get reviewTitle => _p('Review a mente fredda', 'Cold-headed review',
-      'Revisión en frío', 'Revue à tête reposée');
+  String get reviewTitle => _p(
+      'Rivedi ieri',
+      'Review yesterday',
+      'Revisar ayer',
+      'Revoir hier');
   String get reviewExplain => _p(
-      'Le correzioni valgono come se le avessi fatte ieri, a valore pieno. '
-          'Possono salvare la costanza (streak) e anche spezzarla.',
-      'Corrections count as if you made them yesterday, at full value. They '
-          'can save your streak and can also break it.',
-      'Las correcciones cuentan como si las hubieras hecho ayer, a valor '
-          'completo. Pueden salvar la racha y también romperla.',
-      'Les corrections comptent comme si tu les avais faites hier, à pleine '
-          'valeur. Elles peuvent sauver ta série et aussi la briser.');
+      'Le correzioni valgono come fatte ieri: possono salvare una streak o spezzarla.',
+      'Changes count as if made yesterday: they can save a streak or break it.',
+      'Los cambios cuentan como hechos ayer: pueden salvar una racha o romperla.',
+      'Les corrections comptent comme faites hier : elles peuvent sauver une série ou la casser.');
   String reviewYesterday(String original) => _p(
-      'Ieri $original → dopo review',
-      'Yesterday $original → after review',
-      'Ayer $original → tras revisión',
-      'Hier $original → après revue');
-  String get confirmReview => _p('Conferma review', 'Confirm review',
-      'Confirmar revisión', 'Confirmer la revue');
+      'Ieri $original → ora',
+      'Yesterday $original → now',
+      'Ayer $original → ahora',
+      'Hier $original → maintenant');
+  String get confirmReview => _p(
+      'Conferma',
+      'Confirm',
+      'Confirmar',
+      'Confirmer');
   String get statusIntact => _p('Intatta', 'Intact', 'Intacta', 'Intacte');
-  String get statusCompromised => _p('Compromessa', 'Compromised',
-      'Comprometida', 'Compromise');
-  String get statusClean => _p('Pulito', 'Clean', 'Limpio', 'Propre');
+  String get statusCompromised => _p(
+      'Infranta',
+      'Broken',
+      'Incumplida',
+      'Rompue');
+  String get statusClean => _p(
+      'Pulito',
+      'Clean',
+      'Limpio',
+      'Sans craquer');
   String get statusDone => _p('Fatto', 'Done', 'Hecho', 'Fait');
   String get statusNotDone =>
       _p('Non fatto', 'Not done', 'No hecho', 'Pas fait');
 
   // --- places & place wizard ---
-  String get emptyHub =>
-      _p("Svuota l'hub", 'Clear the hub', 'Vaciar el hub', 'Vider le hub');
+  String get emptyHub => _p(
+      'Disattiva l’ambiente',
+      'Turn off this place',
+      'Desactivar el entorno',
+      'Désactiver le lieu');
   String get noActiveEnv => _p(
-      'Nessun ambiente attivo: resta solo la core session',
-      'No active environment: only the core session remains',
-      'Sin entorno activo: solo queda la core session',
-      'Aucun environnement actif : seule la core session reste');
+      'Nessun ambiente attivo: resta solo il Core',
+      'No active place: only the Core is on',
+      'Ningún entorno activo: solo queda el Core',
+      'Aucun lieu actif : seul le Core reste');
   String get hubNote => _p(
-      "Un solo ambiente per volta può essere attivo: accenderne uno spegne l'altro. "
-          "Le statistiche si adattano al carico dell'ambiente attivo.",
-      'Only one environment at a time can be active: turning one on turns the '
-          "other off. Stats adapt to the active environment's load.",
-      'Solo un entorno a la vez puede estar activo: al activar uno se apaga el '
-          'otro. Las estadísticas se adaptan a la carga del entorno activo.',
-      'Un seul environnement à la fois peut être actif : en activer un éteint '
-          'l’autre. Les stats s’adaptent à la charge de l’environnement actif.');
+      'Un ambiente alla volta: se ne attivi uno, l’altro si spegne.',
+      'One place at a time: turning one on turns the other off.',
+      'Un entorno a la vez: al activar uno, el otro se apaga.',
+      'Un lieu à la fois : en activer un désactive l’autre.');
   String get active => _p('Attivo', 'Active', 'Activo', 'Actif');
   String placeLoad(int load, bool core) => _p(
-      '$load task · core session ${core ? "attiva" : "disattivata"}',
-      '$load tasks · core session ${core ? "on" : "off"}',
-      '$load tareas · core session ${core ? "activa" : "desactivada"}',
-      '$load tâches · core session ${core ? "activée" : "désactivée"}');
-  String get createEnv => _p('Crea un ambiente', 'Create an environment',
-      'Crear un entorno', 'Créer un environnement');
-  String get noEnvironments => _p('Nessun ambiente', 'No environments',
-      'Sin entornos', 'Aucun environnement');
-  String activeEnv(String name) => _p('Ambiente attivo: $name',
-      'Active environment: $name', 'Entorno activo: $name',
-      'Environnement actif : $name');
-  String envCreated(String name) => _p('Ambiente creato: $name',
-      'Environment created: $name', 'Entorno creado: $name',
-      'Environnement créé : $name');
-  String get envUpdated => _p('Ambiente aggiornato', 'Environment updated',
-      'Entorno actualizado', 'Environnement mis à jour');
-  String get pwStepLoad => _p('Carico', 'Load', 'Carga', 'Charge');
+      '$load task · Core ${core ? "attivo" : "spento"}',
+      '$load tasks · Core ${core ? "on" : "off"}',
+      '$load tareas · Core ${core ? "activo" : "apagado"}',
+      '$load tâches · Core ${core ? "activé" : "désactivé"}');
+  String get createEnv => _p(
+      'Crea un ambiente',
+      'Create a place',
+      'Crear un entorno',
+      'Créer un lieu');
+  String get noEnvironments => _p(
+      'Nessun ambiente',
+      'No places',
+      'Sin entornos',
+      'Aucun lieu');
+  String activeEnv(String name) => _p(
+      'Ambiente attivo: $name',
+      'Active place: $name',
+      'Entorno activo: $name',
+      'Lieu actif : $name');
+  String envCreated(String name) => _p(
+      'Ambiente creato: $name',
+      'Place created: $name',
+      'Entorno creado: $name',
+      'Lieu créé : $name');
+  String get envUpdated => _p(
+      'Ambiente aggiornato',
+      'Place updated',
+      'Entorno actualizado',
+      'Lieu mis à jour');
+  String get pwStepLoad => _p(
+      'Task',
+      'Tasks',
+      'Tareas',
+      'Tâches');
   String get pwSub2Recog => _p(
-      'Dove sei e che periodo è. Il nome basta a distinguerlo.',
-      'Where you are and what period it is. The name is enough to tell it '
-          'apart.',
-      'Dónde estás y qué periodo es. El nombre basta para distinguirlo.',
-      'Où tu es et quelle période. Le nom suffit à le distinguer.');
-  String get pwSub2Load => _p('Quali task hanno senso qui dentro.',
-      'Which tasks make sense in here.', 'Qué tareas tienen sentido aquí.',
-      'Quelles tâches ont du sens ici.');
-  String get createEnvironment => _p("Crea l'ambiente", 'Create environment',
-      'Crear el entorno', 'Créer l’environnement');
-  String get envName => _p("Nome dell'ambiente", 'Environment name',
-      'Nombre del entorno', 'Nom de l’environnement');
+      'Dove sei o che periodo è: casa, ufficio, vacanza.',
+      'Where you are or what period it is: home, office, holiday.',
+      'Dónde estás o qué periodo es: casa, oficina, vacaciones.',
+      'Où tu es ou quelle période : maison, bureau, vacances.');
+  String get pwSub2Load => _p(
+      'Scegli le task da fare qui.',
+      'Choose the tasks to do here.',
+      'Elige las tareas para hacer aquí.',
+      'Choisis les tâches à faire ici.');
+  String get createEnvironment => _p(
+      'Crea l’ambiente',
+      'Create place',
+      'Crear el entorno',
+      'Créer le lieu');
+  String get envName => _p(
+      'Nome dell’ambiente',
+      'Place name',
+      'Nombre del entorno',
+      'Nom du lieu');
   String get envNameHint => _p('Sede - Trento, Casa, In viaggio...',
       'Office - Trento, Home, Traveling...', 'Oficina - Trento, Casa, De viaje...',
       'Bureau - Trento, Maison, En voyage...');
   String get coreSession => 'Core session';
   String get wizStepPlacement => _p('Dove', 'Where', 'Dónde', 'Où');
   String get wizSubPlacement => _p(
-      'Aggiungila subito al nucleo o a un ambiente. Puoi cambiare dopo.',
-      'Add it to the core or an environment now. You can change later.',
-      'Añádela al núcleo o a un entorno ahora. Puedes cambiarlo luego.',
-      'Ajoute-la au noyau ou à un environnement. Modifiable plus tard.');
+      'Mettila nel Core o in un ambiente. Puoi cambiare dopo.',
+      'Put it in the Core or in a place. You can change it later.',
+      'Ponla en el Core o en un entorno. Puedes cambiarlo luego.',
+      'Mets-la dans le Core ou dans un lieu. Modifiable plus tard.');
   String get placeToCoreCaption => _p(
-      'Sempre presente, in ogni ambiente.',
-      'Always present, in every environment.',
-      'Siempre presente, en todos los entornos.',
-      'Toujours présente, dans chaque environnement.');
-  String get placeEnvironments => _p('Ambienti', 'Environments', 'Entornos',
-      'Environnements');
+      'Sempre attiva, in ogni ambiente.',
+      'Always on, in every place.',
+      'Siempre activa, en todos los entornos.',
+      'Toujours active, dans tous les lieux.');
+  String get placeEnvironments => _p(
+      'Ambienti',
+      'Places',
+      'Entornos',
+      'Lieux');
   String get placeNoneHint => _p(
-      'Puoi anche non metterla da nessuna parte: resta tra le task.',
-      'You can leave it unplaced: it stays among your tasks.',
-      'Puedes dejarla sin asignar: queda entre tus tareas.',
-      'Tu peux la laisser non placée : elle reste dans tes tâches.');
-  String get tasksInEnv => _p("Task nell'ambiente", 'Tasks in the environment',
-      'Tareas del entorno', 'Tâches de l’environnement');
+      'Puoi anche decidere dopo: la trovi tra le task.',
+      'You can also decide later: it’ll be in your tasks.',
+      'También puedes decidirlo luego: estará en tus tareas.',
+      'Tu peux aussi décider plus tard : elle sera dans tes tâches.');
+  String get tasksInEnv => _p(
+      'Task nell’ambiente',
+      'Tasks in this place',
+      'Tareas del entorno',
+      'Tâches de ce lieu');
   String get fromCore =>
-      _p('Dal core', 'From the core', 'Del núcleo', 'Du noyau');
+      _p('Dal Core', 'From the Core', 'Del Core', 'Du Core');
   String get windowFailed =>
       _p('Fallita', 'Missed', 'Fallida', 'Manquée');
   // --- gruppi della vista "tutte" ---
@@ -1420,12 +1514,16 @@ class S {
           'Óxido en aumento: $worst', 'Rouille en hausse : $worst');
   String get alertRustDown => _p('Ruggine in calo', 'Rust is going down',
       'El óxido baja', 'La rouille diminue');
-  String get alertRustClean => _p('Ambiente pulito: bonus pieno',
-      'Clean environment: full bonus', 'Ambiente limpio: bonus completo',
-      'Environnement propre : bonus complet');
-  String get alertRustAbsorbed => _p('Il tuo margine la assorbe: bonus pieno',
-      'Your margin absorbs it: full bonus', 'Tu margen lo absorbe: bonus completo',
-      'Ta marge l’absorbe : bonus complet');
+  String get alertRustClean => _p(
+      'Niente ruggine: bonus pieno',
+      'No rust: full bonus',
+      'Sin óxido: bonus completo',
+      'Plus de rouille : bonus complet');
+  String get alertRustAbsorbed => _p(
+      'Hai margine: il bonus resta pieno',
+      'You have a buffer: still full bonus',
+      'Tienes margen: el bonus sigue completo',
+      'Tu as de la marge : bonus toujours complet');
   String alertBonusPaused(int p) => _p('Bonus in pausa: $p%',
       'Bonus paused: $p%', 'Bonus en pausa: $p%', 'Bonus en pause : $p %');
   String alertBonusWas(int now, int was) => _p('Bonus attivo +$now% (era +$was%)',
@@ -1562,13 +1660,16 @@ class S {
       'Ajouter une tâche');
   String get noAddableTasks => _p('Nessuna task da aggiungere.',
       'No tasks to add.', 'No hay tareas para añadir.', 'Aucune tâche à ajouter.');
-  String get editEnvironment => _p('Modifica ambiente', 'Edit environment',
-      'Editar entorno', 'Modifier l’environnement');
+  String get editEnvironment => _p(
+      'Modifica ambiente',
+      'Edit place',
+      'Editar entorno',
+      'Modifier le lieu');
   String get noTasksCreated => _p(
-      'Nessuna task creata. Torna in Tasks e creane almeno una.',
-      'No tasks created. Go back to Tasks and create at least one.',
-      'No hay tareas creadas. Vuelve a Tasks y crea al menos una.',
-      'Aucune tâche créée. Retourne dans Tasks et crées-en au moins une.');
+      'Ancora nessuna task. Creane una in Abitudini.',
+      'No tasks yet. Create one under Habits.',
+      'Aún no hay tareas. Crea una en Hábitos.',
+      'Aucune tâche pour l’instant. Crées-en une dans Habitudes.');
 
   // --- tasks screen ---
   String get tasksEyebrow => _p('Configurazione', 'Setup', 'Configuración',
@@ -1580,19 +1681,19 @@ class S {
   String get nothingYet =>
       _p('Ancora niente', 'Nothing yet', 'Todavía nada', 'Rien pour l’instant');
   String get noTasksBody => _p(
-      'Una task descrive cosa vuoi mantenere e a che livello di intensita\'. Gli ambienti si costruiscono sopra le task.',
-      'A task describes what you want to keep up and at what intensity. Environments are built on top of tasks.',
-      'Una tarea describe qué quieres mantener y con qué intensidad. Los entornos se construyen sobre las tareas.',
-      'Une tâche décrit ce que tu veux maintenir et à quelle intensité. Les environnements se bâtissent sur les tâches.');
+      'Una task è qualcosa che vuoi fare con costanza. Creane una per iniziare.',
+      'A task is something you want to do consistently. Create one to start.',
+      'Una tarea es algo que quieres hacer con constancia. Crea una para empezar.',
+      'Une tâche, c’est quelque chose que tu veux faire régulièrement. Crées-en une pour commencer.');
   String get myCoreSession => 'My Core Session';
   String nTasks(int n) =>
       _p('$n task', '$n task${n == 1 ? '' : 's'}', '$n tarea${n == 1 ? '' : 's'}',
           '$n tâche${n == 1 ? '' : 's'}');
   String get coreLockedDesc => _p(
-      'Il nucleo che resta attivo in ogni ambiente. Si sblocca appena crei la prima task.',
-      'The core that stays active in every environment. It unlocks as soon as you create your first task.',
-      'El núcleo que permanece activo en cada entorno. Se desbloquea al crear tu primera tarea.',
-      'Le noyau qui reste actif dans chaque environnement. Il se débloque dès ta première tâche.');
+      'Le task sempre attive, in ogni ambiente. Si sblocca con la prima task.',
+      'Tasks that are always on, in every place. Unlocks with your first task.',
+      'Las tareas siempre activas, en todos los entornos. Se desbloquea con tu primera tarea.',
+      'Les tâches toujours actives, dans tous les lieux. Se débloque avec ta première tâche.');
   String get dropToRemoveCore => _p(
       '↑ RILASCIA QUI PER TOGLIERE DAL NUCLEO',
       '↑ DROP HERE TO REMOVE FROM THE CORE',
@@ -1604,10 +1705,10 @@ class S {
   String get variantsCaps =>
       _p('VARIANTI', 'VARIANTS', 'VARIANTES', 'VARIANTES');
   String variantHint(String name, int n) => _p(
-      'Hai $n task "$name": uniscile come varianti della stessa abitudine, una per ambiente.',
-      'You have $n "$name" tasks: merge them as variants of the same habit, one per environment.',
-      'Tienes $n tareas "$name": únelas como variantes del mismo hábito, una por entorno.',
-      'Tu as $n tâches « $name » : regroupe-les comme variantes de la même habitude, une par environnement.');
+      'Hai $n task «$name»: vuoi unirle come varianti della stessa abitudine?',
+      'You have $n “$name” tasks: merge them as variants of one habit?',
+      'Tienes $n tareas «$name»: ¿las unes como variantes del mismo hábito?',
+      'Tu as $n tâches « $name » : les regrouper en variantes d’une même habitude ?');
   String get variantMerge => _p('Unisci come varianti', 'Merge as variants',
       'Unir como variantes', 'Regrouper en variantes');
   String get variantKeepApart => _p('Tienile separate', 'Keep them apart',
@@ -1618,10 +1719,10 @@ class S {
       '"$name" non è in $place', '"$name" isn\'t in $place',
       '"$name" no está en $place', '« $name » n\'est pas dans $place');
   String get notInPlaceBody => _p(
-      'Puoi aggiungerla così com\'è, oppure creare una variante per questo ambiente: stessa abitudine, con orario, nome e livello propri.',
-      'You can add it as it is, or create a variant for this environment: same habit, with its own time, name and level.',
-      'Puedes añadirla tal cual o crear una variante para este entorno: mismo hábito, con horario, nombre y nivel propios.',
-      'Tu peux l\'ajouter telle quelle, ou créer une variante pour cet environnement : même habitude, avec son horaire, son nom et son niveau.');
+      'Aggiungila così com’è, o crea una variante con orario, nome e livello propri.',
+      'Add it as it is, or create a variant with its own time, name and level.',
+      'Añádela tal cual o crea una variante con su propio horario, nombre y nivel.',
+      'Ajoute-la telle quelle, ou crée une variante avec son horaire, son nom et son niveau.');
   String addToPlace(String place) => _p('Aggiungi a $place', 'Add to $place',
       'Añadir a $place', 'Ajouter à $place');
   /// " (LV2)" dopo il nome; niente per chi non ha un livello (astinenza).
@@ -1650,10 +1751,10 @@ class S {
       'A variant of which task?', '¿Variante de qué tarea?',
       'Variante de quelle tâche ?');
   String get linkAsVariantBody => _p(
-      'Restano task separate, ognuna col suo livello e storico: nella lista Task compaiono insieme.',
-      'They stay separate tasks, each with its own level and history: in the Tasks list they show up together.',
-      'Siguen siendo tareas separadas, cada una con su nivel e historial: en la lista de tareas aparecen juntas.',
-      'Elles restent des tâches distinctes, chacune avec son niveau et son historique : dans la liste des tâches elles apparaissent ensemble.');
+      'Ognuna tiene livello e storico. Nella lista compaiono insieme.',
+      'Each keeps its own level and history. They show together in the list.',
+      'Cada una conserva su nivel e historial. En la lista aparecen juntas.',
+      'Chacune garde son niveau et son historique. Elles apparaissent ensemble dans la liste.');
   String get noVariantTargets => _p('Nessun\'altra task da collegare',
       'No other task to link', 'Ninguna otra tarea para vincular',
       'Aucune autre tâche à lier');
@@ -1696,39 +1797,49 @@ class S {
   String get variantUnlinked => _p('Ora è una task a sé',
       'Now a task of its own', 'Ahora es una tarea independiente',
       'C\'est maintenant une tâche à part');
-  String get noPlaceShort => _p('nessun ambiente', 'no environment',
-      'ningún entorno', 'aucun environnement');
+  String get noPlaceShort => _p(
+      'nessun ambiente',
+      'no place',
+      'ningún entorno',
+      'aucun lieu');
 
   // --- sheets (dettaglio task / elimina / criterio / place) ---
-  String get inCore =>
-      _p('nel nucleo', 'in the core', 'en el núcleo', 'dans le noyau');
-  String get outOfCore => _p('fuori dal nucleo', 'out of the core',
-      'fuera del núcleo', 'hors du noyau');
+  String get inCore => _p(
+      'nel Core',
+      'in the Core',
+      'en el Core',
+      'dans le Core');
+  String get outOfCore => _p(
+      'fuori dal Core',
+      'not in the Core',
+      'fuera del Core',
+      'hors du Core');
   String get openDetails => _p('Apri dettagli', 'Open details',
       'Abrir detalles', 'Ouvrir les détails');
-  String get removeFromCore => _p('Togli dalla Core Session',
-      'Remove from Core Session', 'Quitar de la Core Session',
-      'Retirer de la Core Session');
-  String get addToCore => _p('Aggiungi alla Core Session', 'Add to Core Session',
-      'Añadir a la Core Session', 'Ajouter à la Core Session');
+  String get removeFromCore => _p(
+      'Togli dal Core',
+      'Remove from Core',
+      'Quitar del Core',
+      'Retirer du Core');
+  String get addToCore => _p(
+      'Aggiungi al Core',
+      'Add to Core',
+      'Añadir al Core',
+      'Ajouter au Core');
   String get deleteTask =>
       _p('Elimina task', 'Delete task', 'Eliminar tarea', 'Supprimer la tâche');
   String deleteConfirm(String name) => _p('Eliminare "$name"?', 'Delete "$name"?',
       '¿Eliminar "$name"?', 'Supprimer "$name" ?');
   String get deleteBodyCore => _p(
-      'Sparisce dal nucleo e dagli ambienti che la usano, insieme ai suoi '
-          'criteri e al suo storico. Non si torna indietro.',
-      'It disappears from the core and the environments using it, along with '
-          "its criteria and history. There's no going back.",
-      'Desaparece del núcleo y de los entornos que la usan, junto con sus '
-          'criterios y su historial. No hay vuelta atrás.',
-      'Elle disparaît du noyau et des environnements qui l’utilisent, avec ses '
-          'critères et son historique. Pas de retour en arrière.');
+      'La perdi ovunque, con criteri e storico. Non si può annullare.',
+      'It goes everywhere, along with its criteria and history. This can’t be undone.',
+      'La pierdes en todas partes, con criterios e historial. No se puede deshacer.',
+      'Tu la perds partout, avec ses critères et son historique. C’est irréversible.');
   String get deleteBodyPlain => _p(
-      'Spariscono anche i suoi criteri e il suo storico. Non si torna indietro.',
-      "Its criteria and history disappear too. There's no going back.",
-      'También desaparecen sus criterios y su historial. No hay vuelta atrás.',
-      'Ses critères et son historique disparaissent aussi. Pas de retour en arrière.');
+      'Perdi anche criteri e storico. Non si può annullare.',
+      'You also lose its criteria and history. This can’t be undone.',
+      'También pierdes criterios e historial. No se puede deshacer.',
+      'Tu perds aussi ses critères et son historique. C’est irréversible.');
   String get delete => _p('Elimina', 'Delete', 'Eliminar', 'Supprimer');
   String get taskDeleted => _p('Task eliminata', 'Task deleted',
       'Tarea eliminada', 'Tâche supprimée');
@@ -1737,108 +1848,124 @@ class S {
   String get noCriterion =>
       _p('Nessun criterio.', 'No criteria.', 'Sin criterios.', 'Aucun critère.');
   String get coreNote => _p(
-      'Queste task valgono in ogni ambiente che tiene la core session attiva.',
-      'These tasks apply in every environment that keeps the core session '
-          'active.',
-      'Estas tareas valen en todo entorno que mantenga la core session activa.',
-      'Ces tâches valent dans tout environnement gardant la core session active.');
-  String get allInCore => _p('Tutte le task sono già nel nucleo.',
-      'All tasks are already in the core.', 'Todas las tareas ya están en el núcleo.',
-      'Toutes les tâches sont déjà dans le noyau.');
+      'Valgono in ogni ambiente con il Core attivo.',
+      'They count in every place with the Core on.',
+      'Valen en todos los entornos con el Core activo.',
+      'Elles comptent dans tous les lieux où le Core est actif.');
+  String get allInCore => _p(
+      'Tutte le task sono già nel Core.',
+      'All tasks are already in the Core.',
+      'Todas las tareas ya están en el Core.',
+      'Toutes les tâches sont déjà dans le Core.');
   String get newCriterion => _p('Nuovo criterio', 'New criterion',
       'Nuevo criterio', 'Nouveau critère');
   String get editCriterion => _p('Modifica criterio', 'Edit criterion',
       'Editar criterio', 'Modifier le critère');
   String get criterionHelp => _p(
-      'Una condizione verificabile: se non è vera, la giornata non conta.',
-      "A verifiable condition: if it's not true, the day doesn't count.",
-      'Una condición verificable: si no es cierta, el día no cuenta.',
-      'Une condition vérifiable : si elle est fausse, la journée ne compte pas.');
+      'Se non lo rispetti, la giornata non conta.',
+      'If you don’t meet it, the day doesn’t count.',
+      'Si no lo cumples, el día no cuenta.',
+      'Si tu ne le respectes pas, la journée ne compte pas.');
   String get noTasks => _p('Nessuna task.', 'No tasks.', 'Sin tareas.', 'Aucune tâche.');
   String get edit => _p('Modifica', 'Edit', 'Editar', 'Modifier');
   String get activate => _p('Attiva', 'Activate', 'Activar', 'Activer');
-  String get deleteEnvironment => _p('Elimina ambiente', 'Delete environment',
-      'Eliminar entorno', 'Supprimer l’environnement');
-  String get environmentDeleted => _p('Ambiente eliminato', 'Environment deleted',
-      'Entorno eliminado', 'Environnement supprimé');
+  String get deleteEnvironment => _p(
+      'Elimina ambiente',
+      'Delete place',
+      'Eliminar entorno',
+      'Supprimer le lieu');
+  String get environmentDeleted => _p(
+      'Ambiente eliminato',
+      'Place deleted',
+      'Entorno eliminado',
+      'Lieu supprimé');
 
   // --- nuovo onboarding (welcome flow) ---
   String get obWelcomeKicker =>
       _p('Benvenuto', 'Welcome', 'Bienvenido', 'Bienvenue');
-  String get obWelcomeTitle => _p('Non una lista da spuntare.',
-      'Not a checklist to tick off.', 'No una lista que marcar.',
-      'Pas une liste à cocher.');
+  String get obWelcomeTitle => _p(
+      'Non la solita lista.',
+      'Not just another checklist.',
+      'No es otra lista más.',
+      'Pas une liste de plus.');
   String get obWelcomeBody => _p(
-      'Con WAY le tue abitudini lavorano insieme e crescono con te, un passo alla volta.',
-      'With WAY your habits work together and grow with you, one step at a time.',
-      'Con WAY tus hábitos funcionan juntos y crecen contigo, paso a paso.',
-      'Avec WAY, tes habitudes fonctionnent ensemble et grandissent avec toi, pas à pas.');
+      'Le tue abitudini lavorano insieme e crescono con te.',
+      'Your habits work together and grow with you.',
+      'Tus hábitos se ayudan entre sí y crecen contigo.',
+      'Tes habitudes s’entraident et grandissent avec toi.');
   String get obStart => _p('Inizia', 'Start', 'Empezar', 'Commencer');
   String get obPickTitle => _p('Cosa vuoi costruire per primo?',
       'What do you want to build first?', '¿Qué quieres construir primero?',
       'Que veux-tu construire en premier ?');
   String get obPickBody => _p(
-      'Parti da un sistema già pronto, oppure crea tu la prima task. Puoi cambiare quando vuoi.',
-      'Start from a ready-made system, or create your first task yourself. You can change anytime.',
-      'Empieza con un sistema ya listo o crea tú la primera tarea. Puedes cambiar cuando quieras.',
-      'Pars d’un système tout prêt ou crée toi-même ta première tâche. Tu peux changer quand tu veux.');
+      'Parti da un sistema pronto o crea la tua prima task.',
+      'Start with a ready-made system or create your first task.',
+      'Empieza con un sistema listo o crea tu primera tarea.',
+      'Pars d’un système tout prêt ou crée ta première tâche.');
   String get obPickOwn => _p('Parto da zero', 'Start from scratch',
       'Empiezo de cero', 'Je pars de zéro');
-  String get obPickOwnSub => _p('Crei tu la prima task, passo per passo',
-      'Create your own first task, step by step',
+  String get obPickOwnSub => _p(
+      'Crei la prima task, un passo alla volta',
+      'Create your first task, step by step',
       'Creas tu primera tarea, paso a paso',
       'Tu crées ta première tâche, pas à pas');
   String get obOwnKicker => _p('La tua prima task', 'Your first task',
       'Tu primera tarea', 'Ta première tâche');
-  String get obOwnTitle => _p('Una cosa sola, piccola.', 'Just one small thing.',
-      'Una sola cosa, pequeña.', 'Une seule chose, petite.');
+  String get obOwnTitle => _p(
+      'Comincia in piccolo.',
+      'Start small.',
+      'Empieza por algo pequeño.',
+      'Commence petit.');
   String get obOwnBody => _p(
-      'Pensa a qualcosa che vuoi fare con costanza, come leggere 10 minuti. Le dai un nome, scegli come segnarla e in quali giorni.',
-      'Think of something you want to do consistently, like reading for 10 minutes. Name it, choose how to log it and on which days.',
-      'Piensa en algo que quieras hacer con constancia, como leer 10 minutos. Le pones nombre, eliges cómo registrarla y qué días.',
-      'Pense à quelque chose que tu veux faire régulièrement, comme lire 10 minutes. Donne-lui un nom, choisis comment la noter et quels jours.');
+      'Scegli qualcosa da fare con costanza, come leggere 10 minuti.',
+      'Pick something to do consistently, like reading for 10 minutes.',
+      'Elige algo que hacer con constancia, como leer 10 minutos.',
+      'Choisis quelque chose à faire régulièrement, comme lire 10 minutes.');
   String get obOwnCreate => _p('Crea la prima task', 'Create your first task',
       'Crear la primera tarea', 'Créer ma première tâche');
   String get obOwnLater => _p('Lo faccio dopo', 'I’ll do it later',
       'Lo haré luego', 'Plus tard');
-  String get obPlacesKicker => _p('Core e ambienti', 'Core and environments',
-      'Core y entornos', 'Core et environnements');
+  String get obPlacesKicker => _p(
+      'Core e ambienti',
+      'Core and places',
+      'Core y entornos',
+      'Core et lieux');
   String get obPlacesTitle => _p('Ogni task ha il suo posto.',
       'Every task has its place.', 'Cada tarea tiene su lugar.',
       'Chaque tâche a sa place.');
   String get obPlacesBody => _p(
-      'Le task nella Core session valgono sempre. Per quelle che fai solo in certi posti o periodi, come casa o vacanza, crea un ambiente in Abitudini e attivalo quando ti serve.',
-      'Tasks in the Core session always count. For the ones you only do in certain places or periods, like home or holidays, create an environment under Habits and activate it when you need it.',
-      'Las tareas de la Core session valen siempre. Para las que solo haces en ciertos lugares o periodos, como casa o vacaciones, crea un entorno en Hábitos y actívalo cuando lo necesites.',
-      'Les tâches de la Core session comptent toujours. Pour celles liées à un lieu ou une période, comme la maison ou les vacances, crée un environnement dans Habitudes et active-le quand il le faut.');
+      'Le task nel Core valgono sempre. Per casa, ufficio o vacanza crea un ambiente in Abitudini e attivalo quando serve.',
+      'Core tasks always count. For home, office or holidays, create a place under Habits and turn it on when you need it.',
+      'Las tareas del Core valen siempre. Para casa, oficina o vacaciones, crea un entorno en Hábitos y actívalo cuando toque.',
+      'Les tâches du Core comptent toujours. Pour la maison, le bureau ou les vacances, crée un lieu dans Habitudes et active-le au besoin.');
   String get obPlacesOk => _p('Ho capito', 'Got it', 'Entendido', 'Compris');
   String get obBack => _p('Indietro', 'Back', 'Atrás', 'Retour');
   // Consigli del wizard quando si crea la prima task.
   String get firstTaskName => _p(
-      'Scegli un\'azione precisa: "Leggere 10 minuti" funziona meglio di "Leggere di più".',
-      'Pick a precise action: “Read for 10 minutes” works better than “Read more”.',
-      'Elige una acción concreta: «Leer 10 minutos» funciona mejor que «Leer más».',
-      'Choisis une action précise : « Lire 10 minutes » marche mieux que « Lire plus ».');
+      'Sii preciso: «Leggere 10 minuti» è meglio di «Leggere di più».',
+      'Be specific: “Read for 10 minutes” beats “Read more”.',
+      'Sé concreto: «Leer 10 minutos» es mejor que «Leer más».',
+      'Sois précis : « Lire 10 minutes » vaut mieux que « Lire plus ».');
   String get firstTaskKind => _p(
-      'Se non sai quale scegliere, lascia la prima: la segni come fatta e basta.',
-      'If you’re not sure, keep the first one: you just mark it as done.',
-      'Si no sabes cuál elegir, deja la primera: solo la marcas como hecha.',
-      'Si tu hésites, garde la première : tu la marques comme faite, c’est tout.');
+      'In dubbio lascia la prima: basta segnarla come fatta.',
+      'Not sure? Keep the first one: just mark it done.',
+      'Si dudas, deja la primera: solo la marcas como hecha.',
+      'Dans le doute, garde la première : il suffit de la cocher.');
   String get firstTaskDays => _p(
-      'Abbiamo già acceso tutti i giorni: spegni quelli in cui non vuoi farla.',
-      'Every day is already on: turn off the ones you want to skip.',
-      'Todos los días ya están activados: desactiva los que no quieras.',
-      'Tous les jours sont déjà activés : désactive ceux que tu veux sauter.');
+      'Sono già attivi tutti: spegni quelli che non vuoi.',
+      'They’re all on already: turn off the ones you don’t want.',
+      'Ya están todos activos: quita los que no quieras.',
+      'Ils sont tous activés : désactive ceux que tu ne veux pas.');
   String get firstTaskCriteria => _p(
-      'Per la prima task puoi saltare questo passo.',
-      'You can skip this step for your first task.',
-      'Para la primera tarea puedes saltarte este paso.',
-      'Tu peux sauter cette étape pour ta première tâche.');
+      'Per la prima task puoi saltarlo.',
+      'You can skip this for your first task.',
+      'En la primera tarea puedes saltártelo.',
+      'Tu peux passer cette étape pour la première tâche.');
   String get firstTaskPlace => _p(
-      'La Core session è già scelta: la task sarà attiva da subito.',
-      'The Core session is already selected: the task will be active right away.',
-      'La Core session ya está elegida: la tarea estará activa enseguida.',
-      'La Core session est déjà choisie : la tâche sera active tout de suite.');
+      'Abbiamo scelto il Core: sarà attiva da subito.',
+      'We picked the Core: it’ll be active right away.',
+      'Hemos elegido el Core: estará activa enseguida.',
+      'On a choisi le Core : elle sera active tout de suite.');
   String get obPickStarter =>
       _p('Parti leggero', 'Start light', 'Empieza ligero', 'Commence léger');
   String get obPickStarterSub => _p('Micro-abitudini facilissime',
@@ -1860,32 +1987,33 @@ class S {
   String get obNotifyTitle => _p('Te lo ricordiamo noi.',
       "We'll remind you.", 'Te lo recordamos.', 'On te le rappelle.');
   String get obNotifyBody => _p(
-      'Un promemoria gentile al momento giusto: è la cosa che più ti fa tornare. Niente spam.',
-      'A gentle reminder at the right time: it is what brings you back most. No spam.',
-      'Un recordatorio amable en el momento justo: es lo que más te ayuda a volver. Sin spam.',
-      'Un rappel discret au bon moment : c’est ce qui t’aide le plus à revenir. Pas de spam.');
+      'Un avviso al momento giusto, niente spam.',
+      'A nudge at the right time, no spam.',
+      'Un aviso en el momento justo, sin spam.',
+      'Un rappel au bon moment, pas de spam.');
   String get obNotifyYes => _p('Attiva i promemoria', 'Turn on reminders',
       'Activar recordatorios', 'Activer les rappels');
   String get obNotNow =>
       _p('Non ora', 'Not now', 'Ahora no', 'Pas maintenant');
   String get obPromiseKicker =>
       _p('Ci sei', "You're set", 'Ya está', 'C’est prêt');
-  String get obPromiseTitle => _p('Domani ritrovi i tuoi rituali qui.',
-      'Tomorrow your rituals are right here.',
-      'Mañana vuelves a encontrar tus rituales aquí.',
-      'Demain tu retrouves tes rituels ici.');
+  String get obPromiseTitle => _p(
+      'Tutto pronto.',
+      'All set.',
+      'Todo listo.',
+      'Tout est prêt.');
   String get obPromiseBody => _p(
-      'Col tempo salgono di livello da soli. Oggi basta segnare la prima come fatta.',
-      'Over time they level up on their own. For today, just mark the first one done.',
-      'Con el tiempo suben de nivel solas. Hoy basta con marcar la primera como hecha.',
-      'Avec le temps, elles montent de niveau toutes seules. Aujourd’hui, il suffit de marquer la première comme faite.');
+      'Per oggi basta completare la prima task.',
+      'For today, just complete your first task.',
+      'Por hoy basta con completar la primera tarea.',
+      'Pour aujourd’hui, fais juste ta première tâche.');
   String get obPromiseEmptyTitle => _p('WAY è pronta per te.',
       'WAY is ready for you.', 'WAY está lista para ti.', 'WAY est prête pour toi.');
   String get obPromiseEmptyBody => _p(
-      'Quando vuoi, crea la prima task in Abitudini.',
+      'Crea la prima task in Abitudini quando vuoi.',
       'Create your first task under Habits whenever you like.',
-      'Cuando quieras, crea la primera tarea en Hábitos.',
-      'Quand tu veux, crée ta première tâche dans Habitudes.');
+      'Crea tu primera tarea en Hábitos cuando quieras.',
+      'Crée ta première tâche dans Habitudes quand tu veux.');
   String get obGo => _p('Entra in WAY', 'Enter WAY', 'Entrar en WAY', 'Entrer dans WAY');
 
   // --- onboarding flow & nav ---
@@ -1897,15 +2025,22 @@ class S {
   String get habitsPlaces => _p('Ambienti', 'Places', 'Entornos', 'Lieux');
 
   String get signLabel => _p('SEGNO', 'SIGN', 'SIGNO', 'SIGNE');
-  String get turnOnEnvBelow => _p('ACCENDI UN AMBIENTE QUI SOTTO',
-      'TURN ON AN ENVIRONMENT BELOW', 'ACTIVA UN ENTORNO AQUÍ ABAJO',
-      'ACTIVE UN ENVIRONNEMENT CI-DESSOUS');
-  String get activeEnvCaps => _p('AMBIENTE ATTIVO', 'ACTIVE ENVIRONMENT',
-      'ENTORNO ACTIVO', 'ENVIRONNEMENT ACTIF');
+  String get turnOnEnvBelow => _p(
+      'ATTIVA UN AMBIENTE QUI SOTTO',
+      'TURN ON A PLACE BELOW',
+      'ACTIVA UN ENTORNO AQUÍ ABAJO',
+      'ACTIVE UN LIEU CI-DESSOUS');
+  String get activeEnvCaps => _p(
+      'AMBIENTE ATTIVO',
+      'ACTIVE PLACE',
+      'ENTORNO ACTIVO',
+      'LIEU ACTIF');
 
-  String get removeFromEnv => _p("Togli dall'ambiente",
-      'Remove from environment', 'Quitar del entorno',
-      'Retirer de l’environnement');
+  String get removeFromEnv => _p(
+      'Togli dall’ambiente',
+      'Remove from this place',
+      'Quitar del entorno',
+      'Retirer de ce lieu');
   String get editTask =>
       _p('Modifica task', 'Edit task', 'Editar tarea', 'Modifier la tâche');
   String get renameTask => _p('Rinomina task', 'Rename task',
