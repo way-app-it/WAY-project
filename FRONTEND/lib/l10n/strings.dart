@@ -800,8 +800,6 @@ class S {
   String lastDays(int n) => _p('Ultimi $n giorni', 'Last $n days',
       'Últimos $n días', '$n derniers jours');
   String get onAverage => _p('in media', 'on average', 'de media', 'en moyenne');
-  String pointsUnit(String v) =>
-      _p('$v punti', '$v points', '$v puntos', '$v points');
   String chartBefore(String v) =>
       _p('prima $v', 'before $v', 'antes $v', 'avant $v');
   String chartTarget(String v) =>
@@ -817,10 +815,10 @@ class S {
       'Completa la primera tarea para ver cómo vas.',
       'Fais ta première tâche pour voir où tu en es.');
   String get trendInfo => _p(
-      'Il numero grande è il giorno a destra nel grafico: oggi, o quello su cui ti fermi scorrendo.',
-      'The big number is the day on the right of the chart: today, or the one you scroll to.',
-      'El número grande es el día a la derecha del gráfico: hoy, o el día al que te desplaces.',
-      'Le grand nombre est le jour à droite du graphique : aujourd’hui, ou celui où tu t’arrêtes.');
+      'Il numero grande è il giorno a destra nel grafico. Per oggi la percentuale stima come chiuderai: conta i punti fatti e quelli che di solito fai più tardi.',
+      'The big number is the day on the right of the chart. For today, the percentage estimates how you’ll finish: points so far plus what you usually do later.',
+      'El número grande es el día a la derecha del gráfico. Para hoy, el porcentaje estima cómo acabarás: los puntos hechos y los que sueles hacer más tarde.',
+      'Le grand nombre est le jour à droite du graphique. Pour aujourd’hui, le pourcentage estime ta fin de journée : les points faits et ceux que tu fais d’habitude plus tard.');
   // Il giorno contro la sua media.
   String get pointsToday =>
       _p('punti oggi', 'points today', 'puntos hoy', 'points aujourd’hui');
@@ -830,30 +828,25 @@ class S {
       'de bonus hoy', 'de bonus aujourd’hui');
   String bonusOnDay(String day) => _p('di bonus, $day', 'bonus, $day',
       'de bonus, $day', 'de bonus, $day');
-  String get averageLeftLead => _p('Ancora', 'Another', 'Te faltan', 'Encore');
-  String pointsLeft(String v) => v == '1'
-      ? _p('1 punto', '1 point', '1 punto', '1 point')
-      : pointsUnit(v);
-  String averageLeftTail(String avg) => _p('per superare la media di $avg',
-      'to beat your average of $avg', 'para superar tu media de $avg',
-      'pour dépasser ta moyenne de $avg');
-  String averageAbove(String v) =>
-      _p('$v sopra', '$v above', '$v por encima', '$v au-dessus');
-  String averageBelow(String v) =>
-      _p('$v sotto', '$v below', '$v por debajo', '$v en dessous');
-  String averageSame(String avg) => _p('In linea con la media di $avg',
-      'In line with your average of $avg', 'En línea con tu media de $avg',
-      'Égal à ta moyenne de $avg');
-  String averageOf(String avg) => _p('la media di $avg',
-      'your average of $avg', 'de tu media de $avg', 'de ta moyenne de $avg');
-  String averageLeftToday(String v) => _p(
-      'Ancora $v punti per la media di 2 settimane',
-      'Another $v points to your 2-week average',
-      'Te faltan $v puntos para tu media de 2 semanas',
-      'Encore $v points pour ta moyenne sur 2 semaines');
-  String averageBeatenBy(String v) => _p('Media superata di $v punti',
-      'Average beaten by $v points', 'Media superada por $v puntos',
-      'Moyenne dépassée de $v points');
+  String get versusAverage => _p('rispetto alla media', 'vs your average',
+      'respecto a tu media', 'par rapport à ta moyenne');
+  String get averageSame => _p('In linea con la media',
+      'In line with your average', 'En línea con tu media',
+      'Dans ta moyenne');
+  String get atThisPace => _p('a questo ritmo', 'at this pace',
+      'a este ritmo', 'à ce rythme');
+  String dayVerdict(DayRating r) => switch (r) {
+        DayRating.farAbove => _p('Giornata ottima', 'A great day',
+            'Un día excelente', 'Une super journée'),
+        DayRating.above => _p('Giornata buona', 'A good day',
+            'Un buen día', 'Une bonne journée'),
+        DayRating.usual => _p('Giornata nella norma', 'A usual day',
+            'Un día normal', 'Une journée normale'),
+        DayRating.below => _p('Giornata un po’ sottotono', 'A slightly slow day',
+            'Un día algo flojo', 'Une journée un peu faible'),
+        DayRating.farBelow => _p('Giornata sottotono', 'A slow day',
+            'Un día flojo', 'Une journée faible'),
+      };
   String get alertAverageBeaten => _p('Media superata', 'Average beaten',
       'Media superada', 'Moyenne dépassée');
   String alertAverageBeatenSub(String points, String avg) => _p(

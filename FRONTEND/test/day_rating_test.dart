@@ -174,46 +174,142 @@ void main() {
     });
   });
 
+  group('oggi in tempo reale', () {
+    // Ieri e prima: t0 alle 9, t1 alle 21, le altre mai.
+    AppData usual(int today, {bool times = true}) {
+      final d = _data(0);
+      final days = [
+        for (var i = 1; i <= 20; i++) Dates.addDays(Dates.today(), -i),
+      ];
+      return d.copyWith(tasks: [
+        // La ruggine di chi non e' mai stata fatta: nell'app la salva l'avvio.
+        for (final t in d.tasks)
+          t.id == 't0' || t.id == 't1' ? t : t.copyWith(rust: 1.0),
+      ], log: {
+        for (final x in days) Dates.key(x): {'t0': 1.0, 't1': 1.0},
+        Dates.key(Dates.today()): {for (var i = 0; i < today; i++) 't$i': 1.0},
+      }, doneAt: {
+        if (times)
+          for (final x in days) Dates.key(x): {'t0': 9 * 60, 't1': 21 * 60},
+      });
+    }
+
+    DayPace at(AppData d, int hour) {
+      DayStatCache.clear();
+      return d.todayPace(now: DateTime(2026, 1, 1, hour))!;
+    }
+
+    test('una mattina come le altre e\' nella norma, anche a zero punti', () {
+      final p = at(usual(0), 8);
+      expect(p.points, 0);
+      expect(p.change!, closeTo(0, 8));
+      expect(ratingOf(p.score), DayRating.usual);
+    });
+
+    test('se a quest\'ora di solito era fatta, il voto scende', () {
+      expect(at(usual(0), 12).projected, lessThan(at(usual(0), 8).projected));
+      expect(ratingOf(at(usual(0), 23).score), DayRating.farBelow);
+      expect(at(usual(1), 12).change!, closeTo(0, 8));
+    });
+
+    test('fare di piu\' del solito alza il voto, e a task finite e\' definitivo',
+        () {
+      final scores = [for (var n = 0; n <= 4; n++) at(usual(n), 12).score];
+      for (var i = 1; i < scores.length; i++) {
+        // Un filo di margine: cambia il ritmo comune fra le task.
+        expect(scores[i], greaterThan(scores[i - 1] - 0.05));
+      }
+      expect(scores.last, greaterThan(scores.first + 1));
+      final full = at(usual(4), 12);
+      expect(full.rest, 0);
+      expect(full.score, closeTo(full.reference.score(full.points), 1e-9));
+      expect(ratingOf(full.score), DayRating.farAbove);
+    });
+
+    test('senza orari nello storico non inventa un brutto voto', () {
+      expect(ratingOf(at(usual(0, times: false), 20).score), DayRating.usual);
+    });
+
+    test('poco storico: nessun voto', () {
+      expect(_data(1, days: 3).todayPace(), isNull);
+    });
+
+    test('su giornate casuali il voto a meta\' giornata regge fino a sera', () {
+      var said = 0, held = 0, opposite = 0;
+      for (var seed = 0; seed < 60; seed++) {
+        final r = math.Random(seed);
+        final tasks = [for (var i = 0; i < 8; i++) _task('t$i')];
+        final prob = [for (final _ in tasks) .4 + r.nextDouble() * .5];
+        final hour = [for (final _ in tasks) 8 + r.nextInt(14)];
+        final log = <String, Map<String, double>>{};
+        final doneAt = <String, Map<String, int>>{};
+        for (var d = 20; d >= 0; d--) {
+          final k = Dates.key(Dates.addDays(Dates.today(), -d));
+          final mood = (r.nextDouble() - .5) * .6;
+          log[k] = {};
+          doneAt[k] = {};
+          for (final (i, t) in tasks.indexed) {
+            if (r.nextDouble() > prob[i] + mood) continue;
+            log[k]![t.id] = 1;
+            doneAt[k]![t.id] = hour[i] * 60 + r.nextInt(90) - 45;
+          }
+        }
+        final k = Dates.key(Dates.today());
+        AppData until(int minute) => _data(0).copyWith(
+              tasks: tasks,
+              coreIds: [for (final t in tasks) t.id],
+              doneAt: doneAt,
+              log: {
+                ...log,
+                k: {
+                  for (final e in log[k]!.entries)
+                    if (doneAt[k]![e.key]! <= minute) e.key: e.value,
+                },
+              },
+            );
+        final noon = at(until(14 * 60), 14).score;
+        final end = at(until(24 * 60), 23);
+        final last = ratingOf(end.reference.score(end.points)).index - 2;
+        final now = ratingOf(noon).index - 2;
+        if (now == 0) continue;
+        said++;
+        if (now.sign == last.sign) held++;
+        if (now.sign == -last.sign) opposite++;
+      }
+      printOnFailure('$said detti, $held tenuti, $opposite opposti');
+      expect(said, greaterThan(12));
+      expect(held / said, greaterThan(0.75));
+      expect(opposite / said, lessThan(0.05));
+    });
+  });
+
   group('riga sotto il numero', () {
     const s = S(AppLang.it);
-    const ref = DayReference(20, 4);
-    Future<String> line(WidgetTester tester, double v,
-        {DayReference? reference = ref,
-        bool running = true,
-        bool points = true}) async {
+    Future<String> line(WidgetTester tester, double? change,
+        {bool running = false}) async {
       await tester.pumpWidget(MaterialApp(
         theme: WayTheme.build(),
         home: L10nScope(
           strings: s,
-          child: AverageLine(
-              value: v, reference: reference, running: running, points: points),
+          child: AverageLine(change: change, running: running),
         ),
       ));
       return tester
-          .widget<RichText>(find.descendant(
-              of: find.byType(AverageLine), matching: find.byType(RichText)).first)
+          .widget<RichText>(find
+              .descendant(
+                  of: find.byType(AverageLine), matching: find.byType(RichText))
+              .first)
           .text
           .toPlainText(includePlaceholders: false);
     }
 
-    testWidgets('oggi sotto la media: quanto manca, senza voto',
-        (tester) async {
-      expect(await line(tester, 5),
-          'Ancora 15 punti per superare la media di 20');
-      // Alla pari non e' superata.
-      expect(await line(tester, 20),
-          'Ancora 0.1 punti per superare la media di 20');
-    });
-
-    testWidgets('superata o giorno chiuso: scarto e voto', (tester) async {
-      expect(await line(tester, 23), '3 sopra la media di 20');
-      expect(await line(tester, 21), '1 sopra la media di 20 · nella norma');
-      expect(await line(tester, 5, running: false),
-          '15 sotto la media di 20 · molto sotto');
-      expect(await line(tester, 20, running: false),
-          'In linea con la media di 20 · nella norma');
-      expect(await line(tester, 5, points: false), '15% sotto la media di 20%');
-      expect(await line(tester, 5, reference: null), s.trendNoCompare);
+    testWidgets('percentuale rispetto alla media', (tester) async {
+      expect(await line(tester, 12.3), '+12% rispetto alla media');
+      expect(await line(tester, -12.3), '\u221212% rispetto alla media');
+      expect(await line(tester, 0.4), 'In linea con la media');
+      expect(await line(tester, 12.3, running: true),
+          '+12% rispetto alla media, a questo ritmo');
+      expect(await line(tester, null), s.trendNoCompare);
     });
   });
 }

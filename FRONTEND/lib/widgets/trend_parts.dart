@@ -384,79 +384,32 @@ class DeltaLine extends StatelessWidget {
   }
 }
 
-/// Il giorno contro la sua media: quanto manca se e' oggi ed e' ancora sotto,
-/// altrimenti lo scarto e, per i punti, il voto.
+/// Il giorno contro la sua media, in percentuale.
 class AverageLine extends StatelessWidget {
-  const AverageLine(
-      {super.key,
-      required this.value,
-      required this.reference,
-      required this.running,
-      required this.points});
+  const AverageLine({super.key, required this.change, this.running = false});
 
-  final double value;
-  final DayReference? reference;
+  /// Scarto dalla media in %. Null con poco storico.
+  final double? change;
 
-  /// La giornata e' ancora in corso.
+  /// Giornata in corso: [change] conta anche quello che di solito arriva
+  /// ancora.
   final bool running;
-
-  /// Punti (true) o bonus in % (false).
-  final bool points;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final s = context.s;
     final style = WayFonts.ui(size: 14.5, color: c.inkSoft);
-    final strong = TextStyle(fontWeight: FontWeight.w700, color: c.ink);
-    final r = reference;
-    if (r == null) return Text(s.trendNoCompare, style: style);
-    // Dai numeri gia' arrotondati: lo scarto torna con quelli a schermo.
-    double shown(double v) => points
-        ? (v * 10).roundToDouble() / 10
-        : v.roundToDouble();
-    final d = shown(value) - shown(r.mean);
-    String fmt(double v) => points ? trendNum(v) : '${v.round()}%';
-    final mean = fmt(r.mean);
-    if (running && points && value <= r.mean) {
-      return Text.rich(TextSpan(style: style, children: [
-        TextSpan(text: '${s.averageLeftLead} '),
-        TextSpan(text: s.pointsLeft(trendNum(d < -0.05 ? -d : 0.1)), style: strong),
-        TextSpan(text: ' ${s.averageLeftTail(mean)}'),
-      ]));
-    }
-    final flat = d.abs() < 0.05;
-    // "Sopra" e "sotto" li dice gia' lo scarto: si aggiunge solo il resto.
-    final vote = ratingOf(r.score(value));
-    final rating =
-        !points || vote == DayRating.above || vote == DayRating.below
-            ? ''
-            : ' · ${s.ratingName(vote).toLowerCase()}';
+    final d = change?.round();
+    if (d == null) return Text(s.trendNoCompare, style: style);
+    final tail = running ? ', ${s.atThisPace}' : '';
+    if (d == 0) return Text('${s.averageSame}$tail', style: style);
     return Text.rich(TextSpan(style: style, children: [
-      if (!flat)
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 3),
-            child: Icon(
-                d < 0
-                    ? Icons.arrow_downward_rounded
-                    : running && points
-                        ? Icons.check_rounded
-                        : Icons.arrow_upward_rounded,
-                size: 16,
-                color: d > 0 ? c.accent : c.hard),
-          ),
-        ),
-      if (flat)
-        TextSpan(text: s.averageSame(mean))
-      else ...[
-        TextSpan(
-            text: d > 0 ? s.averageAbove(fmt(d)) : s.averageBelow(fmt(-d)),
-            style: strong),
-        TextSpan(text: ' ${s.averageOf(mean)}'),
-      ],
-      TextSpan(text: rating),
+      TextSpan(
+          text: d > 0 ? '+$d%' : '\u2212${-d}%',
+          style: TextStyle(
+              fontWeight: FontWeight.w700, color: d > 0 ? c.accent : c.hard)),
+      TextSpan(text: ' ${s.versusAverage}$tail'),
     ]));
   }
 }
