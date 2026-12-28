@@ -304,9 +304,17 @@ Future<void> showTaskContextSheet(
               );
             },
           ),
-        if (!task.isPackTask)
+        SheetAction(
+          icon: Icons.edit_outlined,
+          label: context.s.renameTask,
+          onTap: () {
+            Navigator.of(ctx).pop();
+            showRenameTaskSheet(context, ref, task);
+          },
+        ),
+        if (task.canEditRequirements)
           SheetAction(
-            icon: Icons.edit_outlined,
+            icon: Icons.tune_rounded,
             label: context.s.editTask,
             onTap: () {
               Navigator.of(ctx).pop();
@@ -774,17 +782,25 @@ Future<void> showTaskDetailSheet(
           style: WayFonts.ui(size: 12.5, color: c.inkSoft),
         ),
         const SizedBox(height: 18),
-        // Editor unico: nome e icona sempre, condizioni quando consentito.
+        // Nome e icona sempre; requisiti, tipo e orari solo nel margine.
         GhostButton(
-          label: context.s.editTask,
+          label: context.s.renameTask,
           onPressed: () {
             Navigator.of(ctx).pop();
-            showEditTaskSheet(context, ref, task);
+            showRenameTaskSheet(context, ref, task);
           },
         ),
         const SizedBox(height: 8),
-        // Il cambio tipo (check -> mantenimento/numero) ora si fa dall'editor
-        // unico (Modifica), non piu' con un pulsante dedicato.
+        if (task.canEditRequirements) ...[
+          GhostButton(
+            label: context.s.editTask,
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              showEditTaskSheet(context, ref, task);
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
         if (task.archived) ...[
           GhostButton(
             label: context.s.reactivateTask,
@@ -865,7 +881,7 @@ class _CoreDetailSheet extends ConsumerWidget {
             _PlaceTaskRow(
               task: t,
               note: _coreVariantNote(s, data, t),
-              onEdit: () => showEditTaskSheet(context, ref, t),
+              onOpen: () => showTaskDetailSheet(context, ref, t),
               removeLabel: s.removeFromCore,
               onRemove: t.isPackTask ? null : () => ctrl.toggleCore(t.id),
             ),
@@ -1113,7 +1129,7 @@ class _PlaceDetailSheet extends ConsumerWidget {
             _PlaceTaskRow(
               task: t,
               note: _placeVariantNote(s, data, t, place),
-              onEdit: () => showEditTaskSheet(context, ref, t),
+              onOpen: () => showTaskDetailSheet(context, ref, t),
               removeLabel: s.removeFromEnv,
               onRemove: () => ctrl.updatePlace(place.copyWith(
                   taskIds: place.taskIds.where((x) => x != t.id).toList())),
@@ -1168,20 +1184,20 @@ String? _placeVariantNote(S s, AppData data, Task t, Place place) {
       : s.variantCoversCore(core.first.name, core.first.shownLevel);
 }
 
-/// Riga task compatta dentro la gestione ambiente o core: il tocco (o la matita) apre
-/// la modifica, la X la toglie da qui senza eliminarla.
+/// Riga task compatta dentro la gestione ambiente o core: il tocco apre il
+/// dettaglio (con Rinomina e Modifica), la X la toglie da qui senza eliminarla.
 class _PlaceTaskRow extends StatelessWidget {
   const _PlaceTaskRow(
       {required this.task,
       this.note,
-      required this.onEdit,
+      required this.onOpen,
       required this.removeLabel,
       required this.onRemove});
   final Task task;
 
   /// Riga piccola sotto il nome: quale variante vale qui.
   final String? note;
-  final VoidCallback onEdit;
+  final VoidCallback onOpen;
   final String removeLabel;
 
   /// null = da qui non si toglie (task di un pack).
@@ -1193,7 +1209,7 @@ class _PlaceTaskRow extends StatelessWidget {
     final s = context.s;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: onEdit,
+      onTap: onOpen,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
@@ -1215,9 +1231,10 @@ class _PlaceTaskRow extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: s.editTask,
-              icon: Icon(Icons.edit_outlined, size: 18, color: c.inkSoft),
-              onPressed: onEdit,
+              tooltip: s.openDetails,
+              icon: Icon(Icons.chevron_right_rounded,
+                  size: 20, color: c.inkSoft),
+              onPressed: onOpen,
             ),
             if (onRemove == null)
               const SizedBox(width: 48)
@@ -1338,10 +1355,76 @@ String _num(double v) =>
 /// a mostrare l'app popolata oppure il primo utilizzo. Ognuna ha il suo
 /// archivio, quindi passare dall'una all'altra non distrugge il lavoro.
 
-/// Rinomina + cambio icona: sempre disponibile, separato dall'edit condizioni.
-/// Apre l'editor unico e compatto in modalita' modifica: una sola schermata
-/// (requisiti + timeframe, tipo/target sotto "Altre opzioni"), cosi' da poter
-/// riscrivere nome, icona, tipo, requisiti e timeframe in un posto solo.
+/// Rinomina task + cambio icona: sempre disponibile, separato dai requisiti.
+Future<void> showRenameTaskSheet(
+        BuildContext context, WidgetRef ref, Task task) =>
+    showAppSheet<void>(context, builder: (ctx) => _RenameTaskSheet(task: task));
+
+class _RenameTaskSheet extends ConsumerStatefulWidget {
+  const _RenameTaskSheet({required this.task});
+  final Task task;
+
+  @override
+  ConsumerState<_RenameTaskSheet> createState() => _RenameTaskSheetState();
+}
+
+class _RenameTaskSheetState extends ConsumerState<_RenameTaskSheet> {
+  late final _name = TextEditingController(text: widget.task.name);
+  late String _iconKey = widget.task.iconKey;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    // Sulla versione aggiornata della task, mai su una copia vecchia.
+    final cur = ref.read(appProvider).taskById(widget.task.id);
+    if (cur != null) {
+      ref
+          .read(appProvider.notifier)
+          .renameTask(cur, name: name, iconKey: _iconKey);
+    }
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = context.s;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetTitle(s.renameTask),
+        const SizedBox(height: 16),
+        LabeledField(label: s.name, controller: _name, hint: s.nameHint),
+        const SizedBox(height: 16),
+        Text(s.icon, style: WayFonts.label(color: c.inkFaint, size: 9.5)),
+        const SizedBox(height: 7),
+        // Le icone sono tante: scorrono qui dentro, cosi' Salva resta in vista.
+        SizedBox(
+          height: 230,
+          child: SingleChildScrollView(
+            child: IconPicker(
+              icons: taskIcons,
+              selected: _iconKey,
+              onSelect: (k) => setState(() => _iconKey = k),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        PrimaryButton(label: s.save, onPressed: _save),
+      ],
+    );
+  }
+}
+
+/// Modifica dei requisiti (con tipo, giorni e orari), solo nel margine
+/// ([Task.canEditRequirements]). Nome e icona: [showRenameTaskSheet].
 void showEditTaskSheet(BuildContext context, WidgetRef ref, Task task) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(

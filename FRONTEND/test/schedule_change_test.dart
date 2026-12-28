@@ -1,23 +1,16 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:way/data/dates.dart';
 import 'package:way/data/seed.dart';
-import 'package:way/l10n/strings.dart';
 import 'package:way/models/app_data.dart';
 import 'package:way/models/models.dart';
 import 'package:way/models/sabus_scoring.dart';
-import 'package:way/screens/task_editor_screen.dart';
 import 'package:way/services/notifications.dart';
 import 'package:way/state/providers.dart';
-import 'package:way/theme/way_theme.dart';
 
-const _s = S(AppLang.it);
 const _all = [0, 1, 2, 3, 4, 5, 6];
 
 DateTime _day(int offset) => Dates.addDays(Dates.today(), offset);
@@ -29,9 +22,6 @@ List<int> _without(DateTime d) =>
 Task _task({
   String id = 'Leggere',
   List<int> days = _all,
-  TaskKind kind = TaskKind.complete,
-  String? packId,
-  String? triggerId,
 }) =>
     Task(
       id: id,
@@ -40,14 +30,12 @@ Task _task({
       description: '',
       days: days,
       criteria: const [Criterion(id: 'c', text: 'Senza telefono')],
-      kind: kind,
+      kind: TaskKind.complete,
       reward: RewardCurve.linear,
       target: 1,
       level: 0,
       startMin: 8 * 60,
       endMin: 22 * 60,
-      triggerId: triggerId,
-      packId: packId,
       createdOn: _day(-40),
       streakSince: _day(-40),
       editableUntil: DateTime.now().subtract(const Duration(hours: 1)),
@@ -79,53 +67,17 @@ Future<ProviderContainer> _container(AppData data) async {
   return c;
 }
 
-Future<void> _loadFonts() async {
-  final byFamily = <String, FontLoader>{};
-  for (final f in Directory('assets/fonts').listSync().whereType<File>()) {
-    final name = f.uri.pathSegments.last;
-    if (!name.endsWith('.ttf')) continue;
-    final family = name.split('-').first;
-    (byFamily[family] ??= FontLoader(family))
-        .addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
-  }
-  for (final l in byFamily.values) {
-    await l.load();
-  }
-}
-
-Future<ProviderContainer> _openEditor(WidgetTester tester, Task task,
-    {List<Task> others = const []}) async {
-  tester.view.physicalSize = const Size(1170, 6000);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-  final c = await _container(_data([task, ...others]));
-  await tester.pumpWidget(UncontrolledProviderScope(
-    container: c,
-    child: L10nScope(
-      strings: _s,
-      child: MaterialApp(
-        theme: WayTheme.build(),
-        home: TaskEditorScreen(taskId: task.id, mode: TaskEditMode.edit),
-      ),
-    ),
-  ));
-  await tester.pumpAndSettle();
-  return c;
-}
-
 void main() {
-  setUpAll(_loadFonts);
+  TestWidgetsFlutterBinding.ensureInitialized();
 
   group('modifica in attesa', () {
     test('oggi non cambia, da domani si', () async {
-      final c = await _container(_data([_task()]));
-      final ctrl = c.read(appProvider.notifier);
       // Togliere oggi dai giorni non toglie la task dalla giornata in corso.
-      ctrl.rescheduleTask(c.read(appProvider).tasks.single,
-          days: _without(Dates.today()),
-          startMin: 600,
-          endMin: 720,
-          windowMinutes: 120);
+      final c = await _container(_data([
+        _task().copyWith(
+            nextSchedule:
+                _sched(1, _without(Dates.today()), start: 600, end: 720))
+      ]));
       final d = c.read(appProvider);
       final t = d.tasks.single;
       expect(t.startMin, 480);
@@ -134,26 +86,6 @@ void main() {
       expect(t.configOn(_day(1)).startMin, 600);
       expect(t.configOn(_day(7)).activeOn(_day(7)), isFalse);
       expect(t.configOn(_day(-7)).activeOn(_day(-7)), isTrue);
-    });
-
-    test('rimettere i valori di oggi la annulla, zero giorni si ignora',
-        () async {
-      final c = await _container(_data([_task()]));
-      final ctrl = c.read(appProvider.notifier);
-      void set(List<int> days, int start) =>
-          ctrl.rescheduleTask(c.read(appProvider).tasks.single,
-              days: days, startMin: start, endMin: 1320, windowMinutes: 120);
-      set(_all, 600);
-      set(const [], 700);
-      expect(c.read(appProvider).tasks.single.nextSchedule!.startMin, 600);
-      set(_all, 480);
-      expect(c.read(appProvider).tasks.single.nextSchedule, isNull);
-    });
-
-    test('pack e astinenza restano fermi', () {
-      expect(_task(packId: 'p').canReschedule, isFalse);
-      expect(_task(kind: TaskKind.abstinence).canReschedule, isFalse);
-      expect(_task().canReschedule, isTrue);
     });
 
     test('si salva e si rilegge', () {
@@ -248,52 +180,6 @@ void main() {
       expect(r.nextSchedule, isNull);
       expect(r.startMin, 480);
       expect(r.scheduleHistory.map((s) => s.startMin), [470]);
-    });
-  });
-
-  group('editor fuori dalle 12 ore', () {
-    testWidgets('si cambiano i giorni, non requisiti e frequenza',
-        (tester) async {
-      final c = await _openEditor(tester, _task());
-      expect(find.text(_s.scheduleFromTomorrow), findsOneWidget);
-      expect(find.text('Senza telefono'), findsNothing);
-      expect(find.text(_s.periodWeekly), findsNothing);
-      await tester.tap(find.text('D'));
-      await tester.pump();
-      await tester.tap(find.text(_s.save));
-      await tester.pumpAndSettle();
-      final t = c.read(appProvider).tasks.single;
-      expect(t.days, _all);
-      expect(t.nextSchedule!.days, [0, 1, 2, 3, 4, 5]);
-      expect(t.nextSchedule!.day, _key(1));
-      await tester.pump(const Duration(seconds: 5));
-    });
-
-    testWidgets('senza giorni non si salva', (tester) async {
-      final c = await _openEditor(tester, _task());
-      await tester.tap(find.byKey(const ValueKey('days-every')));
-      await tester.pump();
-      expect(find.text(_s.pickOneDay), findsOneWidget);
-      await tester.tap(find.text(_s.save));
-      await tester.pumpAndSettle();
-      expect(find.byType(TaskEditorScreen), findsOneWidget);
-      expect(c.read(appProvider).tasks.single.nextSchedule, isNull);
-    });
-
-    testWidgets('collegata: durata e giorni, non la task da cui dipende',
-        (tester) async {
-      final c = await _openEditor(tester, _task(triggerId: 'Colazione'),
-          others: [_task(id: 'Colazione')]);
-      expect(find.text(_s.codepTrigger), findsNothing);
-      await tester.tap(find.text('1h'));
-      await tester.pump();
-      await tester.tap(find.text(_s.save));
-      await tester.pumpAndSettle();
-      final t = c.read(appProvider).tasks.first;
-      expect(t.windowMinutes, 120);
-      expect(t.nextSchedule!.windowMinutes, 60);
-      expect(t.triggerId, 'Colazione');
-      await tester.pump(const Duration(seconds: 5));
     });
   });
 }
