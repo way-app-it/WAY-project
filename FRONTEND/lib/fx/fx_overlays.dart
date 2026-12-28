@@ -136,10 +136,18 @@ class RewardCardView extends StatefulWidget {
 
 class _RewardCardViewState extends State<RewardCardView>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 14),
-  )..repeat();
+  late final AnimationController _drift;
+
+  @override
+  void initState() {
+    super.initState();
+    // Creato qui e non al primo uso: se nessun cartellino compare mai,
+    // nascerebbe dentro dispose, dove il contesto non e' piu' valido.
+    _drift = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 14),
+    )..repeat();
+  }
 
   @override
   void dispose() {

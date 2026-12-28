@@ -346,4 +346,13 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     fx.dispose();
   });
+
+  testWidgets('cartellino mai comparso: la chiusura non da\' errori',
+      (tester) async {
+    final c = await _container(_data([_task('a')]));
+    await tester.pumpWidget(
+        _wrap(c, const Stack(children: [RewardCardView(card: null)])));
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
 }
