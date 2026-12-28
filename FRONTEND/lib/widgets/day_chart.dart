@@ -15,8 +15,7 @@ import '../theme/way_theme.dart';
 /// una linea verticale e l'icona [envIcon] (il nome si legge al tocco), cosi' un salto nel trend ha il suo contesto.
 ///
 /// [tone] e' il bonus effettivo di quel giorno (frazione): da' il colore alla
-/// curva, se il grafico ha un [ScrollDayChart.toneColor], o ai pallini con
-/// [ScrollDayChart.dotColor].
+/// curva, se il grafico ha un [ScrollDayChart.toneColor].
 ///
 /// [guide] e' il riferimento di quel giorno: i punti che ce l'hanno formano
 /// una linea tratteggiata che si muove con la curva.
@@ -135,7 +134,9 @@ class ScrollDayChart extends StatefulWidget {
     this.format,
     this.color,
     this.toneColor,
-    this.dotColor,
+    this.toneBlur = 18,
+    this.toneIsScore = false,
+    this.dots = true,
     this.openLast = false,
     this.onWindowChanged,
     this.emptyLabel,
@@ -157,10 +158,17 @@ class ScrollDayChart extends StatefulWidget {
   /// Colore della curva per un certo [DayPoint.tone]. Null = [color].
   final Color Function(double tone)? toneColor;
 
-  /// Colore di ogni pallino per il suo [DayPoint.tone]. La curva resta di
-  /// [color] e fa da filo: fra un giorno e l'altro il voto puo' ribaltarsi, e
-  /// sfumarlo lungo la linea lo renderebbe illeggibile.
-  final Color Function(double tone)? dotColor;
+  /// Quanto si sfuma [toneColor] lungo la linea, in px. Un valore che si
+  /// ribalta da un giorno all'altro ne vuole poca, o picchi e valli si
+  /// annullano a vicenda.
+  final double toneBlur;
+
+  /// [DayPoint.tone] e' un voto (scarti dalla media) e non una quantita':
+  /// cambia come si riassume su piu' giorni.
+  final bool toneIsScore;
+
+  /// Un pallino su ogni punto. Senza, resta solo quello di [openLast].
+  final bool dots;
 
   /// L'ultimo punto e' un anello vuoto: la giornata e' ancora in corso.
   final bool openLast;
@@ -398,7 +406,7 @@ class _ScrollDayChartState extends State<ScrollDayChart>
           // Un voto medio su piu' giorni oscilla meno di quello di un giorno
           // solo: diviso per la radice resta sulla stessa scala, e una
           // settimana tutta appena sopra vale piu' di un giorno appena sopra.
-          final t = widget.dotColor == null ? tone / k : tone / math.sqrt(k);
+          final t = widget.toneIsScore ? tone / math.sqrt(k) : tone / k;
           out.add(_Bucket(start, end, sum / k, t, pts[_n - 1 - end].day,
               pts[_n - 1 - start].day, env, g == 0 ? null : guide / g));
         }
@@ -650,7 +658,8 @@ class _ScrollDayChartState extends State<ScrollDayChart>
                             months: months,
                             line: line,
                             toneColor: widget.toneColor,
-                            dotColor: widget.dotColor,
+                            toneBlur: widget.toneBlur,
+                            dots: widget.dots,
                             openLast: widget.openLast,
                             env: c.advice,
                             grid: c.line,
@@ -722,22 +731,19 @@ class _ScrollDayChartState extends State<ScrollDayChart>
 /// intermedie sono quelle della scala e non diventano grigie.
 class _ToneRamp {
   _ToneRamp(List<Offset> pts, List<double> tones, this.width,
-      Color Function(double)? toneColor, Color line)
-      : _colors = _build(pts, tones, width, toneColor, line);
+      Color Function(double)? toneColor, Color line, double blur)
+      : _colors = _build(pts, tones, width, toneColor, line, blur);
 
   final double width;
   final List<Color> _colors;
 
   static const double _step = 4;
 
-  /// Ampiezza della sfumatura in px, uguale a ogni livello.
-  static const double _sigma = 18;
-
   static List<Color> _build(List<Offset> pts, List<double> tones, double width,
-      Color Function(double)? toneColor, Color line) {
+      Color Function(double)? toneColor, Color line, double blur) {
     final n = (width / _step).ceil() + 1;
     if (toneColor == null) return List.filled(n, line);
-    const reach = _sigma * 3 ~/ _step;
+    final reach = blur * 3 ~/ _step;
     // Bonus interpolato, con margine ai lati per sfumare anche i bordi.
     var k = 0;
     final raw = [
@@ -755,7 +761,7 @@ class _ToneRamp {
     ];
     final weights = [
       for (var d = -reach; d <= reach; d++)
-        math.exp(-math.pow(d * _step / _sigma, 2) / 2),
+        math.exp(-math.pow(d * _step / blur, 2) / 2),
     ];
     final total = weights.reduce((a, b) => a + b);
     return [
@@ -803,7 +809,8 @@ class _DayChartPainter extends CustomPainter {
     required this.months,
     required this.line,
     required this.toneColor,
-    required this.dotColor,
+    required this.toneBlur,
+    required this.dots,
     required this.openLast,
     required this.env,
     required this.grid,
@@ -838,7 +845,9 @@ class _DayChartPainter extends CustomPainter {
   final String Function(double) fmt;
   final String Function(int) cutLabel;
   final List<String> months;
-  final Color Function(double)? toneColor, dotColor;
+  final Color Function(double)? toneColor;
+  final double toneBlur;
+  final bool dots;
   final bool openLast;
   final Color line, env, grid, guideLine, surface, ink, faint;
 
@@ -995,7 +1004,7 @@ class _DayChartPainter extends CustomPainter {
     }
     if (pts.isNotEmpty) {
       final x0 = pts.first.dx, x1 = pts.last.dx;
-      final tint = _ToneRamp(pts, tones, size.width, toneColor, line);
+      final tint = _ToneRamp(pts, tones, size.width, toneColor, line, toneBlur);
       final path = Path();
       _smooth(path, pts);
       if (x1 > x0) {
@@ -1033,13 +1042,13 @@ class _DayChartPainter extends CustomPainter {
             ..color = tint.at(x0)
             ..shader = x1 > x0 ? tint.shader(1) : null
             ..style = PaintingStyle.stroke
-            ..strokeWidth = dotColor == null ? 2 : 1.4
+            ..strokeWidth = 2
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round);
       // Pallini: quelli fini svaniscono, quelli aggregati compaiono.
-      void dot(Offset p, double tone, double alpha, {required bool newest}) {
+      void dot(Offset p, double alpha, {required bool newest}) {
         if (p.dx < -6 || p.dx > size.width + 6) return;
-        final col = dotColor?.call(tone) ?? tint.at(p.dx);
+        final col = tint.at(p.dx);
         if (newest && openLast) {
           // Dentro la card: attaccato al bordo l'anello verrebbe tagliato.
           final at = Offset(math.min(p.dx, size.width - 5), p.dy);
@@ -1054,19 +1063,20 @@ class _DayChartPainter extends CustomPainter {
                 ..strokeWidth = 2);
           return;
         }
-        canvas.drawCircle(p, dotColor == null ? 2.2 : 3,
+        if (!dots) return;
+        canvas.drawCircle(p, 2.2,
             Paint()..color = col.withValues(alpha: alpha));
       }
 
       final fineA = identical(fine, coarse) ? 1.0 : 1 - e;
       if (fineA > 0.02) {
         for (var i = 0; i < pts.length; i++) {
-          dot(pts[i], tones[i], fineA, newest: i == pts.length - 1);
+          dot(pts[i], fineA, newest: i == pts.length - 1);
         }
       }
       if (!identical(fine, coarse) && e > 0.02) {
         for (final b in coarse) {
-          dot(Offset(xAt(b.center), yAt(b.value)), b.tone, e,
+          dot(Offset(xAt(b.center), yAt(b.value)), e,
               newest: identical(b, coarse.first));
         }
       }
@@ -1199,7 +1209,7 @@ class _DayChartPainter extends CustomPainter {
           Offset(px, py),
           4,
           Paint()
-            ..color = (dotColor ?? toneColor)?.call(b.tone) ?? line
+            ..color = toneColor?.call(b.tone) ?? line
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
       String dm(DateTime d) => '${d.day}/${d.month}';

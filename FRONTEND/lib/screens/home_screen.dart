@@ -29,7 +29,7 @@ import '../widgets/common.dart';
 import '../widgets/progress_ring.dart';
 import '../widgets/rust_bonus_card.dart';
 import '../widgets/rust_dot.dart';
-import '../widgets/trend_parts.dart' show trendNum;
+import '../widgets/trend_parts.dart' show scoreColor;
 import '../widgets/week_glance.dart';
 
 /// Home: dove si esegue. Le task non si creano qui, si registrano.
@@ -428,6 +428,8 @@ class _TodayCard extends StatelessWidget {
     final today = Dates.today();
     final recent = glancePoints(data);
     final goal = data.averageGoal();
+    // Se oggi alla media non si puo' arrivare, un voto sarebbe ingiusto.
+    final pace = goal == null ? null : data.todayPace();
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -464,9 +466,9 @@ class _TodayCard extends StatelessWidget {
                   context.s.doneOfTotal(done, total),
                   style: WayFonts.display(size: 16, color: c.ink),
                 ),
-                if (goal != null) ...[
-                  const SizedBox(height: 3),
-                  _AverageGoalText(goal: goal),
+                if (pace != null) ...[
+                  const SizedBox(height: 4),
+                  _DayVerdict(score: pace.score),
                 ],
                 const SizedBox(height: 9),
                 Wrap(
@@ -530,33 +532,31 @@ class _TodayCard extends StatelessWidget {
   }
 }
 
-/// La tappa prima del 100%: superare la media recente.
-class _AverageGoalText extends StatelessWidget {
-  const _AverageGoalText({required this.goal});
-  final DayGoal goal;
+/// Come sta andando la giornata, in due parole.
+class _DayVerdict extends StatelessWidget {
+  const _DayVerdict({required this.score});
+  final double score;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final s = context.s;
-    final style = WayFonts.ui(size: 12.5, color: c.inkSoft, height: 1.35);
-    // Mai "0 punti": sotto il decimo mancante o superato c'e' comunque un
-    // passo.
-    String gap(double v) => trendNum(v < 0.1 ? 0.1 : v);
-    if (!goal.beaten) {
-      return Text(s.averageLeftToday(gap(goal.average - goal.points)),
-          style: style);
-    }
-    return Text.rich(TextSpan(style: style, children: [
-      WidgetSpan(
-        alignment: PlaceholderAlignment.middle,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: Icon(Icons.check_rounded, size: 14, color: c.accent),
-        ),
+    final rating = ratingOf(score);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(
+          switch (rating) {
+            DayRating.farBelow || DayRating.below => Icons.trending_down_rounded,
+            DayRating.usual => Icons.trending_flat_rounded,
+            DayRating.above || DayRating.farAbove => Icons.trending_up_rounded,
+          },
+          size: 17,
+          color: scoreColor(c, score)),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(context.s.dayVerdict(rating),
+            style: WayFonts.ui(
+                size: 13, weight: FontWeight.w700, color: c.ink)),
       ),
-      TextSpan(text: s.averageBeatenBy(gap(goal.points - goal.average))),
-    ]));
+    ]);
   }
 }
 

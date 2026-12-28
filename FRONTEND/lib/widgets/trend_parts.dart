@@ -384,94 +384,42 @@ class DeltaLine extends StatelessWidget {
   }
 }
 
-/// Il giorno contro la sua media: quanto manca se e' oggi ed e' ancora sotto,
-/// altrimenti lo scarto e, per i punti, il voto.
+/// Il giorno contro la sua media, in percentuale.
 class AverageLine extends StatelessWidget {
-  const AverageLine(
-      {super.key,
-      required this.value,
-      required this.reference,
-      required this.running,
-      required this.points});
+  const AverageLine({super.key, required this.change, this.running = false});
 
-  final double value;
-  final DayReference? reference;
+  /// Scarto dalla media in %. Null con poco storico.
+  final double? change;
 
-  /// La giornata e' ancora in corso.
+  /// Giornata in corso: [change] conta anche quello che di solito arriva
+  /// ancora.
   final bool running;
-
-  /// Punti (true) o bonus in % (false).
-  final bool points;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final s = context.s;
     final style = WayFonts.ui(size: 14.5, color: c.inkSoft);
-    final strong = TextStyle(fontWeight: FontWeight.w700, color: c.ink);
-    final r = reference;
-    if (r == null) return Text(s.trendNoCompare, style: style);
-    // Dai numeri gia' arrotondati: lo scarto torna con quelli a schermo.
-    double shown(double v) => points
-        ? (v * 10).roundToDouble() / 10
-        : v.roundToDouble();
-    final d = shown(value) - shown(r.mean);
-    String fmt(double v) => points ? trendNum(v) : '${v.round()}%';
-    final mean = fmt(r.mean);
-    if (running && points && value <= r.mean) {
-      return Text.rich(TextSpan(style: style, children: [
-        TextSpan(text: '${s.averageLeftLead} '),
-        TextSpan(text: s.pointsLeft(trendNum(d < -0.05 ? -d : 0.1)), style: strong),
-        TextSpan(text: ' ${s.averageLeftTail(mean)}'),
-      ]));
-    }
-    final flat = d.abs() < 0.05;
-    // "Sopra" e "sotto" li dice gia' lo scarto: si aggiunge solo il resto.
-    final vote = ratingOf(r.score(value));
-    final rating =
-        !points || vote == DayRating.above || vote == DayRating.below
-            ? ''
-            : ' · ${s.ratingName(vote).toLowerCase()}';
+    final d = change?.round();
+    if (d == null) return Text(s.trendNoCompare, style: style);
+    final tail = running ? ', ${s.atThisPace}' : '';
+    if (d == 0) return Text('${s.averageSame}$tail', style: style);
     return Text.rich(TextSpan(style: style, children: [
-      if (!flat)
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 3),
-            child: Icon(
-                d < 0
-                    ? Icons.arrow_downward_rounded
-                    : running && points
-                        ? Icons.check_rounded
-                        : Icons.arrow_upward_rounded,
-                size: 16,
-                color: d > 0 ? c.accent : c.hard),
-          ),
-        ),
-      if (flat)
-        TextSpan(text: s.averageSame(mean))
-      else ...[
-        TextSpan(
-            text: d > 0 ? s.averageAbove(fmt(d)) : s.averageBelow(fmt(-d)),
-            style: strong),
-        TextSpan(text: ' ${s.averageOf(mean)}'),
-      ],
-      TextSpan(text: rating),
+      TextSpan(
+          text: d > 0 ? '+$d%' : '\u2212${-d}%',
+          style: TextStyle(
+              fontWeight: FontWeight.w700, color: d > 0 ? c.accent : c.hard)),
+      TextSpan(text: ' ${s.versusAverage}$tail'),
     ]));
   }
 }
 
-/// Colore del voto: corallo sotto, grigio nella norma, neon sopra.
-Color ratingColor(WayColors c, DayRating r) {
-  const mid = Color(0xFFA9A9AE);
-  return switch (r) {
-    DayRating.farBelow => c.hard,
-    DayRating.below => lerpOklab(mid, c.hard, 0.45),
-    DayRating.usual => mid,
-    DayRating.above => lerpOklab(mid, c.accent, 0.5),
-    DayRating.farAbove => c.accent,
-  };
-}
+/// Colore del voto lungo la linea, da [DayReference.score]: corallo sotto,
+/// grigio nella norma, neon sopra, senza stacchi.
+Color scoreColor(WayColors c, double score) => lerpOklab(
+    const Color(0xFFA9A9AE),
+    score < 0 ? c.hard : c.accent,
+    (score.abs() / 1.75).clamp(0.0, 1.0));
 
 /// Barra orizzontale con estremi arrotondati; [mark] e' una tacca (0..1).
 class ShareBar extends StatelessWidget {
@@ -701,7 +649,7 @@ class ChartGuide extends StatelessWidget {
           ]),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      row(_Sign.curve, s.guideDots),
+      row(_Sign.curve, s.guideLine),
       row(_Sign.average, s.guideAverage),
       row(_Sign.env, s.guideEnv),
       row(_Sign.cut, s.guideCut),
@@ -718,21 +666,12 @@ class ChartGuide extends StatelessWidget {
         if (colors == GuideColors.bonus)
           const ChartLegend()
         else
-          for (final r in DayRating.values.reversed)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                      color: ratingColor(c, r), shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 10),
-                Text(s.ratingName(r),
-                    style: WayFonts.ui(size: 13, color: c.ink)),
-              ]),
-            ),
+          for (final (score, r) in const [
+            (1.75, DayRating.farAbove),
+            (0.0, DayRating.usual),
+            (-1.75, DayRating.farBelow),
+          ])
+            LegendRow(color: scoreColor(c, score), label: s.ratingName(r)),
       ],
     ]);
   }
@@ -767,7 +706,7 @@ class _SignPainter extends CustomPainter {
 
     switch (sign) {
       case _Sign.curve:
-        final dots = [
+        final pts = [
           Offset(3, h * .68),
           Offset(w * .36, h * .3),
           Offset(w * .66, h * .56),
@@ -776,36 +715,24 @@ class _SignPainter extends CustomPainter {
         final cols = [
           for (final (i, b) in const [0.0, 0.12, 0.3, 0.5].indexed)
             switch (colors) {
-              GuideColors.rating => ratingColor(
-                  c,
-                  const [
-                    DayRating.farBelow,
-                    DayRating.above,
-                    DayRating.usual,
-                    DayRating.farAbove,
-                  ][i]),
+              GuideColors.rating =>
+                scoreColor(c, const [-1.75, 1.0, 0.0, 1.75][i]),
               GuideColors.bonus => chartColor(c, b),
               GuideColors.none => c.media,
             },
         ];
-        final thread = colors == GuideColors.rating
-            ? List.filled(cols.length, c.inkFaint)
-            : cols;
-        final path = Path()..moveTo(dots[0].dx, dots[0].dy);
-        for (var i = 1; i < dots.length; i++) {
-          final a = dots[i - 1], b = dots[i], m = (a.dx + b.dx) / 2;
+        final path = Path()..moveTo(pts[0].dx, pts[0].dy);
+        for (var i = 1; i < pts.length; i++) {
+          final a = pts[i - 1], b = pts[i], m = (a.dx + b.dx) / 2;
           path.cubicTo(m, a.dy, m, b.dy, b.dx, b.dy);
         }
         canvas.drawPath(
             path,
             Paint()
-              ..shader = LinearGradient(colors: thread)
+              ..shader = LinearGradient(colors: cols)
                   .createShader(Offset.zero & size)
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2);
-        for (var i = 0; i < dots.length; i++) {
-          canvas.drawCircle(dots[i], 2.6, Paint()..color = cols[i]);
-        }
       case _Sign.average:
         dashed(Offset(0, h * .3), Offset(w, h * .3),
             c.inkFaint.withValues(alpha: 0.9), 1.2);
