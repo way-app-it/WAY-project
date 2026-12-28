@@ -233,8 +233,15 @@ class Task {
   final DateTime? createdOn;
 
   /// Entro questo istante i requisiti si possono ancora correggere
-  /// (finestra di 12h dopo creazione/upgrade).
+  /// (margine dopo creazione, level up, level down o revisione). Le correzioni
+  /// fatte nel margine non lo spostano.
   final DateTime? editableUntil;
+
+  /// Margine per correggere i requisiti.
+  static const editMargin = Duration(hours: 12);
+
+  /// Scadenza di un margine che parte adesso.
+  static DateTime newEditDeadline() => DateTime.now().add(editMargin);
 
   /// Impostato quando la task esce dallo scope (core + ambienti): lo streak
   /// si congela a questa data finche' non rientra in scope.
@@ -242,6 +249,10 @@ class Task {
 
   bool get editable =>
       editableUntil != null && DateTime.now().isBefore(editableUntil!);
+
+  /// "Modifica" c'e' solo nel margine; i pack sono immutabili. Nome e icona
+  /// passano da "Rinomina", sempre.
+  bool get canEditRequirements => editable && !isPackTask;
 
   /// Task conclusa/archiviata (fuori dallo scope).
   final bool archived;
@@ -326,22 +337,14 @@ class Task {
   /// giorni, orario, periodo, finestra). Il level down lo ripristina.
   final List<Map<String, dynamic>> levelHistory;
 
-  /// Giorni e orari gia' scelti ma non ancora in vigore: fuori dalle 12 ore di
-  /// modifica valgono dal giorno dopo. [days], [startMin], [endMin] e
+  /// Giorni e orari gia' scelti ma non ancora in vigore, salvati dalle versioni
+  /// che li lasciavano cambiare fuori dal margine. [days], [startMin], [endMin] e
   /// [windowMinutes] restano quelli di oggi. null = nessuna modifica in attesa.
   final DatedSchedule? nextSchedule;
 
   /// Giorni e orari passati, dal piu' vecchio: tengono fermo lo storico quando
   /// cambiano senza un level up.
   final List<DatedSchedule> scheduleHistory;
-
-  /// Giorni e orari si possono cambiare a qualunque livello, dal giorno dopo.
-  /// Esclusi i pack (immutabili) e chi un orario non ce l'ha.
-  bool get canReschedule =>
-      !isPackTask &&
-      !isRecord &&
-      kind != TaskKind.abstinence &&
-      boost != TaskBoost.occasionSignal;
 
   Difficulty get difficulty => difficultyForLevel(level);
 

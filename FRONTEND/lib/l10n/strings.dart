@@ -1575,10 +1575,10 @@ class S {
       'Create a variant for $place', 'Crear una variante para $place',
       'Créer une variante pour $place');
   String get variantCreated => _p(
-      'Variante creata: nome, orario e requisiti si possono sistemare per 12 ore',
-      'Variant created: name, time and requirements can be adjusted for 12 hours',
-      'Variante creada: nombre, horario y requisitos se pueden ajustar durante 12 horas',
-      'Variante créée : nom, horaire et exigences modifiables pendant 12 heures');
+      'Variante creata: orario e requisiti si possono sistemare per 12 ore',
+      'Variant created: time and requirements can be adjusted for 12 hours',
+      'Variante creada: horario y requisitos se pueden ajustar durante 12 horas',
+      'Variante créée : horaire et exigences modifiables pendant 12 heures');
   String addedToPlace(String name, String place) => _p('$name ora è in $place',
       '$name is now in $place', '$name ahora está en $place',
       '$name est maintenant dans $place');
@@ -1847,31 +1847,11 @@ class S {
       'Retirer de l’environnement');
   String get editTask =>
       _p('Modifica task', 'Edit task', 'Editar tarea', 'Modifier la tâche');
-  String get conditionsLocked => _p(
-      'Requisiti, orari e tipo sono fermi: cambiano al prossimo level up. '
-          'Nome e icona si cambiano sempre.',
-      'Requirements, times and type are locked: they change at the next '
-          'level up. Name and icon can be changed anytime.',
-      'Requisitos, horarios y tipo están fijos: cambian en la próxima subida '
-          'de nivel. El nombre y el icono se cambian siempre.',
-      'Exigences, horaires et type sont figés : ils changent au prochain '
-          'niveau. Le nom et l’icône se changent à tout moment.');
-
-  /// Editor fuori dalle 12 ore, per le task di cui si cambiano giorni e orari.
-  String get scheduleFromTomorrow => _p(
-      'Giorni e orari si cambiano quando vuoi: la modifica vale da domani. '
-          'Requisiti e tipo cambiano al prossimo level up.',
-      'You can change days and times whenever you like: the change starts '
-          'tomorrow. Requirements and type change at the next level up.',
-      'Los días y horarios se cambian cuando quieras: el cambio vale desde '
-          'mañana. Los requisitos y el tipo cambian en la próxima subida de '
-          'nivel.',
-      'Les jours et horaires se changent quand tu veux : le changement vaut '
-          'dès demain. Les exigences et le type changent au prochain niveau.');
-  String get scheduleSaved => _p('Giorni e orari cambiano da domani',
-      'Days and times change from tomorrow',
-      'Los días y horarios cambian desde mañana',
-      'Les jours et horaires changent dès demain');
+  String get renameTask => _p('Rinomina task', 'Rename task',
+      'Renombrar tarea', 'Renommer la tâche');
+  String get editExpired => _p('Il tempo per le modifiche è scaduto',
+      'The time for changes is over', 'El tiempo para los cambios ha terminado',
+      'Le délai de modification est écoulé');
   String get fromTomorrowCaps => _p('DA DOMANI', 'FROM TOMORROW',
       'DESDE MAÑANA', 'DÈS DEMAIN');
   String get pickOneDay => _p('Scegli almeno un giorno', 'Pick at least one day',
@@ -1887,8 +1867,6 @@ class S {
 
   String get whenLabel => _p('QUANDO', 'WHEN', 'CUÁNDO', 'QUAND');
 
-  String get convertToDaily => _p('Converti in giornaliera', 'Convert to daily',
-      'Convertir en diaria', 'Convertir en quotidienne');
   String get convert => _p('Converti', 'Convert', 'Convertir', 'Convertir');
 
   // --- date (nomi localizzati, gia' capitalizzati) ---
