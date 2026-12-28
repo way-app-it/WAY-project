@@ -838,10 +838,10 @@ class S {
       _p('$n attivo', '$n active', '$n activo', '$n actif');
   String bonusPausedPart(int n) =>
       _p('$n in pausa', '$n paused', '$n en pausa', '$n en pause');
-  String get bonusCarriers => _p('Chi lo porta', 'What brings it',
-      'Quién lo aporta', 'Ce qui l’apporte');
-  String get bonusBrakes => _p('Chi lo frena', 'What holds it back',
-      'Quién lo frena', 'Ce qui le freine');
+  String get bonusCarriers => _p('Task con bonus', 'Bonus tasks',
+      'Tareas con bonus', 'Tâches avec bonus');
+  String get bonusBrakes => _p('Task arrugginite', 'Rusted tasks',
+      'Tareas oxidadas', 'Tâches rouillées');
   String bonusEarned(int n) =>
       _p('+$n guadagnati', '+$n earned', '+$n ganados', '+$n gagnés');
   String bonusLost(int n) => _p('−$n per la ruggine', '−$n from rust',
