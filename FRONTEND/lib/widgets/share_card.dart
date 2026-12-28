@@ -7,9 +7,8 @@ import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
 import 'share_panorama.dart';
 
-/// Sfondo dell'immagine: panorama disegnato, accento pieno, o una foto
-/// dell'utente.
-enum ShareStyle { scene, neon, photo }
+/// Sfondo dell'immagine: panorama disegnato o accento pieno.
+enum ShareStyle { scene, neon }
 
 class _Look {
   const _Look(this.fg, this.soft, this.strong, this.bonus, this.track);
@@ -24,7 +23,7 @@ class _Look {
             c.accentInk,
             const Color(0xFF6A3DF0),
             c.accentInk.withValues(alpha: 0.14)),
-        ShareStyle.scene || ShareStyle.photo => _Look(
+        ShareStyle.scene => _Look(
             Colors.white,
             Colors.white.withValues(alpha: 0.82),
             c.accent,
@@ -40,7 +39,6 @@ class ShareCard extends StatelessWidget {
     super.key,
     required this.moment,
     required this.style,
-    this.photo,
     this.showPrivate = false,
   });
 
@@ -48,14 +46,13 @@ class ShareCard extends StatelessWidget {
 
   final ShareMoment moment;
   final ShareStyle style;
-  final ImageProvider? photo;
   final bool showPrivate;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final look = _Look.of(style, c);
-    // Su panorama e foto lo sfondo resta in vista: testo in basso.
+    // Sul panorama lo sfondo resta in vista: testo in basso.
     final overlay = style != ShareStyle.neon;
     return MediaQuery.withNoTextScaling(
       child: SizedBox.fromSize(
@@ -67,24 +64,6 @@ class ShareCard extends StatelessWidget {
               CustomPaint(
                   painter: SharePanorama(
                       kind: moment.kind, neon: c.accent, night: c.canvas)),
-            if (style == ShareStyle.photo && photo != null) ...[
-              Image(image: photo!, fit: BoxFit.cover, gaplessPlayback: true),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0x00000000),
-                      Color(0x00000000),
-                      Color(0xB3000000),
-                      Color(0xD9000000),
-                    ],
-                    stops: [0, 0.32, 0.62, 1],
-                  ),
-                ),
-              ),
-            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(30, 80, 30, 84),
               child: overlay ? _overlay(look) : _poster(look),

@@ -182,7 +182,7 @@ void celebrateReading(BuildContext context, WidgetRef ref, Goal g,
             tr(context, 'Archivialo o estendilo', 'Archive it or extend it')
           ],
         ),
-        hold: const Duration(milliseconds: 3200));
+        hold: const Duration(milliseconds: 2600));
   } else if (r.milestone) {
     fx.burst(FxBurst(origin: center, count: 30, power: 420, spread: 2.5));
     fx.showCard(FxCard(
@@ -857,8 +857,8 @@ class TrackingCard extends ConsumerWidget {
     final done = data.trackingDoneOn(today);
     final String sub;
     if (done) {
-      sub = tr(context, 'Fatto · +2% nel punteggio di oggi',
-          'Done · +2% on today’s score');
+      sub = tr(context, 'Fatto · +$trackingShareLabel nel punteggio di oggi',
+          'Done · +$trackingShareLabel on today’s score');
     } else if (pending == 0) {
       sub = tr(
           context,
@@ -867,13 +867,13 @@ class TrackingCard extends ConsumerWidget {
     } else if (sunday) {
       sub = tr(
           context,
-          '$pending da aggiornare · vale il 2% del punteggio di oggi',
-          '$pending to update · worth 2% of today’s score');
+          '$pending da aggiornare · vale +$trackingShareLabel nel punteggio di oggi',
+          '$pending to update · worth +$trackingShareLabel on today’s score');
     } else {
       sub = tr(
           context,
-          '$pending da aggiornare · domenica vale il 2% del punteggio',
-          '$pending to update · worth 2% of the score on Sunday');
+          '$pending da aggiornare · domenica vale +$trackingShareLabel nel punteggio',
+          '$pending to update · worth +$trackingShareLabel on Sunday’s score');
     }
     final col = c.accent;
     return Material(
@@ -946,8 +946,8 @@ class TrackerScreen extends ConsumerWidget {
           Text(
               tr(
                   context,
-                  'Una rilevazione a settimana basta. Se non è cambiato niente, dillo: conta anche quello. Di domenica il tracking completo vale il 2% del punteggio del giorno.',
-                  'One reading a week is enough. If nothing changed, say so: that counts too. On Sunday a complete tracking is worth 2% of the day’s score.'),
+                  'Una rilevazione a settimana basta. Se non è cambiato niente, dillo: conta anche quello. Di domenica il tracking completo vale +$trackingShareLabel nel punteggio del giorno.',
+                  'One reading a week is enough. If nothing changed, say so: that counts too. On Sunday a complete tracking is worth +$trackingShareLabel on the day’s score.'),
               style: WayFonts.ui(size: 13, color: c.inkSoft)),
           const SizedBox(height: 16),
           if (goals.isEmpty)
@@ -1022,7 +1022,9 @@ class _GoalTrackerInputState extends ConsumerState<GoalTrackerInput> {
       ref.read(fxProvider).notify(FxNotification(
             title: tr(context, 'Tracking completato', 'Tracking complete'),
             sub: tr(
-                context, '+2% nel punteggio di oggi', '+2% on today’s score'),
+                context,
+                '+$trackingShareLabel nel punteggio di oggi',
+                '+$trackingShareLabel on today’s score'),
             hype: true,
           ));
     }

@@ -373,7 +373,7 @@ class AppController extends Notifier<AppData> {
       level: nextLevel,
       peakLevel: nextLevel > t.peakLevel ? nextLevel : t.peakLevel,
       streakSince: Dates.today(),
-      editableUntil: DateTime.now().add(const Duration(hours: 12)),
+      editableUntil: Task.newEditDeadline(),
       // Impila lo stato PRE-upgrade: il level down lo ripristina.
       levelHistory: [
         ...t.levelHistory,
@@ -424,7 +424,7 @@ class AppController extends Notifier<AppData> {
       peakLevel: 0,
       streakSince: Dates.today(),
       createdOn: Dates.today(),
-      editableUntil: DateTime.now().add(const Duration(hours: 12)),
+      editableUntil: Task.newEditDeadline(),
     );
     final inCore = state.isCore(main.id);
     var placeIds = [
@@ -480,14 +480,12 @@ class AppController extends Notifier<AppData> {
   /// (non azzera nulla). Resta comunque declassabile se si arrugginisce.
   void consolidateTask(Task t) => updateTask(t.copyWith(locked: true));
 
-  /// Modifica nella finestra di 12h. L'editor unico (wizard) puo' riscrivere
-  /// quasi tutto: nome, icona, tipo, requisiti, target, curva, finestra. La
+  /// Modifica nel margine ([Task.editMargin]), che non riparte: tipo,
+  /// requisiti, target, curva, finestra. Nome e icona: [renameTask]. La
   /// codipendenza segue il triggerId passato dall'editor (null = timeframe
   /// fisso); l'ancora dei pack non si tocca mai (resta codipendente).
   void applyTaskEdit(
     Task t, {
-    required String name,
-    String? iconKey,
     required List<String> requirements,
     required List<int> days,
     required int startMin,
@@ -502,8 +500,6 @@ class AppController extends Notifier<AppData> {
   }) {
     final codep = triggerId != null;
     updateTask(t.copyWith(
-      name: name,
-      iconKey: iconKey ?? t.iconKey,
       criteria: _mkCriteria(requirements),
       kind: kind ?? t.kind,
       target: target ?? t.target,
@@ -517,38 +513,6 @@ class AppController extends Notifier<AppData> {
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
       clearNextSchedule: true,
-    ));
-  }
-
-  /// Cambia giorni e orari fuori dalle 12 ore di modifica: valgono da domani,
-  /// cosi' la giornata in corso non si aggira e lo storico resta com'era.
-  /// Rimettere quelli di oggi annulla la modifica in attesa.
-  void rescheduleTask(
-    Task t, {
-    required List<int> days,
-    required int startMin,
-    required int endMin,
-    required int windowMinutes,
-  }) {
-    if (!t.canReschedule || days.isEmpty) return;
-    final sorted = [...days]..sort();
-    final unchanged = sorted.length == t.days.length &&
-        sorted.every(t.days.contains) &&
-        startMin == t.startMin &&
-        endMin == t.endMin &&
-        windowMinutes == t.windowMinutes;
-    if (unchanged) {
-      if (t.nextSchedule != null) updateTask(t.copyWith(clearNextSchedule: true));
-      return;
-    }
-    updateTask(t.copyWith(
-      nextSchedule: DatedSchedule(
-        day: Dates.key(Dates.addDays(Dates.today(), 1)),
-        days: sorted,
-        startMin: startMin,
-        endMin: endMin,
-        windowMinutes: windowMinutes,
-      ),
     ));
   }
 
@@ -568,6 +532,7 @@ class AppController extends Notifier<AppData> {
       updateTask(t.copyWith(
         level: t.level - 1,
         streakSince: Dates.today(),
+        editableUntil: Task.newEditDeadline(),
       ).withCleanRust(cleanFrom));
       return;
     }
@@ -577,7 +542,7 @@ class AppController extends Notifier<AppData> {
     final r = t.restoredFrom(snap).copyWith(
           level: t.level - 1,
           streakSince: Dates.today(),
-          editableUntil: DateTime.now().add(const Duration(hours: 12)),
+          editableUntil: Task.newEditDeadline(),
           levelHistory: hist,
           clearNextSchedule: true,
           scheduleHistory: [
@@ -589,7 +554,8 @@ class AppController extends Notifier<AppData> {
   }
 
   /// Review di una task arrugginita: applica la nuova configurazione e
-  /// ripulisce la ruggine, anche se resta com'era.
+  /// ripulisce la ruggine, anche se resta com'era. Riapre il margine per
+  /// correggere i requisiti.
   void applyReconfig(
     Task t, {
     String? name,
@@ -614,6 +580,7 @@ class AppController extends Notifier<AppData> {
       name: name ?? t.name,
       iconKey: iconKey ?? t.iconKey,
       streakSince: Dates.today(),
+      editableUntil: Task.newEditDeadline(),
       criteria: _mkCriteria(requirements),
       kind: newKind,
       reward: reward ?? t.reward,
@@ -643,10 +610,6 @@ class AppController extends Notifier<AppData> {
     }
     updateTask(r.withCleanRust(state.cleanRustFrom(t)));
   }
-
-  /// Settimanale -> giornaliera (il log resta valido, cambia la valutazione).
-  void convertToDaily(Task t) =>
-      updateTask(t.copyWith(period: DomainPeriod.daily));
 
   void archiveTask(Task t) {
     updateTask(t.copyWith(archived: true));
@@ -754,8 +717,7 @@ class AppController extends Notifier<AppData> {
         task.copyWith(
           streakSince: task.streakSince ?? Dates.today(),
           createdOn: task.createdOn ?? Dates.today(),
-          editableUntil: task.editableUntil ??
-              DateTime.now().add(const Duration(hours: 12)),
+          editableUntil: task.editableUntil ?? Task.newEditDeadline(),
         ),
       ]));
 
@@ -818,7 +780,7 @@ class AppController extends Notifier<AppData> {
   /// Crea una variante di [source] per l'ambiente [placeId] e la mette li'.
   /// Parte dal livello 0 con la configurazione del livello 0 di [source]
   /// (stesso albero di level up, percorso da capo: l'ambiente nuovo e' una
-  /// costanza nuova). Nome, orario e requisiti si correggono nelle 12 ore
+  /// costanza nuova). Orario e requisiti si correggono nel margine
   /// di modifica, come per ogni task appena nata. Ritorna l'id creato.
   String createVariant(Task source, String placeId) {
     final root = state.variantRootId(source);
@@ -987,7 +949,7 @@ class AppController extends Notifier<AppData> {
     if (state.appliedPackIds.contains(pack.id)) return;
     final lang = ref.read(localeProvider);
     final today = Dates.today();
-    final editUntil = DateTime.now().add(const Duration(hours: 12));
+    final editUntil = Task.newEditDeadline();
     final ids = {for (final s in pack.seeds) s.localKey: newId()};
     // Ancore gia' presenti (portate da un altro pack): si riusano, niente
     // doppioni da scegliere dopo.
@@ -1076,7 +1038,7 @@ class AppController extends Notifier<AppData> {
       level: nextLevel,
       peakLevel: nextLevel > t.peakLevel ? nextLevel : t.peakLevel,
       streakSince: Dates.today(),
-      editableUntil: DateTime.now().add(const Duration(hours: 12)),
+      editableUntil: Task.newEditDeadline(),
       levelHistory: [
         ...t.levelHistory,
         t.levelSnapshot(until: Dates.today()),
@@ -1177,7 +1139,7 @@ class AppController extends Notifier<AppData> {
       level: 0,
       createdOn: today,
       streakSince: today,
-      editableUntil: DateTime.now().add(const Duration(hours: 12)),
+      editableUntil: Task.newEditDeadline(),
     );
   }
 
