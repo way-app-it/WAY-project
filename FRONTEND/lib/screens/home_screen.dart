@@ -424,7 +424,7 @@ class _TodayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final today = Dates.today();
-    final week = lastWeekPoints(data);
+    final recent = glancePoints(data);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -505,11 +505,11 @@ class _TodayCard extends StatelessWidget {
           ),
         ],
           ),
-          if (week.length > 1) ...[
+          if (recent.length > 1) ...[
             const SizedBox(height: 14),
             Container(height: 1, color: c.line),
             const SizedBox(height: 6),
-            WeekGlance(points: week, onTap: onOpenTrend),
+            WeekGlance(points: recent, onTap: onOpenTrend),
           ],
         ],
       ),

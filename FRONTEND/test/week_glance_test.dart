@@ -8,6 +8,7 @@ import 'package:way/data/seed.dart';
 import 'package:way/l10n/strings.dart';
 import 'package:way/models/app_data.dart';
 import 'package:way/models/models.dart';
+import 'package:way/models/trend.dart';
 import 'package:way/screens/home_screen.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
@@ -45,15 +46,27 @@ AppData _data(int age, Iterable<int> done) => buildEmptyData().copyWith(
 void main() {
   setUp(DayStatCache.clear);
 
-  test('sette giorni chiusi, oggi escluso', () {
-    final pts = lastWeekPoints(_data(30, [for (var i = 0; i <= 30; i++) i]));
-    expect([for (final p in pts) p.day], [for (var i = 7; i >= 1; i--) _ago(i)]);
+  test('quattordici giorni chiusi piu\' oggi', () {
+    final pts = glancePoints(_data(30, [for (var i = 0; i <= 30; i++) i]));
+    expect([for (final p in pts) p.day], [for (var i = 14; i >= 0; i--) _ago(i)]);
   });
 
   test('chi ha appena iniziato ha solo i suoi giorni', () {
-    expect(lastWeekPoints(_data(0, [0])), isEmpty);
-    expect(lastWeekPoints(_data(3, [0, 1, 2, 3])).length, 3);
+    expect(glancePoints(_data(0, [0])).length, 1);
+    expect(glancePoints(_data(3, [0, 1, 2, 3])).length, 4);
   });
+
+  test('la media non conta oggi, ancora in corso', () {
+    final pts = glancePoints(_data(30, [for (var i = 1; i <= 30; i++) i]));
+    expect(pts.last.day, _ago(0));
+    expect(pts.last.value, 0);
+    final closed = pts.sublist(0, 14);
+    expect(weekAverage(pts),
+        closeTo(closed.fold(0.0, (a, p) => a + p.value) / 14, 1e-9));
+    expect(weekAverage([pts.last]), 0);
+  });
+
+  late ProviderContainer home;
 
   Future<int> openHome(WidgetTester tester, AppData data,
       {bool tap = false}) async {
@@ -69,6 +82,7 @@ void main() {
           .overrideWithValue(Bootstrap(mode: PrototypeMode.zero, data: data)),
     ]);
     addTearDown(box.dispose);
+    home = box;
     await tester.pumpWidget(UncontrolledProviderScope(
       container: box,
       child: MaterialApp(
@@ -92,7 +106,26 @@ void main() {
       (tester) async {
     expect(await openHome(tester, _data(30, full), tap: true), 1);
     expect(find.byType(ScrollDayChart), findsNothing);
-    expect(find.text('Ultimi 7 giorni'), findsOneWidget);
+    expect(find.text('Ultimi 14 giorni'), findsOneWidget);
+  });
+
+  testWidgets('segna una task: la linea si muove subito, come in Andamento',
+      (tester) async {
+    await openHome(tester, _data(30, [for (var i = 1; i <= 30; i++) i]));
+    List<DayPoint> line() =>
+        tester.widget<WeekGlance>(find.byType(WeekGlance)).points;
+    expect(line().last.value, 0);
+
+    final task = home.read(appProvider).tasks.single;
+    home.read(appProvider.notifier).setValue(task, 10);
+    await tester.pump();
+
+    expect(line().last.value, greaterThan(0));
+    final data = home.read(appProvider);
+    for (final p in line()) {
+      expect(p.value, data.pointsOn(p.day));
+    }
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('entra anche in uno schermo stretto col testo grande',
@@ -110,7 +143,7 @@ void main() {
                   // Card a 320 px, tolti i margini.
                   width: 248,
                   child: WeekGlance(
-                      points: lastWeekPoints(_data(30, full)), onTap: () {}),
+                      points: glancePoints(_data(30, full)), onTap: () {}),
                 ),
               ),
             ),
