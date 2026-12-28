@@ -796,11 +796,11 @@ class S {
       'Each dot is one day, or the average of 3 or 7 days: you choose at the top.',
       'Cada punto es un día, o la media de 3 o 7 días: lo eliges arriba.',
       'Chaque point est un jour, ou la moyenne de 3 ou 7 jours : tu choisis en haut.');
-  String get guideBefore => _p(
-      'La media dei giorni subito prima di quelli che vedi. Se la curva sta sopra, stai facendo meglio di prima.',
-      'The average of the days just before the ones you see. If the curve is above it, you are doing better than before.',
-      'La media de los días justo antes de los que ves. Si la curva está por encima, vas mejor que antes.',
-      'La moyenne des jours juste avant ceux affichés. Si la courbe est au-dessus, tu fais mieux qu’avant.');
+  String get guideAverage => _p(
+      'La media dei giorni che vedi, la stessa del numero grande.',
+      'The average of the days you see, the same as the big number.',
+      'La media de los días que ves, la misma del número grande.',
+      'La moyenne des jours affichés, la même que le grand nombre.');
   String get guideEnv => _p(
       'Hai cambiato ambiente: l’icona è quella in cui sei entrato. Tocca il punto per leggerne il nome.',
       'You changed environment: the icon is the one you moved to. Tap the point to read its name.',
