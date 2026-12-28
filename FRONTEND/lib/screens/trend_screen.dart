@@ -21,6 +21,10 @@ import 'habit_trend_screen.dart';
 
 enum _Metric { points, bonus }
 
+/// Quante volte si e' usciti da Trend: quando cambia, il suo grafico riparte
+/// da oggi.
+final trendVisitProvider = StateProvider<int>((_) => 0);
+
 /// Andamento: risponde a "sto migliorando?" (grafico e confronto col periodo
 /// prima) e a "cosa mi frena?" (bonus di oggi e lista delle abitudini). In
 /// alto si sceglie quanto vale un punto del grafico, che scorre nel passato;
@@ -55,6 +59,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     final s = context.s;
     final data = ref.watch(appProvider);
     final today = Dates.today();
+    ref.listen(trendVisitProvider, (_, __) => _visible = null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -124,7 +129,6 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     final sum = visibleTrend([for (final p in pts) p.value], start, end,
         lastIsToday: Dates.sameDay(pts.last.day, today));
     final now = sum.now;
-    final before = sum.beforeDays == null ? null : sum.compare.before;
     final envs = data.envAverages(
         TrendWindow(pts[start].day, pts[end].day), today, value);
     return TrendCard(children: [
@@ -142,13 +146,15 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       ),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ScrollDayChart(
+          // Ogni visita riparte da oggi.
+          key: ValueKey(ref.watch(trendVisitProvider)),
           points: pts,
           level: _grain.days,
           steady: true,
           tapGroup: _tapGroup,
           color: points ? null : c.media,
           toneColor: points ? (b) => chartColor(c, b) : null,
-          guide: before,
+          guide: now,
           format: fmt,
           onWindowChanged: (a, b) => setState(() => _visible = (a, b)),
         ),
@@ -186,6 +192,12 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     ]);
   }
 }
+
+/// Quanto toglie la ruggine di una task, come si legge nella card. Meno di un
+/// punto non e' zero; senza bonus non c'e' nulla da togliere e il numero non
+/// serve.
+String brakeValue(BonusBreakdown b, BonusPart e) =>
+    e.points > 0 ? '−${e.points}' : (b.losing ? '<1' : '');
 
 /// Righe mostrate prima di "Mostra tutte".
 const int _kPartsShown = 4;
@@ -248,7 +260,7 @@ class _BonusCardState extends ConsumerState<_BonusCard> {
         onToggle: () => setState(() => _allDown = !_allDown),
         row: (e) => _part(context, e,
             sub: s.cleanAfter(data.rustRepairsLeft(e.task)),
-            value: e.points > 0 ? '−${e.points}' : '0',
+            value: brakeValue(b, e),
             share: e.points / top,
             color: c.hard),
       ),

@@ -12,7 +12,8 @@ import 'rust_bonus_card.dart';
 
 /// Numero senza decimali inutili.
 String trendNum(double v) {
-  final r = double.parse(v.toStringAsFixed(1));
+  // + 0.0: un negativo minuscolo si arrotonda a -0.0 e si leggerebbe "-0".
+  final r = double.parse(v.toStringAsFixed(1)) + 0.0;
   return r == r.roundToDouble() ? r.toStringAsFixed(0) : r.toStringAsFixed(1);
 }
 
@@ -612,7 +613,7 @@ class ChartGuide extends StatelessWidget {
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       row(_Sign.curve, s.guideDots),
-      row(_Sign.before, s.guideBefore),
+      row(_Sign.average, s.guideAverage),
       row(_Sign.env, s.guideEnv),
       row(_Sign.cut, s.guideCut),
       row(_Sign.week, s.guideWeek),
@@ -631,7 +632,7 @@ class ChartGuide extends StatelessWidget {
   }
 }
 
-enum _Sign { curve, before, env, cut, week }
+enum _Sign { curve, average, env, cut, week }
 
 class _SignPainter extends CustomPainter {
   _SignPainter(this.sign, this.c, this.tint);
@@ -682,7 +683,7 @@ class _SignPainter extends CustomPainter {
         for (var i = 0; i < dots.length; i++) {
           canvas.drawCircle(dots[i], 2.6, Paint()..color = cols[i]);
         }
-      case _Sign.before:
+      case _Sign.average:
         dashed(Offset(0, h * .3), Offset(w, h * .3),
             c.inkFaint.withValues(alpha: 0.9), 1.2);
       case _Sign.env:
