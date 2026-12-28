@@ -364,7 +364,8 @@ void main() {
           log: {
             day(3): {'m': mask.toDouble()},
           },
-          presentDays: _present(30),
+          // Pochi giorni alle spalle: nessuna serie che attutisce.
+          presentDays: _present(4),
         )
         .foldRustUpTo(mant, Dates.addDays(today, -3));
 
@@ -420,6 +421,85 @@ void main() {
         presentDays: _present(30),
       );
       expect(d.missSeverity(t, Dates.addDays(today, -3)), 1);
+    });
+  });
+
+  group('una serie lunga attutisce la mancata', () {
+    final today = Dates.today();
+    String day(int ago) => Dates.key(Dates.addDays(today, -ago));
+    final t = _task('x');
+
+    /// Presente per gli ultimi [present] giorni, mancata solo nei [missed].
+    AppData data(Task t, int present, Set<int> missed) =>
+        buildEmptyData().copyWith(
+          tasks: [t],
+          coreIds: const ['x'],
+          log: {
+            for (var i = 0; i <= present; i++)
+              if (!missed.contains(i)) day(i): {'x': 1.0},
+          },
+          presentDays: _present(present),
+        );
+    double rust(int run, {Task? task}) => data(task ?? t, run + 1, {1})
+        .foldRustUpTo(task ?? t, Dates.addDays(today, -1));
+
+    test('senza serie il passo resta quello base', () {
+      expect(rust(0), closeTo(SabusScoring.rustGrowK, 1e-9));
+      expect(rust(3), closeTo(SabusScoring.rustGrowK, 1e-9));
+    });
+
+    test('piu\' lunga la serie, meno pesa, ma si vede sempre', () {
+      expect(rust(7), lessThan(rust(3)));
+      expect(rust(16), lessThan(rust(7)));
+      expect(rust(50), lessThan(rust(16)));
+      expect(rust(50),
+          closeTo(SabusScoring.rustGrow(0, SabusScoring.rustShieldFloor), 1e-9));
+    });
+
+    test('il peso si dimezza a 10 giorni di fila', () {
+      final d = data(t, 1, const {});
+      expect(d.rustShield(t, today, 10), closeTo(0.5, 1e-9));
+    });
+
+    test('un level up non toglie la protezione', () {
+      final up = t.copyWith(streakSince: Dates.addDays(today, -4));
+      expect(rust(16, task: up), closeTo(rust(16), 1e-9));
+    });
+
+    test('la seconda mancata di fila pesa tutta', () {
+      final d = data(t, 18, {1, 2});
+      final first = d.foldRustUpTo(t, Dates.addDays(today, -2));
+      expect(d.foldRustUpTo(t, Dates.addDays(today, -1)),
+          closeTo(SabusScoring.rustGrow(first, 1), 1e-9));
+    });
+
+    test('chi sbaglia un giorno su tre non e\' protetto', () {
+      final missed = {for (var i = 1; i <= 30; i += 3) i};
+      var r = 0.0;
+      for (var i = 30; i >= 1; i--) {
+        // Due riuscite, una mancata: ripara un passo, poi cresce intero.
+        if (i % 3 == 2) r = (r - SabusScoring.rustRepairK).clamp(0.0, 1.0);
+        if (i % 3 == 1) r = SabusScoring.rustGrow(r, 1);
+      }
+      expect(
+          data(t, 30, missed).foldRustUpTo(t, Dates.addDays(today, -1)),
+          closeTo(r, 1e-9));
+    });
+
+    test('mancata di oggi: stessa ruggine oggi e domani', () {
+      final m = t.copyWith(kind: TaskKind.complete, endMin: 0);
+      final d = data(m, 16, {0});
+      final live = m.copyWith(rust: d.foldRust(m));
+      expect(d.derivedRust(live), closeTo(d.foldRustUpTo(m, today), 1e-9));
+    });
+
+    test('dopo una review la serie di prima non protegge', () {
+      final m = t.copyWith(
+          endMin: 0, rustSince: Dates.addDays(today, -1));
+      final d = data(m, 16, {0});
+      final live = m.copyWith(rust: d.foldRust(m));
+      expect(d.derivedRust(live), closeTo(SabusScoring.rustGrowK, 1e-9));
+      expect(d.foldRustUpTo(m, today), closeTo(d.derivedRust(live), 1e-9));
     });
   });
 
