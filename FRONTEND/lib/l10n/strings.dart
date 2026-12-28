@@ -1485,19 +1485,79 @@ class S {
       'Which features you use, never what you write',
       'Qué funciones usas, nunca lo que escribes',
       'Les fonctions que tu utilises, jamais ce que tu écris');
-  String get obStatsKicker => _p('Aiutaci', 'Help us', 'Ayúdanos', 'Aide-nous');
-  String get obStatsTitle => _p('Ci aiuti a migliorare WAY?',
-      'Help us improve WAY?', '¿Nos ayudas a mejorar WAY?',
-      'Tu nous aides à améliorer WAY ?');
+  String get obStatsKicker =>
+      _p('Una domanda', 'One question', 'Una pregunta', 'Une question');
+  String get obStatsTitle => _p('Ci dici cosa usi di WAY?',
+      'Tell us what you use in WAY?', '¿Nos dices qué usas de WAY?',
+      'Tu nous dis ce que tu utilises dans WAY ?');
   String get obStatsBody => _p(
-      "Se vuoi, WAY invia statistiche d'uso anonime: quali funzioni usi, non cosa scrivi. Niente account, niente nomi di task o obiettivi. Puoi cambiare idea quando vuoi da Account.",
-      'If you like, WAY sends anonymous usage stats: which features you use, not what you write. No account, no task or goal names. You can change your mind anytime in Account.',
-      'Si quieres, WAY envía estadísticas de uso anónimas: qué funciones usas, no lo que escribes. Sin cuenta, sin nombres de tareas u objetivos. Puedes cambiar de idea cuando quieras en Cuenta.',
-      "Si tu veux, WAY envoie des statistiques d'utilisation anonymes : les fonctions que tu utilises, pas ce que tu écris. Pas de compte, pas de noms de tâches ni d'objectifs. Tu peux changer d'avis à tout moment dans Compte.");
+      'Sapere quali funzioni usi ci dice cosa migliorare.',
+      'Knowing which features you use tells us what to improve.',
+      'Saber qué funciones usas nos dice qué mejorar.',
+      'Savoir quelles fonctions tu utilises nous dit quoi améliorer.');
+  String get statsSheetBody => _p(
+      'Sapere quali funzioni usi ci dice cosa migliorare. Mai nomi di task, valori o chi sei.',
+      'Knowing which features you use tells us what to improve. Never task names, values or who you are.',
+      'Saber qué funciones usas nos dice qué mejorar. Nunca nombres de tareas, valores ni quién eres.',
+      'Savoir quelles fonctions tu utilises nous dit quoi améliorer. Jamais de noms de tâches, de valeurs ni qui tu es.');
   String get obStatsYes =>
-      _p('Sì, condividi', 'Yes, share', 'Sí, compartir', 'Oui, partager');
+      _p('Sì, volentieri', 'Yes, sure', 'Sí, claro', 'Oui, volontiers');
   String get obStatsNo =>
       _p('No, grazie', 'No, thanks', 'No, gracias', 'Non merci');
+  String get obStatsLater => _p('Puoi cambiare idea quando vuoi da Account.',
+      'You can change your mind anytime in Account.',
+      'Puedes cambiar de idea cuando quieras en Cuenta.',
+      "Tu peux changer d'avis à tout moment dans Compte.");
+  String get statsSentHead => _p('Inviato:', 'Sent:', 'Se envía:', 'Envoyé :');
+  String get statsSentBody => _p(
+      "quali funzioni e schermate apri, versione dell'app",
+      'which features and screens you open, app version',
+      'qué funciones y pantallas abres, versión de la app',
+      "les fonctions et écrans que tu ouvres, version de l'app");
+  String get statsNeverHead => _p('Mai:', 'Never:', 'Nunca:', 'Jamais :');
+  String get statsNeverBody => _p(
+      'nomi di task e obiettivi, i tuoi valori, chi sei',
+      'task and goal names, your values, who you are',
+      'nombres de tareas y objetivos, tus valores, quién eres',
+      "noms de tâches et d'objectifs, tes valeurs, qui tu es");
+  String get statsDetailsLink => _p('Cosa raccogliamo nel dettaglio',
+      'What we collect, in detail', 'Qué recogemos, en detalle',
+      'Ce que nous collectons, en détail');
+  String get statsDetailsTitle => _p("Statistiche d'uso",
+      'Usage statistics', 'Estadísticas de uso', "Statistiques d'utilisation");
+  String get statsDetailsWhatHead =>
+      _p('Cosa raccogliamo', 'What we collect', 'Qué recogemos', 'Ce que nous collectons');
+  String get statsDetailsWhatBody => _p(
+      "Quali funzioni e schermate usi (task creata o completata, level up, obiettivo creato, apertura dell'app), con dettagli tecnici come il tipo di task o un conteggio. Versione dell'app, sistema, modello del telefono, lingua e paese approssimativo. Un identificativo casuale creato sul telefono, non legato a te.",
+      'Which features and screens you use (task created or completed, level up, goal created, app opened), with technical details such as the task type or a count. App version, system, phone model, language and approximate country. A random identifier made on your phone, not tied to you.',
+      'Qué funciones y pantallas usas (tarea creada o completada, subida de nivel, objetivo creado, apertura de la app), con detalles técnicos como el tipo de tarea o un recuento. Versión de la app, sistema, modelo del teléfono, idioma y país aproximado. Un identificador aleatorio creado en el teléfono, no ligado a ti.',
+      "Les fonctions et écrans que tu utilises (tâche créée ou terminée, montée de niveau, objectif créé, ouverture de l'app), avec des détails techniques comme le type de tâche ou un nombre. Version de l'app, système, modèle du téléphone, langue et pays approximatif. Un identifiant aléatoire créé sur le téléphone, non lié à toi.");
+  String get statsDetailsNeverHead =>
+      _p('Cosa mai', 'What never', 'Lo que nunca', 'Ce qui jamais');
+  String get statsDetailsNeverBody => _p(
+      "Nomi o contenuti di task, obiettivi e ambienti, i tuoi valori, il nome del profilo, la posizione precisa, registrazioni dello schermo.",
+      'Names or contents of tasks, goals and places, your values, your profile name, your precise location, screen recordings.',
+      'Nombres o contenidos de tareas, objetivos y ambientes, tus valores, el nombre del perfil, la ubicación precisa, grabaciones de pantalla.',
+      "Noms ou contenus des tâches, objectifs et lieux, tes valeurs, le nom du profil, la position précise, des enregistrements d'écran.");
+  String get statsDetailsWhoHead =>
+      _p('Dove finiscono', 'Where it goes', 'A dónde van', 'Où elles vont');
+  String get statsDetailsWhoBody => _p(
+      'Su PostHog, nel suo cloud europeo (Francoforte), per al massimo 12 mesi.',
+      "To PostHog, on its European cloud (Frankfurt), for at most 12 months.",
+      'A PostHog, en su nube europea (Fráncfort), durante 12 meses como máximo.',
+      'Chez PostHog, sur son cloud européen (Francfort), pendant 12 mois au maximum.');
+  String get statsDetailsStopHead =>
+      _p('Come smettere', 'How to stop', 'Cómo parar', 'Comment arrêter');
+  String get statsDetailsStopBody => _p(
+      "Dall'interruttore in Account, quando vuoi. Spegnendolo l'app smette di inviare e cancella l'identificativo dal telefono.",
+      'With the switch in Account, whenever you like. Turning it off stops sending and deletes the identifier from your phone.',
+      'Con el interruptor en Cuenta, cuando quieras. Al apagarlo la app deja de enviar y borra el identificador del teléfono.',
+      "Avec l'interrupteur dans Compte, quand tu veux. En le coupant, l'app arrête d'envoyer et efface l'identifiant du téléphone.");
+  String get statsDetailsPolicy => _p(
+      'Informativa completa: way-app.it/privacy',
+      'Full policy: way-app.it/privacy',
+      'Política completa: way-app.it/privacy',
+      'Politique complète : way-app.it/privacy');
   String get addTaskToEnv => _p('Aggiungi task', 'Add task', 'Añadir tarea',
       'Ajouter une tâche');
   String get noAddableTasks => _p('Nessuna task da aggiungere.',
