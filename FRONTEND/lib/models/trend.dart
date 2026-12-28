@@ -36,55 +36,6 @@ class TrendCompare {
       now == null || before == null ? null : now! - before!;
 }
 
-/// Giorni recenti confrontati quando lo storico sta tutto in una schermata.
-const int kTrendRecentDays = 14;
-
-/// Giorni minimi prima della finestra visibile perche' il confronto regga.
-const int kTrendMinBefore = 7;
-
-/// Riassunto dei giorni visibili nel grafico scorrevole.
-class VisibleTrend {
-  const VisibleTrend(this.now, this.compare, {this.beforeDays});
-
-  /// Media dei giorni visibili.
-  final double now;
-
-  /// Con [beforeDays]: i giorni visibili contro quelli subito prima. Senza:
-  /// le ultime due settimane contro le due prima (o nessun confronto).
-  final TrendCompare compare;
-  final int? beforeDays;
-}
-
-/// Riassume i giorni da [start] a [end] (inclusi) di [values], dal piu'
-/// vecchio al piu' recente. Li confronta con altrettanti giorni subito prima,
-/// o con quelli che ci sono se bastano. Con lo storico tutto a schermo prima
-/// non c'e' niente: allora dice come vanno le ultime due settimane.
-/// [lastIsToday]: l'ultimo valore e' oggi, ancora in corso, e resta fuori
-/// dalle medie se non e' l'unico.
-VisibleTrend visibleTrend(List<double> values, int start, int end,
-    {required bool lastIsToday}) {
-  final n = values.length;
-  final closed = lastIsToday ? n - 1 : n;
-  final to = end + 1 > closed && start < closed ? closed : end + 1;
-  final now = _mean(values.sublist(start, to))!;
-  final len = end - start + 1;
-  final before = start < len ? start : len;
-  if (before >= kTrendMinBefore) {
-    return VisibleTrend(
-        now, TrendCompare(now, _mean(values.sublist(start - before, start))),
-        beforeDays: before);
-  }
-  final cut = closed - kTrendRecentDays;
-  if (end == n - 1 && cut >= kTrendMinBefore) {
-    final from = cut - kTrendRecentDays;
-    return VisibleTrend(
-        now,
-        TrendCompare(_mean(values.sublist(cut, closed)),
-            _mean(values.sublist(from < 0 ? 0 : from, cut))));
-  }
-  return VisibleTrend(now, TrendCompare(now, null));
-}
-
 /// Media in un ambiente dentro il periodo.
 class EnvAverage {
   const EnvAverage(this.id, this.name, this.value, this.days);

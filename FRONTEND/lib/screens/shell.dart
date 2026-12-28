@@ -197,7 +197,10 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     }
     final s = context.s;
     final list = <ProgressAlert>[
-      if (prev != null) ...ProgressAlerts.records(prev, next, s),
+      if (prev != null) ...[
+        ...alerts.average(prev, next, s),
+        ...ProgressAlerts.records(prev, next, s),
+      ],
       ...alerts.trend(next, s),
     ];
     final fx = ref.read(fxProvider);

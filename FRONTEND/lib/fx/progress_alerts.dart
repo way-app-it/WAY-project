@@ -1,13 +1,16 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/dates.dart';
 import '../l10n/strings.dart';
 import '../models/app_data.dart';
+import '../models/day_rating.dart';
 import '../models/models.dart';
 import '../models/sabus_scoring.dart';
+import '../widgets/trend_parts.dart' show trendNum;
 import 'fx_controller.dart';
 
 /// Che effetto deve fare un avviso: decide la vibrazione.
@@ -53,6 +56,9 @@ class ProgressAlerts {
   ProgressAlerts(this._prefs) : _base = _Baseline.fromJson(_prefs.getString(_key));
 
   static const _key = 'way.progressBaseline';
+
+  /// Ultimo giorno in cui si e' annunciato il sorpasso della media.
+  static const _averageKey = 'way.averageBeaten';
 
   /// Variazione minima della ruggine d'ambiente (quota di bonus in pausa)
   /// per meritare un avviso: sotto e' rumore del giorno.
@@ -157,6 +163,29 @@ class ProgressAlerts {
           scope, rustMoved ? rust : b.rust, bonusMoved ? bonus : b.bonus));
     }
     return out;
+  }
+
+  /// Il sorpasso della media recente, una volta al giorno: togliere e
+  /// rimettere una spunta non lo ripete.
+  List<ProgressAlert> average(AppData prev, AppData next, S s) {
+    final tk = Dates.key(Dates.today());
+    if (_prefs.getString(_averageKey) == tk) return const [];
+    // Solo dopo un gesto: cambiare ambiente sposta i punti da solo.
+    if (mapEquals(prev.log[tk], next.log[tk])) return const [];
+    final b = next.averageGoal();
+    if (b == null || !b.beaten) return const [];
+    final before = prev.dayTotalPoints(Dates.today());
+    if (before == null || before > b.average) return const [];
+    _prefs.setString(_averageKey, tk);
+    return [
+      ProgressAlert(
+        FxNotification(
+          title: s.alertAverageBeaten,
+          sub: s.alertAverageBeatenSub(trendNum(b.points), trendNum(b.average)),
+        ),
+        AlertTone.up,
+      ),
+    ];
   }
 
   /// Record storici superati da [prev] a [next]: punteggio del giorno, task
