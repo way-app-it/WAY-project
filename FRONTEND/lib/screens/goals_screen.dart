@@ -946,8 +946,8 @@ class TrackerScreen extends ConsumerWidget {
           Text(
               tr(
                   context,
-                  'Basta una rilevazione a settimana, anche se non è cambiato niente. La domenica vale il 2% del punteggio.',
-                  'One reading a week is enough, even if nothing changed. On Sunday it’s worth 2% of the score.'),
+                  'Una rilevazione a settimana basta. Se non è cambiato niente, dillo: conta anche quello. Di domenica il tracking completo vale il 2% del punteggio del giorno.',
+                  'One reading a week is enough. If nothing changed, say so: that counts too. On Sunday a complete tracking is worth 2% of the day’s score.'),
               style: WayFonts.ui(size: 13, color: c.inkSoft)),
           const SizedBox(height: 16),
           if (goals.isEmpty)

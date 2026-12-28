@@ -1676,10 +1676,10 @@ class S {
       'Create a variant for $place', 'Crear una variante para $place',
       'Créer une variante pour $place');
   String get variantCreated => _p(
-      'Variante creata: puoi modificarla per 12 ore',
-      'Variant created: you can edit it for 12 hours',
-      'Variante creada: puedes editarla durante 12 horas',
-      'Variante créée : modifiable pendant 12 heures');
+      'Variante creata: nome, orario e requisiti si possono sistemare per 12 ore',
+      'Variant created: name, time and requirements can be adjusted for 12 hours',
+      'Variante creada: nombre, horario y requisitos se pueden ajustar durante 12 horas',
+      'Variante créée : nom, horaire et exigences modifiables pendant 12 heures');
   String addedToPlace(String name, String place) => _p('$name ora è in $place',
       '$name is now in $place', '$name ahora está en $place',
       '$name est maintenant dans $place');
@@ -1704,14 +1704,14 @@ class S {
       'Linked as a variant', 'Vinculada como variante', 'Liée comme variante');
   /// Dopo un collegamento che lascia piu' varianti nello stesso posto.
   String get variantLinkedOverlap => _p(
-      'Varianti collegate: in ogni ambiente ne vale una sola',
-      'Variants linked: only one counts in each place',
-      'Variantes vinculadas: en cada entorno solo cuenta una',
-      'Variantes liées : une seule compte par lieu');
+      'Varianti collegate: dove ce n\'è più di una ne vale una sola',
+      'Variants linked: where there is more than one, only one counts',
+      'Variantes vinculadas: donde hay más de una, solo cuenta una',
+      'Variantes liées : là où il y en a plusieurs, une seule compte');
   String variantReplaced(String name, int level, String old, int oldLevel) => _p(
-      '«$name» (LV$level) sostituisce «$old» (LV$oldLevel)',
-      '“$name” (LV$level) replaces “$old” (LV$oldLevel)',
-      '«$name» (LV$level) sustituye a «$old» (LV$oldLevel)',
+      '"$name" (LV$level) prende il posto di "$old" (LV$oldLevel)',
+      '"$name" (LV$level) takes the place of "$old" (LV$oldLevel)',
+      '"$name" (LV$level) ocupa el lugar de "$old" (LV$oldLevel)',
       '« $name » (LV$level) remplace « $old » (LV$oldLevel)');
   String variantCovered(String name, int level) => _p(
       'In pausa: qui vale "$name" (LV$level)',
@@ -1729,15 +1729,13 @@ class S {
       'Ya hecha hoy con "$name" (LV$level)',
       'Déjà faite aujourd\'hui avec « $name » (LV$level)');
   String variantCoversCore(String name, int level) => _p(
-      'Sostituisce «$name» (LV$level) del Core',
-      'Replaces “$name” (LV$level) from the Core',
-      'Sustituye a «$name» (LV$level) del Core',
-      'Remplace « $name » (LV$level) du Core');
-  String get variantUnlinked => _p(
-      'Ora è una task separata',
-      'Now a separate task',
-      'Ahora es una tarea independiente',
-      'C’est maintenant une tâche à part');
+      'Al posto di "$name" (LV$level) della Core Session',
+      'Instead of "$name" (LV$level) from the Core Session',
+      'En lugar de "$name" (LV$level) de la Core Session',
+      'À la place de « $name » (LV$level) de la Core Session');
+  String get variantUnlinked => _p('Ora è una task a sé',
+      'Now a task of its own', 'Ahora es una tarea independiente',
+      'C\'est maintenant une tâche à part');
   String get noPlaceShort => _p(
       'nessun ambiente',
       'no place',
@@ -1985,17 +1983,26 @@ class S {
   String get editTask =>
       _p('Modifica task', 'Edit task', 'Editar tarea', 'Modifier la tâche');
   String get conditionsLocked => _p(
-      'Requisiti, orari e tipo cambiano al prossimo level up. Nome e icona quando vuoi.',
-      'Requirements, times and type change at the next level up. Name and icon anytime.',
-      'Requisitos, horarios y tipo cambian en la próxima subida de nivel. Nombre e icono, cuando quieras.',
-      'Exigences, horaires et type changent au prochain niveau. Nom et icône quand tu veux.');
+      'Requisiti, orari e tipo sono fermi: cambiano al prossimo level up. '
+          'Nome e icona si cambiano sempre.',
+      'Requirements, times and type are locked: they change at the next '
+          'level up. Name and icon can be changed anytime.',
+      'Requisitos, horarios y tipo están fijos: cambian en la próxima subida '
+          'de nivel. El nombre y el icono se cambian siempre.',
+      'Exigences, horaires et type sont figés : ils changent au prochain '
+          'niveau. Le nom et l’icône se changent à tout moment.');
 
   /// Editor fuori dalle 12 ore, per le task di cui si cambiano giorni e orari.
   String get scheduleFromTomorrow => _p(
-      'Giorni e orari cambiano da domani. Requisiti e tipo al prossimo level up.',
-      'Days and times change from tomorrow. Requirements and type at the next level up.',
-      'Días y horarios cambian desde mañana. Requisitos y tipo, en la próxima subida de nivel.',
-      'Jours et horaires changent dès demain. Exigences et type au prochain niveau.');
+      'Giorni e orari si cambiano quando vuoi: la modifica vale da domani. '
+          'Requisiti e tipo cambiano al prossimo level up.',
+      'You can change days and times whenever you like: the change starts '
+          'tomorrow. Requirements and type change at the next level up.',
+      'Los días y horarios se cambian cuando quieras: el cambio vale desde '
+          'mañana. Los requisitos y el tipo cambian en la próxima subida de '
+          'nivel.',
+      'Les jours et horaires se changent quand tu veux : le changement vaut '
+          'dès demain. Les exigences et le type changent au prochain niveau.');
   String get scheduleSaved => _p('Giorni e orari cambiano da domani',
       'Days and times change from tomorrow',
       'Los días y horarios cambian desde mañana',
