@@ -226,7 +226,8 @@ class BonusPill extends ConsumerWidget {
     final paused = (data.dayBonusPaused(today) * 100).round();
     final on = active > 0;
     return Semantics(
-      label: context.s.bonusState(active, paused),
+      label: context.s.bonusState(
+          active, paused >= 1 ? (data.dayRustLoss(today) * 100).round() : 0),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 6, 10, 6),

@@ -31,7 +31,11 @@ enum GoalMood {
 typedef TaskEnergy = ({Task task, double points, double share, double health});
 
 /// Quota del valore giornaliero massimo data dalla task Tracking (domenica).
-const double trackingShare = 0.02;
+/// Si aggiunge al punteggio: non entra nei punti previsti del giorno.
+const double trackingShare = 0.08;
+
+/// [trackingShare] nei testi, es. "8%".
+final String trackingShareLabel = '${(trackingShare * 100).round()}%';
 
 /// Letture derivate degli obiettivi. Niente stato proprio: tutto si ricava
 /// dagli obiettivi salvati, dal log e dalle task.
@@ -230,8 +234,8 @@ extension GoalEngine on AppData {
     return _goalsLiveOn(d).every((g) => goalTrackedInWeek(g, m, until: d));
   }
 
-  /// Punti della task Tracking: 2% del valore giornaliero massimo (punti
-  /// previsti del giorno), nella base e non nel bonus.
+  /// Punti della task Tracking: [trackingShare] del valore giornaliero massimo
+  /// (punti previsti del giorno), nella base e non nel bonus.
   double trackingPoints(DateTime d) =>
       trackingDoneOn(d) ? trackingShare * expectedPointsFor(d) : 0;
 

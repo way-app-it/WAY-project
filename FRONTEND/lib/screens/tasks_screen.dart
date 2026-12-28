@@ -147,7 +147,11 @@ class _VariantChip extends ConsumerWidget {
           borderRadius: BorderRadius.circular(9),
         ),
         child: Text(
-          '${task.name} · $where · LV${task.level}',
+          [
+            task.name,
+            where,
+            if (task.shownLevel case final level?) 'LV$level',
+          ].join(' · '),
           style: WayFonts.ui(
             size: 11.5,
             weight: selected ? FontWeight.w600 : FontWeight.w400,

@@ -240,6 +240,7 @@ void main() {
     ShareStyle style() =>
         tester.widget<ShareCard>(find.byType(ShareCard)).style;
     expect(style(), ShareStyle.scene); // lo stile iniziale
+    expect(find.text('Foto'), findsNothing);
     await tester.tap(find.text('Neon'));
     await tester.pump();
     expect(style(), ShareStyle.neon);
@@ -294,7 +295,10 @@ void main() {
           AnimatedBuilder(
             animation: fx,
             builder: (_, __) => Stack(children: [
-              RewardCardView(card: fx.card, onShare: (x) => shared = x),
+              RewardCardView(
+                  card: fx.card,
+                  onDismiss: fx.dismissCard,
+                  onShare: (x) => shared = x),
             ]),
           ),
         ]),
@@ -305,6 +309,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.tapAt(tester.getCenter(find.text('senza')));
     expect(below, 1); // come prima: il tocco passa sotto
+    expect(fx.card, isNull); // e intanto il cartellino si toglie
+    await tester.pump(const Duration(seconds: 1));
     fx.showCard(FxCard(
         kind: FxCardKind.level,
         eyebrow: 'e',
@@ -312,13 +318,41 @@ void main() {
         toLevel: 'LV2',
         share: m));
     await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 2)); // piu' dei 2,2 s normali
     await tester.tap(find.text('Condividi'));
     expect(shared, m);
     expect(below, 1);
-    await tester.pump(const Duration(seconds: 2));
+    expect(fx.card, isNotNull); // premere il tasto non conta come "fuori"
+    await tester.pump(const Duration(seconds: 1));
+    expect(fx.card, isNull); // si chiude da solo entro 4 secondi
+
+    // Un tocco sullo sfondo lo chiude subito, senza arrivare a cio' che copre.
+    shared = null;
+    fx.showCard(FxCard(
+        kind: FxCardKind.level,
+        eyebrow: 'e',
+        title: 'fuori',
+        toLevel: 'LV2',
+        share: m));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pump();
     expect(fx.card, isNull);
+    expect(find.text('fuori'), findsNothing);
+    expect(below, 1);
+    expect(shared, isNull);
+    await tester.tapAt(const Offset(20, 20));
+    expect(below, 2); // chiuso il cartellino, lo sfondo torna toccabile
     await tester.pumpWidget(const SizedBox());
     fx.dispose();
+  });
+
+  testWidgets('cartellino mai comparso: la chiusura non da\' errori',
+      (tester) async {
+    final c = await _container(_data([_task('a')]));
+    await tester.pumpWidget(
+        _wrap(c, const Stack(children: [RewardCardView(card: null)])));
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
   });
 }

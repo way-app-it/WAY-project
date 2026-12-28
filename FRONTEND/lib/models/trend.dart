@@ -78,25 +78,32 @@ class HabitTrend {
   bool get isNumber => task.kind == TaskKind.measure;
 }
 
-/// Quanto una task porta (o toglie) al bonus di oggi, in punti percentuali
-/// interi: le righe sommano esattamente al totale mostrato.
+/// La parte di una task nel bonus di oggi, in interi che sommano esattamente
+/// al totale mostrato: punti di bonus se lo porta, % del bonus guadagnato se
+/// lo toglie con la ruggine.
 class BonusPart {
-  const BonusPart(this.task, this.points);
+  const BonusPart(this.task, this.value);
   final Task task;
-  final int points;
+  final int value;
 }
 
-/// Il bonus di oggi scomposto: guadagnato = attivo + in pausa.
+/// Il bonus di oggi scomposto: guadagnato = attivo + in pausa. La ruggine
+/// agisce come percentuale ([rustPct]) del guadagnato.
 class BonusBreakdown {
   const BonusBreakdown({
     required this.active,
     required this.paused,
+    required this.rustLoss,
     required this.carriers,
     required this.brakes,
   });
 
   final int active, paused;
   int get earned => active + paused;
+
+  /// Quota del guadagnato tolta dalla ruggine ([SabusScoring.dayRustLoss]).
+  final double rustLoss;
+  int get rustPct => (rustLoss * 100).round();
   final List<BonusPart> carriers, brakes;
 }
 
@@ -321,20 +328,22 @@ extension TrendStats on AppData {
 
   /// Il bonus di [day] scomposto per task. La curva e la ruggine agiscono sul
   /// totale, quindi il guadagnato si divide secondo [bonusDistribution] e la
-  /// parte in pausa secondo [rustDistribution].
+  /// percentuale tolta dalla ruggine secondo [rustDistribution].
   BonusBreakdown bonusBreakdown(DateTime day) {
     final active = (dayBonusEffective(day) * 100).round();
     final paused = (dayBonusPaused(day) * 100).round();
+    final rustLoss = dayRustLoss(day);
     final plus = bonusDistribution(day);
     final minus = [
       for (final e in rustDistribution())
         if (e.impact > 0) e,
     ];
     final up = apportion(active + paused, [for (final e in plus) e.share]);
-    final down = apportion(paused, [for (final e in minus) e.share]);
+    final down = apportion((rustLoss * 100).round(), [for (final e in minus) e.share]);
     return BonusBreakdown(
       active: active,
       paused: paused,
+      rustLoss: rustLoss,
       carriers: [
         for (var i = 0; i < plus.length; i++)
           if (up[i] > 0) BonusPart(plus[i].task, up[i]),

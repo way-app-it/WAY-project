@@ -305,7 +305,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
         ],
-        // Task Tracking della domenica (obiettivi): 2% del punteggio.
+        // Task Tracking della domenica (obiettivi).
         if (data.trackingDueOn(today)) ...[
           TrackingCard(pending: data.goalsToTrack.length),
           const SizedBox(height: 16),
@@ -518,11 +518,11 @@ class _TodayCard extends StatelessWidget {
           ),
         ],
           ),
-          if (week.length > 1) ...[
+          if (recent.length > 1) ...[
             const SizedBox(height: 14),
             Container(height: 1, color: c.line),
             const SizedBox(height: 6),
-            WeekGlance(points: week, onTap: onOpenTrend),
+            WeekGlance(points: recent, onTap: onOpenTrend),
           ],
         ],
       ),
@@ -1106,7 +1106,7 @@ Widget _cardIcon(BuildContext context, AppData data, Task task, {Color? fg}) {
   );
 }
 
-/// Riga identita': nome prominente + livello (+ eventuale valore/target).
+/// Riga identita': nome prominente + livello, se ne ha uno (+ eventuale valore/target).
 Widget _nameRow(BuildContext context, Task task, {String? trailing, bool dim = false}) {
   final c = context.c;
   return Row(children: [
@@ -1122,8 +1122,10 @@ Widget _nameRow(BuildContext context, Task task, {String? trailing, bool dim = f
     ),
     const SizedBox(width: 7),
     RustDot(task: task),
-    const SizedBox(width: 7),
-    Text('LV${task.level}', style: WayFonts.mono(size: 10, color: c.inkFaint)),
+    if (task.shownLevel case final level?) ...[
+      const SizedBox(width: 7),
+      Text('LV$level', style: WayFonts.mono(size: 10, color: c.inkFaint)),
+    ],
     if (trailing != null) ...[
       const SizedBox(width: 7),
       Text(trailing, style: WayFonts.mono(size: 10, color: c.inkFaint)),

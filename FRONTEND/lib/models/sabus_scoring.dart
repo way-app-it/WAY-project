@@ -122,8 +122,8 @@ extension SabusScoring on AppData {
   // PIU' un segnale di margine dove si puo' misurare.
   static const double earlyOverTarget = 1.5; // number: almeno +50% sul target
   static const double earlyWindowShare = 0.3; // a orario: entro il primo 30% della finestra
-  // Ruggine che sblocca la review (salute al 40%): da pulita sono 3 mancate di
-  // fila (0,30 -> 0,51 -> 0,66) oppure 5 giorni alternando no e si', perche'
+  // Ruggine che sblocca la review (salute al 40%): da pulita e senza una serie
+  // alle spalle ([rustShield]) sono 3 mancate di fila (0,30 -> 0,51 -> 0,66) oppure 5 giorni alternando no e si', perche'
   // una riuscita isolata non ripara ([rustRepairRun]).
   static const double reviewRust = 0.6;
 
@@ -142,6 +142,12 @@ extension SabusScoring on AppData {
   // fino a [rustClauseAgeCap] livelli. I pesi si sommano.
   static const double rustClauseAgeK = 0.5;
   static const int rustClauseAgeCap = 4;
+  // La serie protegge: una mancata dopo una serie lunga pesa meno. Il peso
+  // (requisiti compresi) si dimezza a [rustShieldHalfDays] giorni oltre i
+  // primi [rustShieldFrom], e non scende sotto [rustShieldFloor].
+  static const int rustShieldFrom = 3; // come il bonus: sotto le 3 di fila non e' una serie
+  static const double rustShieldHalfDays = 7;
+  static const double rustShieldFloor = 0.25; // una mancata si vede sempre
   static const double rustRepairK = 0.3; // riparazione lineare per occorrenza riuscita
   static const int rustRepairRun = 2; // completamenti CONSECUTIVI prima che la riparazione parta
   static const int rustWindowDays = 60; // finestra di fold dello storico
@@ -926,7 +932,7 @@ extension SabusScoring on AppData {
     for (final t in tasksInScopeOn(day)) {
       sum += taskDayEarned(t, day);
     }
-    // Task Tracking della domenica: 2% del valore giornaliero massimo.
+    // Task Tracking della domenica: [trackingShare] dei punti previsti.
     return sum + trackingPoints(day);
   }
 
@@ -1124,6 +1130,14 @@ extension SabusScoring on AppData {
   double dayBonusPaused(DateTime day) => math.max(
       0, dayBonusFraction(day) - _bonusBeforeRust(day) * bonusHealthOn(day));
 
+  /// Quota [0,1] del bonus guadagnato che la ruggine toglie. A parita' di
+  /// ruggine non cambia quando il bonus cresce (solo il margine oltre
+  /// [bonusCap] la riduce). Senza bonus e' la quota che toglierebbe.
+  double dayRustLoss(DateTime day) {
+    final full = dayBonusFraction(day);
+    return full > 0 ? dayBonusPaused(day) / full : 1 - bonusHealthOn(day);
+  }
+
   /// % del giorno da sigillare dati i punti base: base * (1 + bonus effettivo)
   /// / attesi. Unica formula, usata da anello, grafico, review e chiusura.
   int sealPct(DateTime day, double base) {
@@ -1242,6 +1256,19 @@ extension SabusScoring on AppData {
   static double clauseWeight(int age) =>
       1 + rustClauseAgeK * age.clamp(0, rustClauseAgeCap);
 
+  /// Quanto pesa una mancata in [day] dopo [run] riuscite di fila: 1 = tutta,
+  /// fino a [rustShieldFloor] dopo una serie lunga. La serie qui e' quella
+  /// REALE (gli esiti in fila), non [derivedStreak], che riparte a ogni level
+  /// up: salire di livello non deve togliere la protezione guadagnata. In
+  /// giorni ([streakDays]), cosi' vale uguale per ogni frequenza. Chi sbaglia
+  /// spesso non ha serie da spendere: per lui non cambia nulla.
+  double rustShield(Task t, DateTime day, int run) {
+    if (run < rustShieldFrom) return 1;
+    final over = math.max(0.0, streakDays(t, day, run) - rustShieldFrom);
+    return math.max(
+        rustShieldFloor, rustShieldHalfDays / (rustShieldHalfDays + over));
+  }
+
   /// Gravita' di un'occorrenza mancata: 1 per tutte le task, tranne il
   /// mantenimento, dove e' la somma dei pesi dei requisiti violati (piu'
   /// requisiti = piu' ruggine; quelli dei livelli bassi pesano di piu').
@@ -1333,8 +1360,8 @@ extension SabusScoring on AppData {
             r = (r - rustRepairK * repairBoost(t, day)).clamp(0.0, 1.0);
           }
         } else {
+          r = rustGrow(r, missSeverity(t, day) * rustShield(t, day, run));
           run = 0;
-          r = rustGrow(r, missSeverity(t, day));
         }
       }
       day = Dates.addDays(day, 1);
@@ -1364,7 +1391,8 @@ extension SabusScoring on AppData {
         scheduledOn(t, today) &&
         !taskCounts(t, today) &&
         windowPassedToday(t)) {
-      r = rustGrow(r, missSeverity(t, today));
+      r = rustGrow(r,
+          missSeverity(t, today) * rustShield(t, today, _shieldRunBefore(t, today)));
     }
     return r.clamp(0.0, 1.0);
   }
@@ -1385,16 +1413,28 @@ extension SabusScoring on AppData {
 
   /// Riuscite consecutive che finiscono il giorno prima di [day] (i giorni
   /// neutri non spezzano la serie).
-  int _runBefore(Task t, DateTime day) {
+  int _runBefore(Task t, DateTime day, {DateTime? from}) {
     var run = 0;
     var d = Dates.addDays(day, -1);
     for (var i = 0; i < rustWindowDays; i++) {
+      if (from != null && d.isBefore(from)) break;
       final o = _rustOutcome(t, d);
       if (o == false) break;
       if (o == true) run++;
       d = Dates.addDays(d, -1);
     }
     return run;
+  }
+
+  /// Come [_runBefore], ma conta solo dall'ultima review in poi, come il fold
+  /// ([_foldRustUpTo]): oggi e domani la stessa mancata pesa uguale.
+  int _shieldRunBefore(Task t, DateTime day) {
+    DateTime? anchor;
+    for (final a in [...t.rustResets, if (t.rustSince != null) t.rustSince!]) {
+      final d = Dates.dayOf(a);
+      if (!d.isAfter(day) && (anchor == null || d.isAfter(anchor))) anchor = d;
+    }
+    return _runBefore(t, day, from: anchor);
   }
 
   double taskHealth(Task t) => 1 - derivedRust(t);

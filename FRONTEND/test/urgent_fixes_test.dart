@@ -17,6 +17,7 @@ import 'package:way/services/notifications.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
 import 'package:way/widgets/common.dart';
+import 'package:way/widgets/task_strip.dart';
 
 // Problemi urgenti (P0) della revisione UI/UX.
 
@@ -231,6 +232,33 @@ void main() {
       expect(find.text('Archivia'), findsOneWidget);
       expect(find.text('Ricaduta'), findsOneWidget);
       await _settle(tester);
+    });
+
+    testWidgets('l\'astinenza non mostra il livello, le altre si\'',
+        (tester) async {
+      final home = HomeScreen(onOpenPlaces: () {}, onOpenTrend: () {});
+      for (final (t, levels) in [
+        (abst().copyWith(level: 2), findsNothing),
+        (_task(TaskKind.maintenance).copyWith(level: 2), findsWidgets),
+      ]) {
+        final c = await _container(_data(t, days: 5, value: 0));
+        c.read(homeFilterProvider.notifier).state = HomeFilter.tutte;
+        await _pump(
+            tester,
+            c,
+            Column(children: [
+              TaskStrip(task: t, progress: 0.5),
+              Expanded(child: home),
+            ]));
+        expect(find.text('Prova'), findsNWidgets(2));
+        expect(find.textContaining('LV2'), levels);
+        await _settle(tester);
+        await tester.pumpWidget(const SizedBox());
+      }
+      const s = S(AppLang.it);
+      expect(s.variantCovered('Prova', abst().shownLevel),
+          'In pausa: qui vale "Prova"');
+      expect(s.variantCovered('Prova', 2), 'In pausa: qui vale "Prova" (LV2)');
     });
 
     test('con un obiettivo aperto non propone di archiviare', () async {

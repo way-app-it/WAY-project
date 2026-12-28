@@ -23,6 +23,7 @@ import 'goals_screen.dart';
 import 'habits_screen.dart';
 import 'share_screen.dart';
 import 'trend_screen.dart';
+import '../widgets/analytics_consent.dart';
 
 /// Permette al tutorial di cambiare schermata senza passare per il
 /// contesto: le sue tappe vivono fuori dall'albero delle pagine.
@@ -151,7 +152,11 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     // Bentornato dopo una pausa per inattivita' (spec 16).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !ref.read(tutorialActiveProvider)) {
-        showWelcomeBack(context, ref);
+        // Chi aveva gia' WAY prima del passo sul consenso: una volta sola,
+        // dopo l'eventuale bentornato (mai due fogli insieme).
+        showWelcomeBack(context, ref).then((_) {
+          if (mounted) maybeAskAnalyticsConsent(context, ref);
+        });
       }
       // Ruggine e bonus cambiati da quando l'app era chiusa.
       _checkProgress(null, ref.read(appProvider));
@@ -308,7 +313,15 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         ],
       ),
       bottomNavigationBar:
-          onboardingFull ? null : _TabBar(index: _index, onTap: goTo),
+          onboardingFull
+              ? null
+              // Anche la barra e' "fuori" dal cartellino: toccarla lo chiude.
+              : Listener(
+                  onPointerDown: (_) {
+                    if (fx.card != null) fx.dismissCard();
+                  },
+                  child: _TabBar(index: _index, onTap: goTo),
+                ),
     );
   }
 }

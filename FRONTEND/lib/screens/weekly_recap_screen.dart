@@ -97,13 +97,13 @@ class _WeeklyRecapScreenState extends ConsumerState<WeeklyRecapScreen> {
     if (weakest != null) {
       tip = tr(
           context,
-          '“${weakest.name}” è la task più arrugginita dei tuoi obiettivi: ripartire da lì sblocca il resto.',
-          '“${weakest.name}” is the rustiest task of your goals: restarting there unlocks the rest.');
+          '“${weakest.name}” è la più arrugginita: riparti da lì.',
+          '“${weakest.name}” is the rustiest: start there.');
     } else if (rusted.isNotEmpty) {
       tip = tr(
           context,
-          '“${rusted.first.task.name}” si è arrugginita questa settimana: due completamenti di fila iniziano a ripararla.',
-          '“${rusted.first.task.name}” got rusty this week: two completions in a row start repairing it.');
+          '“${rusted.first.task.name}” si è arrugginita: falla due volte di fila per iniziare a pulirla.',
+          '“${rusted.first.task.name}” got rusty: do it twice in a row to start clearing it.');
     }
 
     int nextStreak(int s) =>
@@ -185,7 +185,7 @@ class _WeeklyRecapScreenState extends ConsumerState<WeeklyRecapScreen> {
               Text(
                   tr(
                       context,
-                      'Settimana tranquilla: nessun level up, nessuna ruggine nuova.',
+                      'Settimana tranquilla: niente level up, niente ruggine.',
                       'A quiet week: no level ups, no new rust.'),
                   style: WayFonts.ui(size: 13, color: c.inkFaint)),
             for (final t in levelUps)

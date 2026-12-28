@@ -10,6 +10,7 @@ import '../services/analytics.dart';
 import '../state/providers.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
+import '../widgets/analytics_consent.dart';
 
 /// Onboarding del primo utilizzo, orientato alla retention.
 ///
@@ -328,18 +329,39 @@ class _WelcomeFlowState extends ConsumerState<_WelcomeFlow> {
     );
   }
 
-  /// Consenso esplicito (opt-in): rifiutare costa un tocco, come accettare,
-  /// e la scelta si cambia quando si vuole da Account.
+  /// Consenso esplicito (opt-in): "no" e "si'" identici e affiancati, cosa
+  /// parte e cosa no a colpo d'occhio, dettagli a un tocco.
   Widget _stats(WayColors c) {
     final s = context.s;
-    return _Frame(
-      c: c,
-      kicker: s.obStatsKicker,
-      title: s.obStatsTitle,
-      body: s.obStatsBody,
-      hero: Icon(Icons.insights_rounded, size: 64, color: c.accent),
-      primary: _Btn(s.obStatsYes, () => _answerStats(true)),
-      secondary: _Btn(s.obStatsNo, () => _answerStats(false), ghost: true),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Spacer(),
+        Center(child: Icon(Icons.insights_rounded, size: 56, color: c.accent)),
+        const SizedBox(height: 22),
+        Text(s.obStatsKicker.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: WayFonts.mono(
+                size: 10, weight: FontWeight.w700, color: c.advice)),
+        const SizedBox(height: 10),
+        Text(s.obStatsTitle,
+            textAlign: TextAlign.center,
+            style: WayFonts.display(size: 25, color: c.ink)),
+        const SizedBox(height: 12),
+        Text(s.obStatsBody,
+            textAlign: TextAlign.center,
+            style: WayFonts.ui(size: 14.5, color: c.inkSoft, height: 1.5)),
+        const SizedBox(height: 18),
+        const ConsentSummary(),
+        const SizedBox(height: 4),
+        const ConsentDetailsLink(),
+        const Spacer(flex: 2),
+        ConsentChoice(onAnswer: _answerStats),
+        const SizedBox(height: 10),
+        Text(s.obStatsLater,
+            textAlign: TextAlign.center,
+            style: WayFonts.ui(size: 11.5, color: c.inkFaint)),
+      ],
     );
   }
 

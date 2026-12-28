@@ -211,10 +211,10 @@ void main() {
         t.copyWith(rust: t.id == 'task-socialita' ? .6 : t.rust),
     ]);
     final b = d.bonusBreakdown(Dates.today());
-    int sum(List<BonusPart> l) => l.fold(0, (a, e) => a + e.points);
+    int sum(List<BonusPart> l) => l.fold(0, (a, e) => a + e.value);
     expect(b.earned, greaterThan(0));
     expect(sum(b.carriers), b.earned);
-    expect(sum(b.brakes), b.paused);
+    expect(sum(b.brakes), b.rustPct);
     expect(b.brakes, isNotEmpty);
   });
 

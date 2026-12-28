@@ -10,7 +10,6 @@ import 'package:way/l10n/strings.dart';
 import 'package:way/models/app_data.dart';
 import 'package:way/models/models.dart';
 import 'package:way/screens/places_screen.dart';
-import 'package:way/screens/task_editor_screen.dart';
 import 'package:way/screens/task_wizard.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
@@ -122,7 +121,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5)); // toast e backup
   });
 
-  testWidgets('dall\'ambiente si modifica una task e si torna li\'',
+  testWidgets('dall\'ambiente si rinomina una task e si torna li\'',
       (tester) async {
     final c = await _open(
         tester,
@@ -134,12 +133,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nuotare'));
     await tester.pumpAndSettle();
-    expect(find.byType(TaskEditorScreen), findsOneWidget);
+    await tester.ensureVisible(find.text(_s.renameTask));
+    await tester.tap(find.text(_s.renameTask));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Nuotare 1 km');
     await tester.pump();
     await tester.tap(find.text(_s.save));
     await tester.pumpAndSettle();
-    expect(find.byType(TaskEditorScreen), findsNothing);
+    expect(find.text(_s.renameTask), findsNothing);
     expect(find.text('Nuotare 1 km'), findsOneWidget);
 
     await tester.tap(find.byTooltip(_s.removeFromEnv));

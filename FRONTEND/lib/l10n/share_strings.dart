@@ -15,7 +15,6 @@ extension ShareStrings on S {
   String get shareStyleNeon => 'Neon';
   String get shareStyleScene =>
       _t('Panorama', 'Landscape', 'Paisaje', 'Paysage');
-  String get shareStylePhoto => _t('Foto', 'Photo', 'Foto', 'Photo');
   String get shareShowName => _t('Mostra il nome', 'Show the name',
       'Mostrar el nombre', 'Afficher le nom');
   String get shareShowGoal => _t('Mostra nome e valori',
@@ -31,11 +30,6 @@ extension ShareStrings on S {
       'Anyone who gets the image will see it',
       'Lo verá quien reciba la imagen',
       'Visible par qui reçoit l’image');
-  String get sharePhotoFailed => _t(
-      'Non riesco ad aprire questa foto',
-      'Can’t open this photo',
-      'No se puede abrir esta foto',
-      'Impossible d’ouvrir cette photo');
 
   // --- immagine ---
   String get shareDayTitle => _t('Giornata completata', 'Day complete',

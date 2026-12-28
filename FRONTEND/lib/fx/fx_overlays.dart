@@ -136,10 +136,18 @@ class RewardCardView extends StatefulWidget {
 
 class _RewardCardViewState extends State<RewardCardView>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 14),
-  )..repeat();
+  late final AnimationController _drift;
+
+  @override
+  void initState() {
+    super.initState();
+    // Creato qui e non al primo uso: se nessun cartellino compare mai,
+    // nascerebbe dentro dispose, dove il contesto non e' piu' valido.
+    _drift = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 14),
+    )..repeat();
+  }
 
   @override
   void dispose() {
@@ -155,31 +163,44 @@ class _RewardCardViewState extends State<RewardCardView>
 
     final share = widget.onShare == null ? null : card?.share;
 
-    return Positioned.fill(
-      child: IgnorePointer(
-        // Senza tasto il cartellino non ruba mai il tocco a cio' che copre.
-        ignoring: share == null,
-        child: Center(
-          child: AnimatedSlide(
-            duration: const Duration(milliseconds: 420),
-            curve: Curves.easeOutCubic,
-            offset: Offset(0, visible ? 0.18 : 0.26),
-            child: AnimatedScale(
-              duration: const Duration(milliseconds: 460),
-              curve: Curves.easeOutBack,
-              scale: visible ? 1 : 0.82,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 260),
-                opacity: visible ? 1 : 0,
-                child: visible
-                    ? GestureDetector(
-                        onTap: widget.onDismiss,
-                        child: _card(context, c, card, share))
-                    : const SizedBox.shrink(),
-              ),
-            ),
+    final body = Center(
+      child: AnimatedSlide(
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+        offset: Offset(0, visible ? 0.18 : 0.26),
+        child: AnimatedScale(
+          duration: const Duration(milliseconds: 460),
+          curve: Curves.easeOutBack,
+          scale: visible ? 1 : 0.82,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 260),
+            opacity: visible ? 1 : 0,
+            child: visible
+                ? GestureDetector(
+                    onTap: widget.onDismiss,
+                    child: _card(context, c, card, share))
+                : const SizedBox.shrink(),
           ),
         ),
+      ),
+    );
+
+    return Positioned.fill(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Un tocco fuori chiude. Col tasto da premere il tocco si ferma
+          // qui, per non spuntare per sbaglio cio' che sta sotto; senza
+          // tasto il cartellino si toglie ma non ruba il tocco.
+          if (visible)
+            Listener(
+              behavior: share == null
+                  ? HitTestBehavior.translucent
+                  : HitTestBehavior.opaque,
+              onPointerDown: (_) => widget.onDismiss?.call(),
+            ),
+          IgnorePointer(ignoring: share == null, child: body),
+        ],
       ),
     );
   }
