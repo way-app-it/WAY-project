@@ -151,7 +151,7 @@ class FxController extends ChangeNotifier {
     });
   }
 
-  static const shareHold = Duration(milliseconds: 5000);
+  static const shareHold = Duration(milliseconds: 3500);
 
   void burst(FxBurst b) {
     _pending.add(b);
