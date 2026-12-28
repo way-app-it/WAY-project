@@ -165,6 +165,31 @@ Color _fromOklab(double lL, double la, double lb, double alpha) {
   );
 }
 
+/// Una tinta della linea e il suo significato.
+class LegendRow extends StatelessWidget {
+  const LegendRow({super.key, required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(children: [
+          Container(
+            width: 26,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(label, style: WayFonts.ui(size: 13, color: context.c.ink)),
+        ]),
+      );
+}
+
 /// Legenda dei colori del grafico (dentro il foglio info).
 class ChartLegend extends StatelessWidget {
   const ChartLegend({super.key});
@@ -173,21 +198,8 @@ class ChartLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final s = context.s;
-    Widget row(double bonus, String label) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(children: [
-            Container(
-              width: 26,
-              height: 6,
-              decoration: BoxDecoration(
-                color: chartColor(c, bonus),
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(label, style: WayFonts.ui(size: 13, color: c.ink)),
-          ]),
-        );
+    Widget row(double bonus, String label) =>
+        LegendRow(color: chartColor(c, bonus), label: label);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(
         height: 8,

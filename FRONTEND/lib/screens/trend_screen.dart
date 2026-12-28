@@ -20,8 +20,8 @@ import '../widgets/rust_bonus_card.dart';
 import '../widgets/trend_parts.dart';
 import 'habit_trend_screen.dart';
 
-/// I tre grafici in prova: punti colorati dal voto della giornata, punti
-/// colorati dal bonus, solo il bonus.
+/// I tre grafici in prova: punti con il colore del voto, punti con il colore
+/// del bonus, solo il bonus.
 enum _Metric { rating, bonusColor, bonus }
 
 /// Quante volte si e' usciti da Trend: quando cambia, il suo grafico riparte
@@ -172,17 +172,15 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           level: _grain.days,
           steady: true,
           tapGroup: _tapGroup,
-          color: switch (_metric) {
-            _Metric.rating => c.inkFaint.withValues(alpha: 0.7),
-            _Metric.bonusColor => null,
-            _Metric.bonus => c.media,
+          color: points ? null : c.media,
+          toneColor: switch (_metric) {
+            _Metric.rating => (z) => scoreColor(c, z),
+            _Metric.bonusColor => (b) => chartColor(c, b),
+            _Metric.bonus => null,
           },
-          toneColor: _metric == _Metric.bonusColor
-              ? (b) => chartColor(c, b)
-              : null,
-          dotColor: _metric == _Metric.rating
-              ? (z) => ratingColor(c, ratingOf(z))
-              : null,
+          toneBlur: _metric == _Metric.rating ? 5 : 18,
+          toneIsScore: _metric == _Metric.rating,
+          dots: false,
           openLast: Dates.sameDay(pts.last.day, today),
           format: fmt,
           onWindowChanged: (a, b) => setState(() => _visible = (a, b)),

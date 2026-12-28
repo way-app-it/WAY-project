@@ -817,10 +817,10 @@ class S {
       'Completa la primera tarea para ver cómo vas.',
       'Fais ta première tâche pour voir où tu en es.');
   String get trendInfo => _p(
-      'Il numero grande è il giorno all’estrema destra del grafico: oggi, o quello su cui ti fermi scorrendo. Sotto trovi il confronto con la sua media.',
-      'The big number is the day at the far right of the chart: today, or the one you stop on when you scroll. Below it is how it compares with its average.',
-      'El número grande es el día en el extremo derecho del gráfico: hoy, o el día en que te paras al desplazarte. Debajo ves la comparación con su media.',
-      'Le grand nombre est le jour tout à droite du graphique : aujourd’hui, ou celui où tu t’arrêtes en faisant défiler. En dessous, la comparaison avec sa moyenne.');
+      'Il numero grande è il giorno a destra nel grafico: oggi, o quello su cui ti fermi scorrendo.',
+      'The big number is the day on the right of the chart: today, or the one you scroll to.',
+      'El número grande es el día a la derecha del gráfico: hoy, o el día al que te desplaces.',
+      'Le grand nombre est le jour à droite du graphique : aujourd’hui, ou celui où tu t’arrêtes.');
   // Il giorno contro la sua media.
   String get pointsToday =>
       _p('punti oggi', 'points today', 'puntos hoy', 'points aujourd’hui');
@@ -878,18 +878,18 @@ class S {
           _p('Molto sopra', 'Far above', 'Muy por encima', 'Bien au-dessus'),
       };
   String get ratingInfo => _p(
-      'Il voto confronta il giorno con le 2 settimane prima e tiene conto di quanto oscillano di solito i tuoi punti. Oggi non può essere sotto finché è in corso.',
-      'The rating compares the day with the 2 weeks before it, allowing for how much your points usually swing. Today can’t be below while it is still going.',
-      'La nota compara el día con las 2 semanas anteriores y tiene en cuenta cuánto suelen variar tus puntos. Hoy no puede estar por debajo mientras siga en curso.',
-      'La note compare le jour aux 2 semaines d’avant, en tenant compte des variations habituelles de tes points. Aujourd’hui ne peut pas être en dessous tant qu’il n’est pas fini.');
+      'Confronta il giorno con le 2 settimane prima, in base a quanto oscillano di solito i tuoi punti.',
+      'Compares the day with the 2 weeks before, based on how much your points usually swing.',
+      'Compara el día con las 2 semanas anteriores, según cuánto suelen variar tus puntos.',
+      'Compare le jour aux 2 semaines d’avant, selon les variations habituelles de tes points.');
   // Legenda "Come si legge": una riga per ogni segno del grafico.
   String get chartHowTo => _p('Come si legge', 'How to read it',
       'Cómo se lee', 'Comment le lire');
-  String get guideDots => _p(
-      'Un giorno, o la media di 3 o 7: scegli in alto.',
-      'One day, or the average of 3 or 7: choose at the top.',
-      'Un día, o la media de 3 o 7: elige arriba.',
-      'Un jour, ou la moyenne de 3 ou 7 : choisis en haut.');
+  String get guideLine => _p(
+      'I tuoi punti giorno per giorno, o in media ogni 3 o 7: scegli in alto.',
+      'Your points day by day, or averaged every 3 or 7: choose at the top.',
+      'Tus puntos día a día, o la media de cada 3 o 7: elige arriba.',
+      'Tes points jour par jour, ou en moyenne sur 3 ou 7 : choisis en haut.');
   String get guideAverage => _p(
       'La media delle 2 settimane prima di ogni giorno.',
       'The average of the 2 weeks before each day.',
