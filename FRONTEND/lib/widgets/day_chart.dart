@@ -34,7 +34,7 @@ class DayPoint {
   final IconData? envIcon;
   final double? guide;
 
-  DayPoint withScore({required double tone, double? guide}) =>
+  DayPoint withGuide(double? guide) =>
       DayPoint(day, value,
           tone: tone,
           cutBefore: cutBefore,
@@ -88,8 +88,8 @@ List<DayPoint> buildDayPoints({
   return out;
 }
 
-/// Punti a schermo nel grafico (40 giorni a un giorno per punto).
-const int kChartWindow = 40;
+/// Punti a schermo nel grafico (20 giorni a un giorno per punto).
+const int kChartWindow = 20;
 
 /// Livelli di aggregazione (giorni con dato per punto) offerti dallo slider.
 const List<int> kAggLevels = [1, 2, 3, 5, 7, 14, 30, 60, 90];
@@ -134,8 +134,6 @@ class ScrollDayChart extends StatefulWidget {
     this.format,
     this.color,
     this.toneColor,
-    this.toneBlur = 18,
-    this.toneIsScore = false,
     this.dots = true,
     this.openLast = false,
     this.onWindowChanged,
@@ -157,15 +155,6 @@ class ScrollDayChart extends StatefulWidget {
 
   /// Colore della curva per un certo [DayPoint.tone]. Null = [color].
   final Color Function(double tone)? toneColor;
-
-  /// Quanto si sfuma [toneColor] lungo la linea, in px. Un valore che si
-  /// ribalta da un giorno all'altro ne vuole poca, o picchi e valli si
-  /// annullano a vicenda.
-  final double toneBlur;
-
-  /// [DayPoint.tone] e' un voto (scarti dalla media) e non una quantita':
-  /// cambia come si riassume su piu' giorni.
-  final bool toneIsScore;
 
   /// Un pallino su ogni punto. Senza, resta solo quello di [openLast].
   final bool dots;
@@ -403,11 +392,7 @@ class _ScrollDayChartState extends State<ScrollDayChart>
               g++;
             }
           }
-          // Un voto medio su piu' giorni oscilla meno di quello di un giorno
-          // solo: diviso per la radice resta sulla stessa scala, e una
-          // settimana tutta appena sopra vale piu' di un giorno appena sopra.
-          final t = widget.toneIsScore ? tone / math.sqrt(k) : tone / k;
-          out.add(_Bucket(start, end, sum / k, t, pts[_n - 1 - end].day,
+          out.add(_Bucket(start, end, sum / k, tone / k, pts[_n - 1 - end].day,
               pts[_n - 1 - start].day, env, g == 0 ? null : guide / g));
         }
         return out;
@@ -658,7 +643,6 @@ class _ScrollDayChartState extends State<ScrollDayChart>
                             months: months,
                             line: line,
                             toneColor: widget.toneColor,
-                            toneBlur: widget.toneBlur,
                             dots: widget.dots,
                             openLast: widget.openLast,
                             env: c.advice,
@@ -731,19 +715,22 @@ class _ScrollDayChartState extends State<ScrollDayChart>
 /// intermedie sono quelle della scala e non diventano grigie.
 class _ToneRamp {
   _ToneRamp(List<Offset> pts, List<double> tones, this.width,
-      Color Function(double)? toneColor, Color line, double blur)
-      : _colors = _build(pts, tones, width, toneColor, line, blur);
+      Color Function(double)? toneColor, Color line)
+      : _colors = _build(pts, tones, width, toneColor, line);
 
   final double width;
   final List<Color> _colors;
 
+  /// Ampiezza della sfumatura in px, uguale a ogni livello.
+  static const double _sigma = 18;
+
   static const double _step = 4;
 
   static List<Color> _build(List<Offset> pts, List<double> tones, double width,
-      Color Function(double)? toneColor, Color line, double blur) {
+      Color Function(double)? toneColor, Color line) {
     final n = (width / _step).ceil() + 1;
     if (toneColor == null) return List.filled(n, line);
-    final reach = blur * 3 ~/ _step;
+    const reach = _sigma * 3 ~/ _step;
     // Bonus interpolato, con margine ai lati per sfumare anche i bordi.
     var k = 0;
     final raw = [
@@ -761,7 +748,7 @@ class _ToneRamp {
     ];
     final weights = [
       for (var d = -reach; d <= reach; d++)
-        math.exp(-math.pow(d * _step / blur, 2) / 2),
+        math.exp(-math.pow(d * _step / _sigma, 2) / 2),
     ];
     final total = weights.reduce((a, b) => a + b);
     return [
@@ -809,7 +796,6 @@ class _DayChartPainter extends CustomPainter {
     required this.months,
     required this.line,
     required this.toneColor,
-    required this.toneBlur,
     required this.dots,
     required this.openLast,
     required this.env,
@@ -846,7 +832,6 @@ class _DayChartPainter extends CustomPainter {
   final String Function(int) cutLabel;
   final List<String> months;
   final Color Function(double)? toneColor;
-  final double toneBlur;
   final bool dots;
   final bool openLast;
   final Color line, env, grid, guideLine, surface, ink, faint;
@@ -1004,7 +989,7 @@ class _DayChartPainter extends CustomPainter {
     }
     if (pts.isNotEmpty) {
       final x0 = pts.first.dx, x1 = pts.last.dx;
-      final tint = _ToneRamp(pts, tones, size.width, toneColor, line, toneBlur);
+      final tint = _ToneRamp(pts, tones, size.width, toneColor, line);
       final path = Path();
       _smooth(path, pts);
       if (x1 > x0) {

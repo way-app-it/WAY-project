@@ -20,9 +20,8 @@ import '../widgets/rust_bonus_card.dart';
 import '../widgets/trend_parts.dart';
 import 'habit_trend_screen.dart';
 
-/// I tre grafici in prova: punti con il colore del voto, punti con il colore
-/// del bonus, solo il bonus.
-enum _Metric { rating, bonusColor, bonus }
+/// I due grafici: punti con il colore del bonus, o solo il bonus.
+enum _Metric { points, bonus }
 
 /// Quante volte si e' usciti da Trend: quando cambia, il suo grafico riparte
 /// da oggi.
@@ -43,7 +42,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
   static const _habitPeriod = TrendPeriod.twoWeeks;
 
   TrendGrain _grain = TrendGrain.day;
-  _Metric _metric = _Metric.rating;
+  _Metric _metric = _Metric.points;
 
   /// Primo e ultimo giorno a schermo (indici nei punti del grafico).
   (int, int)? _visible;
@@ -94,8 +93,8 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
   /// Punti del grafico, ricalcolati solo se cambia cio' da cui dipendono:
   /// scorrendo, la card si ridisegna a ogni giorno.
   List<DayPoint> _pointsOf(BuildContext context, AppData data, DateTime today,
-      DayPace? pace, double? Function(DateTime) value) {
-    final key = (data, _metric, today, context.s.lang, pace?.score);
+      double? Function(DateTime) value) {
+    final key = (data, _metric, today, context.s.lang);
     if (key != _ptsKey) {
       _ptsKey = key;
       final raw = buildDayPoints(
@@ -108,16 +107,8 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       final values = [for (final p in raw) p.value];
       _pts = [
         for (final (i, p) in raw.indexed)
-          () {
-            final r = DayReference.of(
-                values.sublist(math.max(0, i - kReferenceDays), i));
-            // Oggi e' in corso: lo stesso voto della schermata Oggi.
-            final z = Dates.sameDay(p.day, today)
-                ? pace?.score ?? 0
-                : r?.score(p.value) ?? 0;
-            return p.withScore(
-                tone: _metric == _Metric.rating ? z : p.tone, guide: r?.mean);
-          }(),
+          p.withGuide(DayReference.of(
+              values.sublist(math.max(0, i - kReferenceDays), i))?.mean),
       ];
     }
     return _pts;
@@ -126,10 +117,10 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
   Widget _hero(BuildContext context, AppData data, DateTime today) {
     final c = context.c;
     final s = context.s;
-    final points = _metric != _Metric.bonus;
+    final points = _metric == _Metric.points;
     final value = points ? data.pointsOn : data.bonusPctOn;
     final pace = data.todayPace();
-    final pts = _pointsOf(context, data, today, pace, value);
+    final pts = _pointsOf(context, data, today, value);
     if (pts.isEmpty) {
       return EmptyStateBox(
         icon: Icons.show_chart_rounded,
@@ -181,13 +172,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           steady: true,
           tapGroup: _tapGroup,
           color: points ? null : c.media,
-          toneColor: switch (_metric) {
-            _Metric.rating => (z) => scoreColor(c, z),
-            _Metric.bonusColor => (b) => chartColor(c, b),
-            _Metric.bonus => null,
-          },
-          toneBlur: _metric == _Metric.rating ? 5 : 18,
-          toneIsScore: _metric == _Metric.rating,
+          toneColor: points ? (b) => chartColor(c, b) : null,
           dots: false,
           openLast: Dates.sameDay(pts.last.day, today),
           format: fmt,
@@ -201,13 +186,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
             child: InfoButton(
               title: s.chartHowTo,
               body: s.trendInfo,
-              extra: ChartGuide(
-                colors: switch (_metric) {
-                  _Metric.rating => GuideColors.rating,
-                  _Metric.bonusColor => GuideColors.bonus,
-                  _Metric.bonus => GuideColors.none,
-                },
-              ),
+              extra: ChartGuide(bonusColors: points),
             ),
           ),
           Text(s.perPoint(_grain.days),
@@ -222,9 +201,8 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
         for (final m in _Metric.values)
           OutlinePill(
             label: switch (m) {
-              _Metric.rating => s.chartRating,
-              _Metric.bonusColor => s.chartBonusColor,
-              _Metric.bonus => s.chartBonusOnly,
+              _Metric.points => s.chartPointsBonus,
+              _Metric.bonus => s.chartBonus,
             },
             selected: _metric == m,
             onTap: () => setState(() => _metric = m),

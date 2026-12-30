@@ -854,27 +854,9 @@ class S {
       '$points points today, your average is $avg',
       '$points puntos hoy, tu media es $avg',
       '$points points aujourd’hui, ta moyenne est de $avg');
-  // Grafici in prova.
-  String get chartRating => _p('Voto', 'Rating', 'Nota', 'Note');
-  String get chartBonusColor =>
-      _p('Con bonus', 'With bonus', 'Con bonus', 'Avec bonus');
-  String get chartBonusOnly =>
-      _p('Solo bonus', 'Bonus only', 'Solo bonus', 'Bonus seul');
-  String ratingName(DayRating r) => switch (r) {
-        DayRating.farBelow =>
-          _p('Molto sotto', 'Far below', 'Muy por debajo', 'Bien en dessous'),
-        DayRating.below => _p('Sotto', 'Below', 'Por debajo', 'En dessous'),
-        DayRating.usual =>
-          _p('Nella norma', 'As usual', 'Lo habitual', 'Comme d’habitude'),
-        DayRating.above => _p('Sopra', 'Above', 'Por encima', 'Au-dessus'),
-        DayRating.farAbove =>
-          _p('Molto sopra', 'Far above', 'Muy por encima', 'Bien au-dessus'),
-      };
-  String get ratingInfo => _p(
-      'Confronta il giorno con le 2 settimane prima, in base a quanto oscillano di solito i tuoi punti.',
-      'Compares the day with the 2 weeks before, based on how much your points usually swing.',
-      'Compara el día con las 2 semanas anteriores, según cuánto suelen variar tus puntos.',
-      'Compare le jour aux 2 semaines d’avant, selon les variations habituelles de tes points.');
+  String get chartPointsBonus => _p('Punti + bonus', 'Points + bonus',
+      'Puntos + bonus', 'Points + bonus');
+  String get chartBonus => 'Bonus';
   // Legenda "Come si legge": una riga per ogni segno del grafico.
   String get chartHowTo => _p('Come si legge', 'How to read it',
       'Cómo se lee', 'Comment le lire');

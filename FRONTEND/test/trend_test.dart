@@ -285,27 +285,27 @@ void main() {
         ));
     double mid((int, int) w) => (w.$1 + w.$2) / 2;
 
-    testWidgets('da oggi resta su oggi, con 40 punti', (tester) async {
+    testWidgets('da oggi resta su oggi, con 20 punti', (tester) async {
       await show(tester, 1);
       await tester.pumpAndSettle();
-      expect(seen, (360, 399));
+      expect(seen, (380, 399));
       await show(tester, 3);
       // La finestra d'arrivo e' comunicata subito, non a ogni fotogramma.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(seen, (280, 399));
+      expect(seen, (340, 399));
       await tester.pumpAndSettle();
-      expect(seen, (280, 399));
+      expect(seen, (340, 399));
       await show(tester, 7);
       await tester.pumpAndSettle();
-      expect(seen, (120, 399));
+      expect(seen, (260, 399));
     });
 
     testWidgets('scorso nel passato, la data al centro resta ferma',
         (tester) async {
       await show(tester, 1);
       await tester.pumpAndSettle();
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < 12; i++) {
         await tester.timedDrag(find.byType(ScrollDayChart),
             const Offset(250, 0), const Duration(seconds: 1));
         await tester.pumpAndSettle();
@@ -330,7 +330,7 @@ void main() {
       await show(tester, 1, still: true);
       await show(tester, 7, still: true);
       await tester.pump();
-      expect(seen, (120, 399));
+      expect(seen, (260, 399));
       expect(tester.hasRunningAnimations, isFalse);
     });
 
@@ -363,17 +363,17 @@ void main() {
           (w) => w is InfoButton && w.title == s.chartHowTo));
       await tester.pumpAndSettle();
       expect(find.text(s.guideEnv), findsOneWidget);
-      expect(find.text(s.ratingInfo), findsOneWidget);
+      expect(find.text(s.chartLegendBody), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
       expect(find.textContaining(s.pointsToday), findsOneWidget);
-      await tester.tap(find.text(s.chartBonusColor));
-      await tester.pumpAndSettle();
-      expect(find.textContaining(s.pointsToday), findsOneWidget);
-      await tester.tap(find.text(s.chartBonusOnly));
+      await tester.tap(find.text(s.chartBonus));
       await tester.pumpAndSettle();
       expect(find.textContaining(s.bonusOfToday), findsOneWidget);
+      await tester.tap(find.text(s.chartPointsBonus));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(s.pointsToday), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
     await tester.pump(const Duration(seconds: 3));
