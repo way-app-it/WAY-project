@@ -414,7 +414,7 @@ class AverageLine extends StatelessWidget {
   }
 }
 
-/// Colore del voto lungo la linea, da [DayReference.score]: corallo sotto,
+/// Colore del voto della giornata, da [DayReference.score]: corallo sotto,
 /// grigio nella norma, neon sopra, senza stacchi.
 Color scoreColor(WayColors c, double score) => lerpOklab(
     const Color(0xFFA9A9AE),
@@ -592,11 +592,12 @@ class FactRows extends StatelessWidget {
 }
 
 /// Legenda del grafico di Andamento: ogni segno disegnato com'e', con il suo
-/// significato accanto, piu' la scala dei colori di [colors].
+/// significato accanto, piu' la scala dei colori se la
+/// curva li prende dal bonus ([bonusColors]).
 class ChartGuide extends StatelessWidget {
-  const ChartGuide({super.key, required this.colors});
+  const ChartGuide({super.key, required this.bonusColors});
 
-  final GuideColors colors;
+  final bool bonusColors;
 
   @override
   Widget build(BuildContext context) {
@@ -612,7 +613,7 @@ class ChartGuide extends StatelessWidget {
                 child: Stack(alignment: Alignment.center, children: [
                   Positioned.fill(
                     child: CustomPaint(
-                      painter: _SignPainter(sign, c, colors),
+                      painter: _SignPainter(sign, c, bonusColors),
                     ),
                   ),
                   if (sign == _Sign.env)
@@ -654,41 +655,30 @@ class ChartGuide extends StatelessWidget {
       row(_Sign.env, s.guideEnv),
       row(_Sign.cut, s.guideCut),
       row(_Sign.week, s.guideWeek),
-      if (colors != GuideColors.none) ...[
+      if (bonusColors) ...[
         const SizedBox(height: 4),
         Text(s.chartLegendTitle,
             style: WayFonts.ui(
                 size: 15, weight: FontWeight.w700, color: c.ink)),
         const SizedBox(height: 4),
-        Text(colors == GuideColors.rating ? s.ratingInfo : s.chartLegendBody,
+        Text(s.chartLegendBody,
             style: WayFonts.ui(size: 13.5, color: c.inkSoft)),
         const SizedBox(height: 12),
-        if (colors == GuideColors.bonus)
-          const ChartLegend()
-        else
-          for (final (score, r) in const [
-            (1.75, DayRating.farAbove),
-            (0.0, DayRating.usual),
-            (-1.75, DayRating.farBelow),
-          ])
-            LegendRow(color: scoreColor(c, score), label: s.ratingName(r)),
+        const ChartLegend(),
       ],
     ]);
   }
 }
 
-/// Cosa dicono i colori del grafico spiegato da [ChartGuide].
-enum GuideColors { rating, bonus, none }
-
 enum _Sign { curve, average, env, cut, week }
 
 class _SignPainter extends CustomPainter {
-  _SignPainter(this.sign, this.c, this.colors);
+  _SignPainter(this.sign, this.c, this.bonusColors);
 
   final _Sign sign;
   final WayColors c;
 
-  final GuideColors colors;
+  final bool bonusColors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -713,13 +703,8 @@ class _SignPainter extends CustomPainter {
           Offset(w - 3, h * .22),
         ];
         final cols = [
-          for (final (i, b) in const [0.0, 0.12, 0.3, 0.5].indexed)
-            switch (colors) {
-              GuideColors.rating =>
-                scoreColor(c, const [-1.75, 1.0, 0.0, 1.75][i]),
-              GuideColors.bonus => chartColor(c, b),
-              GuideColors.none => c.media,
-            },
+          for (final b in const [0.0, 0.12, 0.3, 0.5])
+            bonusColors ? chartColor(c, b) : c.media,
         ];
         final path = Path()..moveTo(pts[0].dx, pts[0].dy);
         for (var i = 1; i < pts.length; i++) {
@@ -757,5 +742,5 @@ class _SignPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SignPainter old) =>
-      old.sign != sign || old.c != c || old.colors != colors;
+      old.sign != sign || old.c != c || old.bonusColors != bonusColors;
 }

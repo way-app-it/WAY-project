@@ -363,17 +363,17 @@ void main() {
           (w) => w is InfoButton && w.title == s.chartHowTo));
       await tester.pumpAndSettle();
       expect(find.text(s.guideEnv), findsOneWidget);
-      expect(find.text(s.ratingInfo), findsOneWidget);
+      expect(find.text(s.chartLegendBody), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
       expect(find.textContaining(s.pointsToday), findsOneWidget);
-      await tester.tap(find.text(s.chartBonusColor));
-      await tester.pumpAndSettle();
-      expect(find.textContaining(s.pointsToday), findsOneWidget);
-      await tester.tap(find.text(s.chartBonusOnly));
+      await tester.tap(find.text(s.chartBonus));
       await tester.pumpAndSettle();
       expect(find.textContaining(s.bonusOfToday), findsOneWidget);
+      await tester.tap(find.text(s.chartPointsBonus));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(s.pointsToday), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
     await tester.pump(const Duration(seconds: 3));
