@@ -9,6 +9,7 @@ import '../models/models.dart';
 import '../sheets/sheets.dart';
 import '../state/providers.dart';
 import '../widgets/domain_editor.dart';
+import '../widgets/time_window_picker.dart';
 import '../widgets/reward_curve.dart';
 import '../l10n/strings.dart';
 import 'wizard_scaffold.dart';
@@ -69,6 +70,13 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
   bool _codependent = false;
   String? _triggerId;
   int _windowMinutes = 120;
+  int _windowEndMin = 0; // scadenza fissa della finestra, 0 = nessuna
+
+  /// Durata dal trigger (0 = nessun limite): esclude la scadenza fissa.
+  void _setWindow(int minutes) => setState(() {
+        _windowMinutes = minutes;
+        _windowEndMin = 0;
+      });
 
   // Collocazione (ultimo passo): nucleo e/o ambienti, scelti subito.
   late bool _toCore = widget.first;
@@ -124,6 +132,9 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
       _codependent = true;
       _triggerId = id;
       _useTriggerDays(trig.days);
+      if (_windowEndMin > 0) {
+        _windowEndMin = clampDeadline(_windowEndMin, trig);
+      }
     });
   }
 
@@ -183,6 +194,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
       tau: _tau,
       triggerId: codep ? _triggerId : null,
       windowMinutes: _windowMinutes,
+      windowEndMin: codep ? _windowEndMin : 0,
       level: 0,
     );
     final spots = _spots(ref.read(appProvider));
@@ -464,6 +476,9 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
                 onTap: () => setState(() {
                   _triggerId = t.id;
                   _useTriggerDays(t.days);
+                  if (_windowEndMin > 0) {
+                    _windowEndMin = clampDeadline(_windowEndMin, t);
+                  }
                 }),
               ),
             ),
@@ -476,8 +491,8 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
           _KindOption(
             title: context.s.winNoLimit,
             caption: context.s.winNoLimitSub,
-            selected: _windowMinutes <= 0,
-            onTap: () => setState(() => _windowMinutes = 0),
+            selected: _windowMinutes <= 0 && _windowEndMin <= 0,
+            onTap: () => _setWindow(0),
           ),
           const SizedBox(height: 6),
           Row(
@@ -487,7 +502,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
                   child: Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: GestureDetector(
-                      onTap: () => setState(() => _windowMinutes = m),
+                      onTap: () => _setWindow(m),
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         alignment: Alignment.center,
@@ -508,6 +523,27 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
                 ),
             ],
           ),
+          const SizedBox(height: 12),
+          _KindOption(
+            title: context.s.winFixedEnd,
+            caption: context.s.winFixedEndSub,
+            selected: _windowEndMin > 0,
+            onTap: () => setState(() {
+              _windowMinutes = 0;
+              if (_windowEndMin <= 0) {
+                _windowEndMin = clampDeadline(defaultDeadlineMin, trig);
+              }
+            }),
+          ),
+          if (_windowEndMin > 0) ...[
+            const SizedBox(height: 6),
+            DeadlineEditor(
+              endMin: _windowEndMin,
+              trigger: trig,
+              onChanged: (v) => setState(() => _windowEndMin = v),
+            ),
+          ],
+          const SizedBox(height: 6),
           const SizedBox(height: 16),
           Text(context.s.codepDaysLabel,
               style: WayFonts.label(color: c.inkFaint, size: 9.5)),
@@ -559,9 +595,11 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
           const SizedBox(height: 12),
           ExplainBox(context.s.codepDesc(
               trigName,
-              _windowMinutes <= 0
-                  ? context.s.winUntilEod
-                  : _winLabel(_windowMinutes))),
+              _windowEndMin > 0
+                  ? context.s.winUntil(hhmm(_windowEndMin))
+                  : _windowMinutes <= 0
+                      ? context.s.winUntilEod
+                      : _winLabel(_windowMinutes))),
         ],
       ],
     );

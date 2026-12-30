@@ -573,10 +573,12 @@ String _fixedWindow(S s, int startMin, int endMin) =>
         ? s.allDay
         : '${hhmm(startMin)} – ${hhmm(endMin)}';
 
-/// Durata della finestra di una task collegata a un'altra.
-String _linkedWindow(S s, int minutes) => minutes <= 0
-    ? s.winUntilEod
-    : (minutes < 60 ? s.winMinutes(minutes) : s.winHours(minutes ~/ 60));
+/// Finestra di una task collegata a un'altra: durata o scadenza fissa.
+String _linkedWindow(S s, int minutes, int endMin) => endMin > 0
+    ? s.winUntil(hhmm(endMin))
+    : minutes <= 0
+        ? s.winUntilEod
+        : (minutes < 60 ? s.winMinutes(minutes) : s.winHours(minutes ~/ 60));
 
 /// "Lun, Mer · 08:00 – 10:00": i giorni e gli orari in arrivo di [t].
 String _scheduleSummary(S s, Task t, DatedSchedule next) {
@@ -584,7 +586,7 @@ String _scheduleSummary(S s, Task t, DatedSchedule next) {
       ? s.everyDay
       : [for (final d in next.days) s.daysShort[d]].join(', ');
   final window = t.isCodependent
-      ? _linkedWindow(s, next.windowMinutes)
+      ? _linkedWindow(s, next.windowMinutes, next.windowEndMin)
       : _fixedWindow(s, next.startMin, next.endMin);
   return '$days · $window';
 }
@@ -683,7 +685,8 @@ Future<void> showTaskDetailSheet(
           Builder(builder: (_) {
             final data = ref.read(appProvider);
             final trigName = data.triggerOn(task, Dates.today())?.name ?? '';
-            final win = _linkedWindow(context.s, task.windowMinutes);
+            final win = _linkedWindow(
+                context.s, task.windowMinutes, task.windowEndMin);
             return Text(context.s.codepDesc(trigName, win),
                 style: WayFonts.ui(size: 12.5, color: c.inkSoft));
           }),
