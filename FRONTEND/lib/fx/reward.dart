@@ -8,7 +8,7 @@ import '../models/share_moment.dart';
 import 'fx_controller.dart';
 import 'haptics.dart';
 
-/// Tre livelli di feedback, in scala con quello che l'utente ha ottenuto.
+/// I livelli di feedback, in scala con quello che l'utente ha ottenuto.
 /// Chi chiama passa solo il fatto avvenuto: la regia decide quanto festeggiare.
 class Reward {
   const Reward._();
@@ -40,6 +40,16 @@ class Reward {
       ),
       hold: const Duration(milliseconds: 1800),
     );
+  }
+
+  /// Fra la task e la giornata · media superata. Un cartellino piccolo e
+  /// pochi coriandoli: la festa grande resta quella del 100%.
+  static void averageBeaten(FxController fx, FxCard card, Offset? origin) {
+    WayHaptics.success();
+    if (origin != null) {
+      fx.burst(FxBurst(origin: origin, count: 14, power: 320, spread: 2.2));
+    }
+    fx.showCard(card, hold: const Duration(milliseconds: 2000));
   }
 
   /// Livello 3 · target del giorno. L'unico momento che prende il centro.

@@ -178,7 +178,9 @@ class _RewardCardViewState extends State<RewardCardView>
             child: visible
                 ? GestureDetector(
                     onTap: widget.onDismiss,
-                    child: _card(context, c, card, share))
+                    child: card.kind == FxCardKind.average
+                        ? _AverageCard(card: card)
+                        : _card(context, c, card, share))
                 : const SizedBox.shrink(),
           ),
         ),
@@ -354,6 +356,130 @@ class _RewardCardViewState extends State<RewardCardView>
       ],
     );
   }
+}
+
+/// La media superata: piu' piccolo del cartellino del 100% e senza fondo
+/// fluido. La barra di oggi corre e scavalca la tacca della media, la stessa
+/// tacca che si vede sull'anello.
+class _AverageCard extends StatelessWidget {
+  const _AverageCard({required this.card});
+
+  final FxCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    // Un po' d'aria a destra: la barra supera la tacca senza toccare il fondo.
+    final full = math.max(card.points, card.average) * 1.15;
+    final end = full > 0 ? card.points / full : 0.0;
+    final mark = full > 0 ? card.average / full : 0.0;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 226),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.accent.withValues(alpha: 0.34)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.42),
+            blurRadius: 32,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: still ? end : 0, end: end),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, __) {
+          final passed = v > mark;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedScale(
+                    scale: passed ? 1 : 0.6,
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutBack,
+                    child: Icon(Icons.trending_up_rounded,
+                        size: 19, color: passed ? c.accent : c.inkFaint),
+                  ),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(card.title,
+                        style: WayFonts.display(size: 15, color: c.ink)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 11),
+              SizedBox(
+                height: 14,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _AverageBarPainter(
+                    value: v,
+                    mark: mark,
+                    track: c.surface3,
+                    fill: c.accent,
+                    tick: c.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                card.stats.join(' '),
+                textAlign: TextAlign.center,
+                style: WayFonts.ui(size: 11.5, color: c.inkFaint),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AverageBarPainter extends CustomPainter {
+  const _AverageBarPainter({
+    required this.value,
+    required this.mark,
+    required this.track,
+    required this.fill,
+    required this.tick,
+  });
+
+  final double value, mark;
+  final Color track, fill, tick;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const h = 6.0;
+    final y = size.height / 2;
+    void bar(double w, Color color) => canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromLTWH(0, y - h / 2, w, h), const Radius.circular(h / 2)),
+          Paint()..color = color,
+        );
+    bar(size.width, track);
+    if (value > 0) bar(math.max(h, size.width * value), fill);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+          Rect.fromCenter(
+              center: Offset(size.width * mark, y),
+              width: 2.5,
+              height: size.height),
+          const Radius.circular(1.25)),
+      Paint()..color = tick,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_AverageBarPainter old) =>
+      old.value != value || old.mark != mark;
 }
 
 class FluidBlobPainter extends CustomPainter {
