@@ -12,10 +12,13 @@ import '../models/app_data.dart';
 import '../models/goal_engine.dart';
 import '../models/goals.dart';
 import '../models/models.dart';
+import '../models/sabus_scoring.dart';
 import '../models/share_moment.dart';
 import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/day_chart.dart';
+import '../widgets/trend_parts.dart';
 import '../data/glyphs.dart' show taskIcon;
 import 'share_screen.dart';
 import 'task_wizard.dart';
@@ -471,6 +474,10 @@ class GoalCard extends ConsumerWidget {
                 color: col,
               ),
             ),
+            if (data.goalHabits(g).isNotEmpty) ...[
+              const SizedBox(height: 10),
+              GoalPointsLine(goal: g),
+            ],
             if (status.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(status, style: WayFonts.ui(size: 12, color: c.inkSoft)),
@@ -482,6 +489,39 @@ class GoalCard extends ConsumerWidget {
   }
 }
 
+/// "128 punti dedicati finora": il totale di tutte le abitudini collegate.
+class GoalPointsLine extends ConsumerWidget {
+  const GoalPointsLine({super.key, required this.goal});
+  final Goal goal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final n = ref.watch(appProvider).goalPoints(goal).round();
+    return Row(children: [
+      Icon(Icons.bolt_rounded, size: 17, color: unitColor(goal.unit)),
+      const SizedBox(width: 4),
+      Expanded(
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(
+                text: '$n ',
+                style: WayFonts.ui(
+                    size: 14, weight: FontWeight.w700, color: c.ink)),
+            TextSpan(
+                text: goal.active
+                    ? tr(context, n == 1 ? 'punto dedicato finora' : 'punti dedicati finora',
+                        n == 1 ? 'point put in so far' : 'points put in so far')
+                    : tr(context, n == 1 ? 'punto dedicato' : 'punti dedicati',
+                        n == 1 ? 'point put in' : 'points put in'),
+                style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
 class _Collection extends ConsumerWidget {
   const _Collection({required this.goals});
   final List<Goal> goals;
@@ -489,6 +529,7 @@ class _Collection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
+    final data = ref.watch(appProvider);
     return SizedBox(
       height: 128,
       child: ListView.separated(
@@ -509,7 +550,18 @@ class _Collection extends ConsumerWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.emoji_events_rounded, color: col, size: 26),
+                    Row(children: [
+                      Icon(Icons.emoji_events_rounded, color: col, size: 26),
+                      if (data.goalHabits(g).isNotEmpty)
+                        Expanded(
+                          child: Text('${data.goalPoints(g).round()} pt',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              style:
+                                  WayFonts.mono(size: 11, color: c.inkSoft)),
+                        ),
+                    ]),
                     const Spacer(),
                     Text(g.name,
                         maxLines: 2,
@@ -623,6 +675,10 @@ class GoalChoiceCard extends ConsumerWidget {
                     'Archivialo, oppure estendilo con un nuovo traguardo.',
                     'Archive it, or extend it with a new target.'),
                 style: WayFonts.ui(size: 12.5, color: c.inkSoft)),
+            if (!onPage && data.goalHabits(g).isNotEmpty) ...[
+              const SizedBox(height: 8),
+              GoalPointsLine(goal: g),
+            ],
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
@@ -1037,7 +1093,10 @@ class _GoalTrackerInputState extends ConsumerState<GoalTrackerInput> {
     final g = data.goalById(widget.goal.id) ?? widget.goal;
     final col = unitColor(g.unit);
     final auto = data.goalAutoValue(g);
-    final src = data.goalSourceTask(g);
+    // Le varianti contano insieme: si nomina la principale.
+    final srcTask = data.goalSourceTask(g);
+    final src =
+        srcTask == null ? null : data.taskById(data.variantRootId(srcTask));
     final last = data.goalLastReading(g);
     final current = data.goalValue(g);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1674,6 +1733,10 @@ class GoalPage extends ConsumerWidget {
               _ReadingsPanel(goal: g),
             ],
             const SizedBox(height: 14),
+            if (data.goalHabits(g).isNotEmpty) ...[
+              _PointsPanel(goal: g),
+              const SizedBox(height: 14),
+            ],
             _EnergyPanel(goal: g, highlight: fresh),
             // Senza pack resta solo il consiglio per le astinenze.
             if (active &&
@@ -2029,6 +2092,84 @@ class _SourceButton extends ConsumerWidget {
   }
 }
 
+/// Punti dedicati all'obiettivo nel tempo, con lo stesso grafico di Andamento.
+/// Il totale in testa e' lo stesso della card e la somma delle task sotto.
+class _PointsPanel extends ConsumerStatefulWidget {
+  const _PointsPanel({required this.goal});
+  final Goal goal;
+
+  @override
+  ConsumerState<_PointsPanel> createState() => _PointsPanelState();
+}
+
+class _PointsPanelState extends ConsumerState<_PointsPanel> {
+  final _tapGroup = Object();
+  TrendGrain _grain = TrendGrain.day;
+  List<DayPoint> _pts = const [];
+  Object? _key;
+
+  /// Ricalcolati solo se cambiano i dati, non a ogni tocco sul selettore.
+  List<DayPoint> _pointsOf(AppData data, Goal g) {
+    final key = (data, g, Dates.today());
+    if (key != _key) {
+      _key = key;
+      _pts = buildDayPoints(
+        first: data.goalPointsFrom(g),
+        last: data.goalPointsTo(g),
+        value: (d) => data.goalPointsOn(g, d),
+        // Un giorno senza niente in programma non e' un buco.
+        expected: (d) => data.goalExpectedOn(g, d),
+      );
+    }
+    return _pts;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(appProvider);
+    final c = context.c;
+    final g = widget.goal;
+    final pts = _pointsOf(data, g);
+    return _Panel(
+      title: tr(context, 'Punti nel tempo', 'Points over time'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        GoalPointsLine(goal: g),
+        const SizedBox(height: 12),
+        if (pts.length < 2)
+          Text(
+              tr(context, 'Il grafico parte dal secondo giorno di dati.',
+                  'The chart starts on your second day of data.'),
+              style: WayFonts.ui(size: 12.5, color: c.inkFaint))
+        else ...[
+          GrainPicker(
+            value: _grain,
+            tapGroup: _tapGroup,
+            onChanged: (v) => setState(() => _grain = v),
+          ),
+          const SizedBox(height: 10),
+          ScrollDayChart(
+            points: pts,
+            level: _grain.days,
+            steady: true,
+            tapGroup: _tapGroup,
+            color: unitColor(g.unit),
+            dots: false,
+            openLast: Dates.sameDay(pts.last.day, Dates.today()),
+            format: (v) => '${trendNum(v)} pt',
+          ),
+          Text(
+              _grain == TrendGrain.day
+                  ? tr(context, 'punti al giorno', 'points a day')
+                  : tr(context, 'punti al giorno, in media',
+                      'points a day, on average'),
+              textAlign: TextAlign.right,
+              style: WayFonts.ui(size: 11, color: c.inkFaint)),
+        ],
+      ]),
+    );
+  }
+}
+
 class _EnergyPanel extends ConsumerWidget {
   const _EnergyPanel({required this.goal, this.highlight = false});
   final Goal goal;
@@ -2092,10 +2233,13 @@ class _EnergyPanel extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                          tr(
-                              context,
-                              '${goalNum(r.points.roundToDouble())} punti in 4 settimane · salute ${(r.health * 100).round()}%',
-                              '${goalNum(r.points.roundToDouble())} points in 4 weeks · health ${(r.health * 100).round()}%'),
+                          r.archived
+                              ? tr(context, '${r.points.round()} pt · archiviata',
+                                  '${r.points.round()} pt · archived')
+                              : tr(
+                                  context,
+                                  '${r.points.round()} pt · salute ${(r.health * 100).round()}%',
+                                  '${r.points.round()} pt · health ${(r.health * 100).round()}%'),
                           style: WayFonts.ui(
                               size: 11,
                               color: r.health < 0.6 ? c.hard : c.inkFaint)),
@@ -2119,7 +2263,7 @@ class _EnergyPanel extends ConsumerWidget {
             final t = await pickTask(context, data,
                 title: tr(context, 'Quale task ti avvicina all’obiettivo?',
                     'Which task brings you closer?'),
-                filter: (t) => !g.taskIds.contains(t.id));
+                filter: (t) => !data.goalHasHabit(g, t));
             if (t != null)
               ref.read(appProvider.notifier).linkTaskToGoal(g.id, t.id);
           },
@@ -2259,13 +2403,18 @@ class _GoalBadges extends ConsumerWidget {
   }
 }
 
-/// Sceglie una task dell'utente.
+/// Sceglie una task dell'utente. Una riga per abitudine, col nome e l'icona
+/// della principale: le varianti contano insieme.
 Future<Task?> pickTask(BuildContext context, AppData data,
     {required String title, bool Function(Task)? filter}) {
   final c = context.c;
   final tasks = [
-    for (final t in data.tasks)
-      if (!t.archived && (filter == null || filter(t))) t,
+    for (final group in data.variantGroups())
+      if (group
+              .where((t) => !t.archived && (filter == null || filter(t)))
+              .firstOrNull
+          case final t?)
+        (main: group.first, pick: t),
   ];
   return showModalBottomSheet<Task>(
     context: context,
@@ -2286,20 +2435,20 @@ Future<Task?> pickTask(BuildContext context, AppData data,
                   tr(context, 'Nessuna task disponibile.',
                       'No tasks available.'),
                   style: WayFonts.ui(size: 13, color: c.inkSoft)),
-            for (final t in tasks)
+            for (final (:main, :pick) in tasks)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(taskIcon(t.iconKey), color: c.ink),
-                title: Text(t.name, style: WayFonts.ui(size: 14, color: c.ink)),
-                subtitle: data.goalsOfTask(t).isEmpty
+                leading: Icon(taskIcon(main.iconKey), color: c.ink),
+                title: Text(main.name, style: WayFonts.ui(size: 14, color: c.ink)),
+                subtitle: data.goalsOfTask(main).isEmpty
                     ? null
                     : Text(
                         tr(
                             context,
-                            'Già su: ${data.goalsOfTask(t).map((g) => g.name).join(', ')}',
-                            'Already on: ${data.goalsOfTask(t).map((g) => g.name).join(', ')}'),
+                            'Già su: ${data.goalsOfTask(main).map((g) => g.name).join(', ')}',
+                            'Already on: ${data.goalsOfTask(main).map((g) => g.name).join(', ')}'),
                         style: WayFonts.ui(size: 11.5, color: c.inkFaint)),
-                onTap: () => Navigator.of(ctx).pop(t),
+                onTap: () => Navigator.of(ctx).pop(pick),
               ),
           ],
         ),
