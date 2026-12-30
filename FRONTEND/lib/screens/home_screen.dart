@@ -102,7 +102,34 @@ class HomeScreen extends ConsumerWidget {
             ? null
             : after.shareDay(S(ref.read(localeProvider))),
       );
+      _maybeAskReview(ref, after);
     }
+  }
+
+  /// La recensione si chiede a festa finita, mai sopra un altro foglio.
+  /// Niente richiesta nel tutorial ne' nella modalita' con dati demo.
+  void _maybeAskReview(WidgetRef ref, AppData after) {
+    if (ref.read(tutorialActiveProvider) ||
+        ref.read(modeProvider) == PrototypeMode.proxy) {
+      return;
+    }
+    final review = ref.read(reviewPromptProvider);
+    if (!review.eligible(after)) return;
+    final fx = ref.read(fxProvider);
+    final context = ref.context;
+    review.afterFullDay(
+      idle: () =>
+          fx.card == null &&
+          fx.notification == null &&
+          context.mounted &&
+          (ModalRoute.of(context)?.isCurrent ?? false) &&
+          // null = nessun cambio di stato dall'avvio: l'app e' davanti.
+          (WidgetsBinding.instance.lifecycleState ??
+                  AppLifecycleState.resumed) ==
+              AppLifecycleState.resumed,
+      // Nel frattempo la spunta puo' essere stata tolta.
+      valid: () => context.mounted && review.eligible(ref.read(appProvider)),
+    );
   }
 
   /// Vista "tutte": invece di un flat mix di stati, raggruppa le task per
