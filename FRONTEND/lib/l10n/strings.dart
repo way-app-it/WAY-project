@@ -1234,6 +1234,11 @@ class S {
       'This task will unlock “$dependent”. You’ll go back there when you’re done.',
       'Esta tarea desbloqueará «$dependent». Al terminar vuelves allí.',
       'Cette tâche débloquera « $dependent ». À la fin, tu y reviens.');
+  String codepPlacementHint(String trigger) => _p(
+      'Vedi solo i posti in cui c’è «$trigger»: altrove non si sbloccherebbe.',
+      'You only see places that have “$trigger”: anywhere else it wouldn’t unlock.',
+      'Solo ves los sitios donde está «$trigger»: en otros no se desbloquearía.',
+      'Tu ne vois que les lieux où il y a « $trigger » : ailleurs, elle ne se débloquerait pas.');
   String codepDesc(String trigger, String window) => _p(
       'Si apre quando completi «$trigger». Tempo per farla: $window. Se «$trigger» non è prevista, non conta.',
       'Opens when you finish “$trigger”. Time to do it: $window. If “$trigger” isn’t planned, it doesn’t count.',

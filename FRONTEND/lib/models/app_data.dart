@@ -898,6 +898,34 @@ extension AppStats on AppData {
           if (p.taskIds.contains(t.id) || (p.useCore && isCore(t.id))) p,
       ];
 
+  /// Dove puo' stare una codipendente di [triggerId]: solo dove c'e' gia' il
+  /// trigger, o una sua variante (vedi [AppStats.triggerOn]); altrove non si
+  /// sbloccherebbe mai. Un trigger ancora fuori da ogni posto segue la sua
+  /// codipendente: vale allora il trigger da cui dipende lui, e cosi' via.
+  /// Null = nessun limite: trigger di un pack (attivo ovunque) o nessuno
+  /// della catena gia' collocato.
+  ({bool core, Set<String> placeIds})? triggerSpots(String? triggerId) {
+    final seen = <String>{};
+    var id = triggerId;
+    while (id != null && seen.add(id)) {
+      final t = taskById(id);
+      if (t == null || t.packId != null) return null;
+      final group = [
+        t,
+        for (final x in variantGroupOf(t))
+          if (x.id != t.id && !x.archived) x,
+      ];
+      final core = group.any((x) => isCore(x.id));
+      final placeIds = {
+        for (final x in group)
+          for (final p in placesOf(x)) p.id,
+      };
+      if (core || placeIds.isNotEmpty) return (core: core, placeIds: placeIds);
+      id = t.triggerId;
+    }
+    return null;
+  }
+
   /// Chiave di somiglianza per le varianti create prima che esistessero:
   /// stesso nome (senza maiuscole/spazi) e stessa icona.
   static String variantHintKey(Task t) =>
