@@ -1620,6 +1620,22 @@ class S {
   String get progressAlertsSub => _p('Ruggine, bonus e nuovi record',
       'Rust, bonus and new records', 'Óxido, bonus y nuevos récords',
       'Rouille, bonus et nouveaux records');
+  // --- contatto ---
+  String get contactSection =>
+      _p('Contatti', 'Contact', 'Contacto', 'Contact');
+  String get contactTitle =>
+      _p('Scrivici', 'Write to us', 'Escríbenos', 'Écris-nous');
+  String get contactSub => _p('Feedback, idee, problemi o domande',
+      'Feedback, ideas, problems or questions',
+      'Comentarios, ideas, problemas o preguntas',
+      'Retours, idées, problèmes ou questions');
+  String get contactSubject =>
+      _p('Feedback su WAY', 'WAY feedback', 'Comentarios sobre WAY',
+          'Retour sur WAY');
+  String get contactCopy => _p('Copia indirizzo', 'Copy address',
+      'Copiar dirección', "Copier l'adresse");
+  String get contactCopied => _p('Indirizzo copiato', 'Address copied',
+      'Dirección copiada', 'Adresse copiée');
   // --- statistiche anonime (PostHog, solo con consenso) ---
   String get privacySection =>
       _p('Privacy', 'Privacy', 'Privacidad', 'Confidentialité');

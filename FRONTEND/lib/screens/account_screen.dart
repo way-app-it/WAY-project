@@ -21,6 +21,7 @@ import '../state/providers.dart';
 import '../theme/way_colors.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/contact_card.dart';
 import 'wrapped_screen.dart';
 
 const _appVersion = '0.2.0';
@@ -154,6 +155,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   SectionLabel(s.feedbackSection),
                   const SizedBox(height: 10),
                   _feedbackToggles(c, s),
+                  const SizedBox(height: 22),
+                  SectionLabel(s.contactSection),
+                  const SizedBox(height: 10),
+                  const ContactCard(),
                   if (Analytics.available) ...[
                     const SizedBox(height: 22),
                     SectionLabel(s.privacySection),

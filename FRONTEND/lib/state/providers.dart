@@ -23,6 +23,7 @@ import '../models/backup_diff.dart';
 import '../services/analytics.dart';
 import '../services/backup_file.dart';
 import '../services/notifications.dart';
+import '../services/review_prompt.dart';
 import '../fx/haptics.dart';
 import '../fx/progress_alerts.dart';
 import '../models/models.dart';
@@ -1563,3 +1564,7 @@ class AnalyticsConsentController extends Notifier<bool?> {
 /// SharedPreferences, cosi' sopravvive ai riavvii.
 final progressAlertsProvider =
     Provider<ProgressAlerts>((ref) => ProgressAlerts(ref.read(prefsProvider)));
+
+/// Richiesta di recensione dopo una giornata al 100%.
+final reviewPromptProvider =
+    Provider<ReviewPrompt>((ref) => ReviewPrompt(ref.read(prefsProvider)));
