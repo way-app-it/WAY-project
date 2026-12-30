@@ -214,7 +214,7 @@ void main() {
         lessThanOrEqualTo(1 + SabusScoring.repairBoostCap + 1e-9));
   });
 
-  test('la ruggine scende subito quando il completamento chiude la serie', () {
+  test('la ruggine scende subito a ogni completamento', () {
     var seed = buildProxyData();
     final today = Dates.today();
     final y = Dates.addDays(today, -1);
@@ -237,6 +237,11 @@ void main() {
     final after = seed.copyWith(log: done);
     expect(after.derivedRust(everyDay),
         closeTo(0.5 - SabusScoring.rustRepairK, 1e-9));
+    // Anche il primo dopo una mancata toglie qualcosa, ma meno.
+    final broken = {for (final e in done.entries) e.key: {...e.value}};
+    broken[Dates.key(y)]![task.id] = 0;
+    expect(seed.copyWith(log: broken).derivedRust(everyDay),
+        closeTo(0.5 - SabusScoring.rustRepairFirst, 1e-9));
   });
 
   test('il timer della finestra e compatto', () {

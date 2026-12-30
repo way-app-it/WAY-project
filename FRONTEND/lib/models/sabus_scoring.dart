@@ -123,8 +123,9 @@ extension SabusScoring on AppData {
   static const double earlyOverTarget = 1.5; // number: almeno +50% sul target
   static const double earlyWindowShare = 0.3; // a orario: entro il primo 30% della finestra
   // Ruggine che sblocca la review (salute al 40%): da pulita e senza una serie
-  // alle spalle ([rustShield]) sono 3 mancate di fila (0,30 -> 0,51 -> 0,66) oppure 5 giorni alternando no e si', perche'
-  // una riuscita isolata non ripara ([rustRepairRun]).
+  // alle spalle ([rustShield]) sono 3 mancate di fila (0,30 -> 0,51 -> 0,66)
+  // oppure 7 giorni alternando no e si', perche' una riuscita isolata ripara
+  // poco ([rustRepairFirst]).
   static const double reviewRust = 0.6;
 
   /// [reviewRust] come la vede l'utente: salute in percento.
@@ -148,8 +149,11 @@ extension SabusScoring on AppData {
   static const int rustShieldFrom = 3; // come il bonus: sotto le 3 di fila non e' una serie
   static const double rustShieldHalfDays = 7;
   static const double rustShieldFloor = 0.25; // una mancata si vede sempre
-  static const double rustRepairK = 0.3; // riparazione lineare per occorrenza riuscita
-  static const int rustRepairRun = 2; // completamenti CONSECUTIVI prima che la riparazione parta
+  // Riparazione: ogni riuscita toglie qualcosa. La prima dopo una mancata toglie
+  // poco, cosi' completamenti sparsi non ripuliscono; dalla seconda di fila il
+  // passo e' pieno. Due di fila tolgono 0,3.
+  static const double rustRepairFirst = 0.1;
+  static const double rustRepairK = 0.2;
   static const int rustWindowDays = 60; // finestra di fold dello storico
   static const double rustWeightK = 1.0; // peso extra max di una task arrugginita (1 + K)
   static const double rustBonusSpan = 1.5; // somma dei pesi che azzera il bonus
@@ -1274,6 +1278,15 @@ extension SabusScoring on AppData {
     return (r + (1 - r) * g).clamp(0.0, 1.0);
   }
 
+  /// Un passo di riparazione per la riuscita numero [run] di fila (da 1),
+  /// accelerata da [boost] ([repairBoost]).
+  static double rustRepair(double r, int run, double boost) {
+    final step = run <= 1 ? rustRepairFirst : rustRepairK;
+    final out = r - step * boost;
+    // I residui dei decimali non sono ruggine.
+    return out < 1e-9 ? 0 : out.clamp(0.0, 1.0);
+  }
+
   /// Peso di un requisito violato in base alla sua anzianita' in livelli.
   static double clauseWeight(int age) =>
       1 + rustClauseAgeK * age.clamp(0, rustClauseAgeCap);
@@ -1342,9 +1355,9 @@ extension SabusScoring on AppData {
 
   /// Ruggine ricalcolata foldando lo storico recente (fino a IERI), invece di
   /// un accumulatore salvato: niente cold-start, riflette il pattern reale.
-  /// Crescita asintotica sui mancati; la riparazione parte SOLO con consistenza
-  /// (>= [rustRepairRun] riuscite di fila), cosi' completamenti sparsi non
-  /// ripuliscono una task inconsistente da settimane.
+  /// Crescita asintotica sui mancati; ogni riuscita ripara ([rustRepair]), ma
+  /// una isolata toglie meno di quanto aggiunge una mancata: completamenti
+  /// sparsi non ripuliscono una task inconsistente da settimane.
   double foldRust(Task t) {
     final yesterday = Dates.addDays(Dates.today(), -1);
     // Ripulita oggi: lo storico fino a ieri non conta piu'.
@@ -1378,9 +1391,7 @@ extension SabusScoring on AppData {
       if (o != null) {
         if (o) {
           run++;
-          if (run >= rustRepairRun) {
-            r = (r - rustRepairK * repairBoost(t, day)).clamp(0.0, 1.0);
-          }
+          r = rustRepair(r, run, repairBoost(t, day));
         } else {
           r = rustGrow(r, missSeverity(t, day) * rustShield(t, day, run));
           run = 0;
@@ -1393,9 +1404,9 @@ extension SabusScoring on AppData {
 
   /// Ruggine effettiva di oggi: la base salvata (foldata fino a ieri dal
   /// lifecycle) piu' l'aggiustamento del giorno vivo. Una finestra passata a
-  /// vuoto oggi la fa gia' salire. Un completamento di oggi che chiude una
-  /// serie di [rustRepairRun] la ripara SUBITO (lo stesso passo che il fold
-  /// farebbe a fine giornata): la ruggine scende mentre spunti la task.
+  /// vuoto oggi la fa gia' salire. Un completamento di oggi la ripara SUBITO
+  /// (lo stesso passo che il fold farebbe a fine giornata): la ruggine scende
+  /// mentre spunti la task, e ancora un po' se superi il target.
   double derivedRust(Task t) {
     var r = t.rust;
     final today = Dates.today();
@@ -1405,9 +1416,7 @@ extension SabusScoring on AppData {
       return r.clamp(0.0, 1.0);
     }
     if (wasPresent(today) && _rustOutcome(t, today) == true) {
-      if (_runBefore(t, today) + 1 >= rustRepairRun) {
-        r = r - rustRepairK * repairBoost(t, today);
-      }
+      r = rustRepair(r, _runBefore(t, today) + 1, repairBoost(t, today));
     } else if (wasPresent(today) &&
         inScopeOn(t, today) &&
         scheduledOn(t, today) &&
@@ -1508,13 +1517,16 @@ extension SabusScoring on AppData {
   int rustRepairsLeft(Task t) {
     final r = derivedRust(t);
     if (r <= 0) return 0;
-    // La riparazione parte solo dopo [rustRepairRun] riuscite di fila: conta
-    // i completamenti di "innesco" che mancano ancora alla serie in corso.
     final today = Dates.today();
     final run = _runBefore(t, today) +
         (wasPresent(today) && _rustOutcome(t, today) == true ? 1 : 0);
-    final trigger = (rustRepairRun - 1 - run).clamp(0, rustRepairRun - 1);
-    return trigger + (r / rustRepairK).ceil();
+    var left = r;
+    var n = 0;
+    while (left > 0) {
+      n++;
+      left = rustRepair(left, run + n, 1);
+    }
+    return n;
   }
 
   /// Task in scope arrugginite, dalla piu' marcia. [min] = soglia per comparire.

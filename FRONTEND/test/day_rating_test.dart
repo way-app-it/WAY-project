@@ -236,7 +236,7 @@ void main() {
 
     test('su giornate casuali il voto a meta\' giornata regge fino a sera', () {
       var said = 0, held = 0, opposite = 0;
-      for (var seed = 0; seed < 60; seed++) {
+      for (var seed = 0; seed < 80; seed++) {
         final r = math.Random(seed);
         final tasks = [for (var i = 0; i < 8; i++) _task('t$i')];
         final prob = [for (final _ in tasks) .4 + r.nextDouble() * .5];
