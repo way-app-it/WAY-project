@@ -28,19 +28,32 @@ int trendLevel(int n) => kAggLevels.firstWhere(
     (l) => (n / l).ceil() <= kTrendMaxPoints,
     orElse: () => kAggLevels.last);
 
-/// Grafico di un periodo intero: niente slider ne' scorrimento, i giorni per
-/// punto li decide il periodo.
+/// Punti mostrati quando il periodo scelto ne ha meno di due.
+const int _kFallbackPoints = 7;
+
+/// Grafico che mostra un periodo alla volta e scorre verso il passato. I
+/// giorni per punto li decide il periodo: niente slider.
 class PeriodChart extends StatelessWidget {
   const PeriodChart({
     super.key,
     required this.points,
+    required this.from,
     required this.format,
     this.color,
     this.guide,
     this.guideLabel,
+    this.onWindowChanged,
   });
 
+  /// Tutto lo storico, non solo il periodo.
   final List<DayPoint> points;
+
+  /// Primo giorno del periodo: da qui a oggi e' cio' che si vede senza
+  /// scorrere, e quindi quanto sta a schermo.
+  final DateTime from;
+
+  /// Vedi [ScrollDayChart.onWindowChanged].
+  final void Function(int start, int end)? onWindowChanged;
   final String Function(double) format;
   final Color? color;
   final double? guide;
@@ -49,17 +62,20 @@ class PeriodChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final level = trendLevel(points.length);
-    final shown = (points.length / level).ceil();
+    final inPeriod = points.where((p) => !p.day.isBefore(from)).length;
+    final days = inPeriod < 2 ? _kFallbackPoints : inPeriod;
+    final level = trendLevel(days);
+    final shown = (days / level).ceil();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ScrollDayChart(
         points: points,
         level: level,
-        window: shown < 2 ? 2 : shown,
+        window: shown,
         color: color,
         guide: guide,
         guideLabel: guideLabel,
         format: format,
+        onWindowChanged: onWindowChanged,
       ),
       if (level > 1)
         Text(context.s.perPoint(level),

@@ -49,6 +49,9 @@ class EnvAverage {
   final int days;
 }
 
+/// Un giorno di un'astinenza: pulito o ricaduta.
+typedef RunDay = ({DateTime day, bool clean});
+
 /// Stato di un'abitudine: decide il gruppo in cui compare nella lista.
 enum HabitStatus { recover, growing, falling, stable, fresh }
 
@@ -303,20 +306,31 @@ extension TrendStats on AppData {
     return HabitStatus.stable;
   }
 
+  /// I giorni di un'astinenza con un esito, dal piu' vecchio: pulito o
+  /// ricaduta. Quelli neutri (assente, fuori ambiente) non ci sono.
+  List<RunDay> abstinenceDays(Task t, DateTime today) {
+    final created = t.createdOn;
+    final out = <RunDay>[];
+    for (var d = created == null ? firstLoggedDay : Dates.dayOf(created);
+        !d.isAfter(today);
+        d = Dates.addDays(d, 1)) {
+      final o = outcomeOn(t, d);
+      if (o != null) out.add((day: d, clean: o));
+    }
+    return out;
+  }
+
   /// Serie pulite di un'astinenza chiuse da una ricaduta, dalla piu' recente:
   /// ultimo giorno pulito e durata. La serie in corso e' [derivedStreak].
   List<({DateTime end, int days})> pastRuns(Task t, DateTime today) {
     final out = <({DateTime end, int days})>[];
-    final created = t.createdOn;
-    var d = created == null ? firstLoggedDay : Dates.dayOf(created);
     var run = 0;
     DateTime? lastClean;
-    for (; !d.isAfter(today); d = Dates.addDays(d, 1)) {
-      final o = outcomeOn(t, d);
-      if (o == true) {
+    for (final d in abstinenceDays(t, today)) {
+      if (d.clean) {
         run++;
-        lastClean = d;
-      } else if (o == false) {
+        lastClean = d.day;
+      } else {
         if (run > 0) out.add((end: lastClean!, days: run));
         run = 0;
       }

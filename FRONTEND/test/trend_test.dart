@@ -18,6 +18,7 @@ import 'package:way/screens/trend_screen.dart';
 import 'package:way/state/providers.dart';
 import 'package:way/theme/way_theme.dart';
 import 'package:way/widgets/day_chart.dart';
+import 'package:way/widgets/run_chart.dart';
 import 'package:way/widgets/rust_bonus_card.dart';
 import 'package:way/widgets/trend_parts.dart';
 
@@ -498,6 +499,127 @@ void main() {
       }
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 5));
+    });
+  });
+
+  group('dettaglio che scorre nel passato', () {
+    setUpAll(_loadFonts);
+    const s = S(AppLang.it);
+    String range(WidgetTester t, Finder chart) => t
+        .widgetList<Text>(
+            find.descendant(of: chart, matching: find.byType(Text)))
+        .map((w) => w.data ?? '')
+        .firstWhere((w) => w.contains(' – '));
+    String day(int ago) => trendDay(s, _ago(ago));
+
+    testWidgets('numero: due settimane alla volta, la media segue',
+        (tester) async {
+      final t = _task('a', TaskKind.measure, age: 100);
+      // Ultime due settimane 20, prima 10.
+      final c = await _container(
+          _data([t], (_, i) => i <= 13 ? 20 : 10, days: 100));
+      await _pump(tester, c,
+          const HabitTrendScreen(taskId: 'a', period: TrendPeriod.twoWeeks));
+      await tester.pumpAndSettle();
+      final chart = find.byType(ScrollDayChart);
+      String big() => tester
+          .widget<BigNumber>(find.byType(BigNumber))
+          .value;
+      expect(range(tester, chart), startsWith(day(13)));
+      expect(big(), '20');
+      for (var i = 0; i < 2; i++) {
+        await tester.timedDrag(
+            chart, const Offset(250, 0), const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+      }
+      expect(big(), '10');
+      expect(find.textContaining(s.trendSame), findsOneWidget);
+      await tester.tap(find.text(s.backToToday));
+      await tester.pumpAndSettle();
+      expect(big(), '20');
+      expect(range(tester, chart), startsWith(day(13)));
+
+      // Cambiando periodo si riparte da oggi; "Tutto" non ha altro passato.
+      await tester.timedDrag(
+          chart, const Offset(250, 0), const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(s.periodThreeMonths));
+      await tester.pumpAndSettle();
+      expect(find.text(s.backToToday), findsNothing);
+      await tester.tap(find.text(s.periodAll));
+      await tester.pumpAndSettle();
+      await tester.timedDrag(
+          chart, const Offset(250, 0), const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text(s.backToToday), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('numero fermo da settimane: si vedono gli ultimi giorni',
+        (tester) async {
+      final t = _task('a', TaskKind.measure, age: 100);
+      final d = _data([t], (_, i) => 10, days: 100);
+      final c = await _container(d.copyWith(log: {
+        for (final e in d.log.entries)
+          if (e.key.compareTo(Dates.key(_ago(20))) < 0) e.key: e.value,
+      }));
+      await _pump(tester, c,
+          const HabitTrendScreen(taskId: 'a', period: TrendPeriod.twoWeeks));
+      await tester.pumpAndSettle();
+      // Oggi e' aperto, a zero; prima di lui gli ultimi sei con un valore.
+      expect(range(tester, find.byType(ScrollDayChart)),
+          startsWith(day(26)));
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('astinenza: si torna alle serie passate e si legge un giorno',
+        (tester) async {
+      final t = _task('a', TaskKind.abstinence, age: 100, tau: 7)
+          .copyWith(streakSince: _ago(100));
+      final c = await _container(_data(
+          [t], (_, i) => const [10, 25, 60].contains(i) ? 1 : 0,
+          days: 100));
+      await _pump(tester, c,
+          const HabitTrendScreen(taskId: 'a', period: TrendPeriod.twoWeeks));
+      await tester.pumpAndSettle();
+      final chart = find.byType(RunChart);
+      expect(find.text(s.backToToday), findsNothing);
+      expect(range(tester, chart), endsWith(day(0)));
+      for (var i = 0; i < 12; i++) {
+        await tester.timedDrag(
+            chart, const Offset(250, 0), const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+      }
+      expect(range(tester, chart), startsWith(day(100)));
+      await tester.tapAt(tester.getCenter(chart));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text(s.backToToday));
+      await tester.pumpAndSettle();
+      expect(range(tester, chart), endsWith(day(0)));
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('astinenza senza ricadute o appena nata: niente da scorrere',
+        (tester) async {
+      for (final age in [0, 5, 40]) {
+        final t = _task('a', TaskKind.abstinence, age: age, tau: 7);
+        final c = await _container(_data([t], (_, __) => 0, days: age));
+        await _pump(tester, c,
+            const HabitTrendScreen(taskId: 'a', period: TrendPeriod.twoWeeks));
+        await tester.pumpAndSettle();
+        final chart = find.byType(RunChart);
+        await tester.timedDrag(
+            chart, const Offset(200, 0), const Duration(seconds: 1));
+        await tester.tapAt(tester.getCenter(chart));
+        await tester.pumpAndSettle();
+        expect(find.text(s.backToToday), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pump(const Duration(seconds: 3));
     });
   });
 

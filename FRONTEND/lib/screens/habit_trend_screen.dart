@@ -13,6 +13,7 @@ import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/day_chart.dart';
 import '../widgets/env_marks.dart';
+import '../widgets/run_chart.dart';
 import '../widgets/trend_parts.dart';
 import 'share_screen.dart';
 
@@ -35,6 +36,32 @@ class HabitTrendScreen extends ConsumerStatefulWidget {
 
 class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
   late TrendPeriod _period = widget.period;
+
+  /// Punti a schermo nel grafico dei numeri (null = ancora gli ultimi).
+  (int, int)? _visible;
+
+  Object? _ptsKey;
+  List<DayPoint> _pts = const [];
+
+  /// Tutto lo storico del numero, ricalcolato solo se cambia cio' da cui
+  /// dipende: scorrendo, la card si ridisegna a ogni giorno.
+  List<DayPoint> _pointsOf(BuildContext context, AppData data,
+      List<Task> group, DateTime today, double? Function(DateTime) value) {
+    final key = (data, today, context.s.lang);
+    if (key != _ptsKey) {
+      _ptsKey = key;
+      _pts = buildDayPoints(
+        first: data.variantGroupFirstDay(group),
+        last: today,
+        value: value,
+        // Un giorno in cui non era prevista non e' un buco.
+        expected: (d) => group
+            .any((t) => t.configOn(d).activeOn(d) && data.inScopeOn(t, d)),
+        env: envOfDay(context, data),
+      );
+    }
+    return _pts;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,23 +154,24 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
     final c = context.c;
     final s = context.s;
     final group = data.habitGroup(task);
-    final w = data.trendWindow(_period, today);
     double? value(DateTime d) => data.habitValueOn(group, d);
-    final cmp = data.trendCompare(w, today, value);
-    final created = data.variantGroupFirstDay(group);
-    final pts = buildDayPoints(
-      first: created.isAfter(w.from) ? created : w.from,
-      last: today,
-      value: value,
-      // Un giorno in cui non era prevista non e' un buco.
-      expected: (d) => group
-          .any((t) => t.configOn(d).activeOn(d) && data.inScopeOn(t, d)),
-      env: envOfDay(context, data),
-    );
-    final envs = data.envAverages(w, today, value);
+    final pts = _pointsOf(context, data, group, today, value);
+    // Scorrendo, media, confronto e ambienti seguono il periodo a schermo:
+    // finisce nell'ultimo giorno visibile, che e' chiuso e quindi conta.
+    final end = _visible?.$2;
+    final past = end != null && end < pts.length - 1;
+    final last = past ? pts[end].day : today;
+    final open = past ? Dates.addDays(last, 1) : today;
+    final w = data.trendWindow(_period, last);
+    final cmp = data.trendCompare(w, open, value);
+    final envs = data.envAverages(w, open, value);
     return [
       PeriodPicker(
-          value: _period, onChanged: (p) => setState(() => _period = p)),
+          value: _period,
+          onChanged: (p) => setState(() {
+                _period = p;
+                _visible = null;
+              })),
       TrendCard(children: [
         BigNumber(
           value: cmp.now == null ? '—' : trendNum(cmp.now!),
@@ -156,6 +184,10 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
         PeriodChart(
           key: ValueKey(_period),
           points: pts,
+          from: data.trendWindow(_period, today).from,
+          onWindowChanged: (a, b) {
+            if (_visible != (a, b)) setState(() => _visible = (a, b));
+          },
           color: c.media,
           guide: task.target,
           guideLabel: s.chartTarget(trendNum(task.target)),
@@ -328,26 +360,11 @@ class _HabitTrendScreenState extends ConsumerState<HabitTrendScreen> {
                   : (toPeak == 0 ? s.peakNow : s.peakPassed),
               style: WayFonts.ui(size: 14.5, color: c.inkSoft)),
         ),
-        Semantics(
-          label: s.bellChartLabel(streak, task.tau),
-          excludeSemantics: true,
-          child: SizedBox(
-            height: 150,
-            child: CustomPaint(
-              painter: _BellPainter(
-                day: streak,
-                tau: task.tau,
-                end: end,
-                todayLabel: s.bellToday(streak),
-                peakLabel: s.bellPeak(task.tau),
-                line: c.easy,
-                rest: c.inkFaint.withValues(alpha: 0.5),
-                ink: c.ink,
-                faint: c.inkFaint,
-                surface: c.surface2,
-              ),
-            ),
-          ),
+        RunChart(
+          days: data.abstinenceDays(task, today),
+          streak: streak,
+          tau: task.tau,
+          end: end,
         ),
       ]),
       TrendCard(gap: 10, children: [
@@ -461,98 +478,4 @@ class _Calendar extends StatelessWidget {
         ]),
     ]);
   }
-}
-
-/// La campana dell'astinenza: il tratto percorso e' pieno, il resto spento.
-/// Oggi e' il pallino, il picco la riga tratteggiata.
-class _BellPainter extends CustomPainter {
-  _BellPainter({
-    required this.day,
-    required this.tau,
-    required this.end,
-    required this.todayLabel,
-    required this.peakLabel,
-    required this.line,
-    required this.rest,
-    required this.ink,
-    required this.faint,
-    required this.surface,
-  });
-
-  final int day, tau, end;
-  final String todayLabel, peakLabel;
-  final Color line, rest, ink, faint, surface;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const top = 34.0, bottom = 20.0, padX = 8.0;
-    final base = size.height - bottom;
-    final last = end < 1 ? 1 : end;
-    final now = day.clamp(0, last);
-    Offset at(double x) => Offset(
-        padX + x / last * (size.width - 2 * padX),
-        base - SabusScoring.bellShareAt(x, tau) * (base - top));
-    Path curve(double a, double b) {
-      final p = Path()..moveTo(at(a).dx, at(a).dy);
-      const n = 60;
-      for (var i = 1; i <= n; i++) {
-        final o = at(a + (b - a) * i / n);
-        p.lineTo(o.dx, o.dy);
-      }
-      return p;
-    }
-
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(curve(0, last.toDouble()), stroke..color = rest);
-    if (now > 0) {
-      canvas.drawPath(curve(0, now.toDouble()), stroke..color = line);
-    }
-
-    final peak = at(tau.toDouble());
-    final dash = Paint()
-      ..color = faint.withValues(alpha: 0.7)
-      ..strokeWidth = 1;
-    for (var y = peak.dy + 4; y < base; y += 7) {
-      canvas.drawLine(Offset(peak.dx, y), Offset(peak.dx, y + 4), dash);
-    }
-
-    final dot = at(now.toDouble());
-    canvas.drawCircle(dot, 8, Paint()..color = surface);
-    canvas.drawCircle(dot, 6, Paint()..color = ink);
-
-    // [align]: 0 = il testo parte da x, 0.5 = centrato, 1 = finisce a x.
-    void label(String t, double x, double y, Color col, [double align = 0.5]) {
-      final tp = TextPainter(
-        text: TextSpan(text: t, style: WayFonts.mono(size: 11, color: col)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(
-          canvas,
-          Offset((x - tp.width * align).clamp(0.0, size.width - tp.width), y));
-    }
-
-    // Vicini al picco le due etichette si aprono ai lati per non coprirsi.
-    if (day == tau) {
-      label(todayLabel, peak.dx, 8, ink);
-    } else if ((dot.dx - peak.dx).abs() < 90) {
-      final before = day < tau;
-      label(peakLabel, peak.dx, 8, faint, before ? 0 : 1);
-      label(todayLabel, dot.dx, 8, ink, before ? 1 : 0);
-    } else {
-      label(peakLabel, peak.dx, 8, faint);
-      label(todayLabel, dot.dx, dot.dy - 26, ink);
-    }
-    label('0', padX, base + 4, faint);
-    label('$last', size.width - padX, base + 4, faint);
-  }
-
-  @override
-  bool shouldRepaint(_BellPainter old) =>
-      old.day != day ||
-      old.tau != tau ||
-      old.end != end ||
-      old.todayLabel != todayLabel;
 }
