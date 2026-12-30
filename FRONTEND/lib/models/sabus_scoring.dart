@@ -360,17 +360,25 @@ extension SabusScoring on AppData {
       .where((x) => taskHealth(x) < companionMinHealth)
       .toList(growable: false);
 
+  /// La task non aspetta piu' upgrade: consolidata, pack a fine progressione,
+  /// o un tipo che non sale mai (rilevazione, evento, occasione).
+  /// L'astinenza non ha livelli ma ha un traguardo (la conclusione): false.
+  bool upgradesFinished(Task t) {
+    if (t.kind == TaskKind.abstinence) return false;
+    if (t.locked || t.isRecord || t.boost == TaskBoost.occasionSignal) {
+      return true;
+    }
+    if (!t.isPackTask) return false;
+    final seed = packSeed(t.packId!, t.packSeedKey);
+    return seed == null || t.level >= seed.upgrades.length;
+  }
+
   /// La task puo' salire di livello (tipo, stato, passo di pack disponibile,
   /// compagne in salute)?
   bool _upgradeEligible(Task t) {
-    if (t.kind == TaskKind.abstinence || t.archived || t.locked) return false;
-    if (t.isRecord || t.boost == TaskBoost.occasionSignal) return false;
-    if (upgradeBlockedBy(t).isNotEmpty) return false;
-    if (t.isPackTask) {
-      final seed = packSeed(t.packId!, t.packSeedKey);
-      if (seed == null || t.level >= seed.upgrades.length) return false;
-    }
-    return true;
+    if (t.kind == TaskKind.abstinence || t.archived) return false;
+    if (upgradesFinished(t)) return false;
+    return upgradeBlockedBy(t).isEmpty;
   }
 
   /// Level up anticipato: la task e' gia' consolidata prima della soglia
@@ -534,9 +542,11 @@ extension SabusScoring on AppData {
 
   /// Avanzamento [0,1] verso il prossimo upgrade: stessa soglia della Home
   /// ([upgradeThreshold]). Astinenza: verso la conclusione (absEndK * tau).
-  /// Consolidata o archiviata: piena.
-  double upgradeProgress(Task t) {
-    if (t.locked || t.archived) return 1.0;
+  /// Archiviata: piena. null = nessun livello da raggiungere
+  /// ([upgradesFinished]): niente barra, al suo posto si mostra la streak.
+  double? upgradeProgress(Task t) {
+    if (upgradesFinished(t)) return null;
+    if (t.archived) return 1.0;
     final s = derivedStreak(t);
     final goal = t.kind == TaskKind.abstinence
         ? (absEndK * t.tau).round()

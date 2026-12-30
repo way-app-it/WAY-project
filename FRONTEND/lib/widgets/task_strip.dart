@@ -32,7 +32,8 @@ class TaskStrip extends ConsumerWidget {
 
   /// Avanzamento verso il prossimo upgrade [0,1], calcolato dal chiamante
   /// con [SabusScoring.upgradeProgress] (stessa regola della Home).
-  final double progress;
+  /// null = upgrade finiti: al posto della barra c'e' la streak.
+  final double? progress;
   final bool inCore;
   final VoidCallback? onTap;
 
@@ -134,22 +135,25 @@ class TaskStrip extends ConsumerWidget {
                                           LevelTag(level: level, colors: colors),
                                           const SizedBox(width: 7),
                                         ],
-                                        Expanded(
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(3),
-                                            child: LinearProgressIndicator(
-                                              value: progress,
-                                              minHeight: 4,
-                                              backgroundColor: c.surface3,
-                                              valueColor: AlwaysStoppedAnimation(colors.fg),
+                                        if (progress case final p?) ...[
+                                          Expanded(
+                                            child: ClipRRect(
+                                              borderRadius: BorderRadius.circular(3),
+                                              child: LinearProgressIndicator(
+                                                value: p,
+                                                minHeight: 4,
+                                                backgroundColor: c.surface3,
+                                                valueColor: AlwaysStoppedAnimation(colors.fg),
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 7),
-                                        Text(
-                                          '${(progress * 100).round()}%',
-                                          style: WayFonts.mono(size: 11, color: c.inkFaint),
-                                        ),
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            '${(p * 100).round()}%',
+                                            style: WayFonts.mono(size: 11, color: c.inkFaint),
+                                          ),
+                                        ] else
+                                          StreakTag(task: task),
                                       ],
                                     ),
                                   ],
@@ -269,6 +273,30 @@ class LevelTag extends StatelessWidget {
           color: colors.fg,
         ),
       ),
+    );
+  }
+}
+
+/// Fiamma e streak: prende il posto della barra quando gli upgrade sono
+/// finiti. Riparte da zero se la serie si spezza.
+class StreakTag extends ConsumerWidget {
+  const StreakTag({super.key, required this.task});
+
+  final Task task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final streak = ref.watch(appProvider).derivedStreak(task);
+    final c = context.c;
+    return Semantics(
+      label: '${context.s.factStreak}: $streak',
+      excludeSemantics: true,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.local_fire_department,
+            size: 13, color: streak > 0 ? c.accent : c.inkFaint),
+        const SizedBox(width: 3),
+        Text('$streak', style: WayFonts.mono(size: 11, color: c.inkSoft)),
+      ]),
     );
   }
 }
