@@ -74,6 +74,11 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
   late bool _toCore = widget.first;
   final Set<String> _placeIds = {};
 
+  /// I posti ammessi per una codipendente (null = tutti). Le scelte fatte
+  /// prima di cambiare trigger restano, ma fuori da qui non valgono.
+  ({bool core, Set<String> placeIds})? _spots(AppData data) =>
+      _isCodep ? data.triggerSpots(_triggerId) : null;
+
   bool get _canCodep =>
       _kind == TaskKind.complete || _kind == TaskKind.measure;
   bool get _isCodep => _codependent && _canCodep;
@@ -85,7 +90,7 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
   }
 
   /// Catena di trigger di [task] che non stanno ne' nel core, ne' in un
-  /// ambiente, ne' in un pack.
+  /// ambiente (nemmeno con una loro variante), ne' in un pack.
   List<String> _unplacedTriggers(Task task) {
     final data = ref.read(appProvider);
     final out = <String>[];
@@ -94,8 +99,10 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
       final t = data.taskById(id);
       if (t == null ||
           t.packId != null ||
-          data.isCore(id) ||
-          data.places.any((p) => p.taskIds.contains(id))) {
+          data.variantGroupOf(t).any((x) =>
+              (x.id == id || !x.archived) &&
+              (data.isCore(x.id) ||
+                  data.places.any((p) => p.taskIds.contains(x.id))))) {
         break;
       }
       out.add(id);
@@ -178,20 +185,27 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
       windowMinutes: _windowMinutes,
       level: 0,
     );
+    final spots = _spots(ref.read(appProvider));
+    final toCore = _toCore && (spots?.core ?? true);
+    final placeIds = spots == null
+        ? _placeIds
+        : _placeIds.intersection(spots.placeIds);
     final notifier = ref.read(appProvider.notifier);
     notifier.addTask(task);
     // Un trigger fuori da ogni posto non comparirebbe mai in Home e questa task
     // non si sbloccherebbe: segue la codipendente (e cosi' il suo trigger).
     for (final id in _unplacedTriggers(task)) {
-      if (_toCore) notifier.addToCore(id);
-      for (final pid in _placeIds) {
+      if (toCore) notifier.addToCore(id);
+      for (final pid in placeIds) {
         notifier.addTaskToPlace(pid, id);
       }
     }
     // Collocazione scelta nell'ultimo passo.
-    if (_toCore) notifier.addToCore(task.id);
-    for (final pid in _placeIds) {
-      notifier.addTaskToPlace(pid, task.id, alsoTrigger: task.triggerId);
+    if (toCore) notifier.addToCore(task.id);
+    for (final pid in placeIds) {
+      // Con dei posti ammessi il trigger (o una sua variante) e' gia' li'.
+      notifier.addTaskToPlace(pid, task.id,
+          alsoTrigger: spots == null ? task.triggerId : null);
     }
     Navigator.of(context).pop(task.id);
     showToast(context, context.s.taskCreated(task.name));
@@ -264,49 +278,59 @@ class _TaskWizardState extends ConsumerState<TaskWizard> {
   Widget _stepPlacement() {
     final c = context.c;
     final data = ref.watch(appProvider);
-    final places = data.places;
+    final spots = _spots(data);
+    final places = [
+      for (final p in data.places)
+        if (spots == null || spots.placeIds.contains(p.id)) p,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GestureDetector(
-          onTap: () => setState(() => _toCore = !_toCore),
-          child: Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: _toCore ? c.accentTint : c.surface2,
-              border: Border.all(color: _toCore ? c.accent : c.line),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(context.s.coreSession,
-                          style: WayFonts.ui(
-                              size: 13.5,
-                              weight: FontWeight.w600,
-                              color: c.ink)),
-                      const SizedBox(height: 3),
-                      Text(context.s.placeToCoreCaption,
-                          style: WayFonts.ui(size: 11.5, color: c.inkSoft)),
-                    ],
+        if (spots != null) ...[
+          ExplainBox(context.s
+              .codepPlacementHint(data.taskById(_triggerId!)?.name ?? '')),
+          const SizedBox(height: 14),
+        ],
+        if (spots?.core ?? true)
+          GestureDetector(
+            onTap: () => setState(() => _toCore = !_toCore),
+            child: Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: _toCore ? c.accentTint : c.surface2,
+                border: Border.all(color: _toCore ? c.accent : c.line),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(context.s.coreSession,
+                            style: WayFonts.ui(
+                                size: 13.5,
+                                weight: FontWeight.w600,
+                                color: c.ink)),
+                        const SizedBox(height: 3),
+                        Text(context.s.placeToCoreCaption,
+                            style: WayFonts.ui(size: 11.5, color: c.inkSoft)),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Icon(
-                    _toCore
-                        ? Icons.check_circle
-                        : Icons.radio_button_off,
-                    size: 22,
-                    color: _toCore ? c.accent : c.inkFaint),
-              ],
+                  const SizedBox(width: 12),
+                  Icon(
+                      _toCore
+                          ? Icons.check_circle
+                          : Icons.radio_button_off,
+                      size: 22,
+                      color: _toCore ? c.accent : c.inkFaint),
+                ],
+              ),
             ),
           ),
-        ),
         if (places.isNotEmpty) ...[
-          const SizedBox(height: 18),
+          if (spots?.core ?? true) const SizedBox(height: 18),
           SectionLabel(context.s.placeEnvironments),
           for (final p in places)
             Padding(

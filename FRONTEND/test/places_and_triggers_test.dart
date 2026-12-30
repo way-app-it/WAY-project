@@ -210,4 +210,153 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   });
+
+  group('codipendente: solo i posti della task check', () {
+    Place place(String id, List<String> tasks, {bool useCore = false}) =>
+        _place(id, tasks: tasks).copyWith(useCore: useCore);
+
+    /// Porta il wizard al passo "Dove" con [trigger] come task check.
+    Future<void> toPlacement(WidgetTester tester, String trigger) async {
+      Future<void> next() async {
+        await tester.tap(find.text(_s.continueLabel));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.enterText(find.byType(TextField).first, 'Doccia');
+      await tester.pump();
+      await next();
+      await next();
+      await tester.tap(find.text(_s.tfCodep));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(trigger));
+      await tester.pumpAndSettle();
+      await next();
+      await next();
+    }
+
+    Future<void> create(WidgetTester tester) async {
+      await tester.tap(find.text(_s.createTask));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('restano solo gli ambienti che la contengono', (tester) async {
+      final c = await _open(
+          tester,
+          buildEmptyData().copyWith(tasks: [
+            _task('Corsa'),
+            _task('Yoga'),
+          ], places: [
+            place('Casa', ['Corsa']),
+            place('Mare', ['Corsa']),
+            place('Ufficio', ['Yoga'], useCore: true),
+          ]),
+          const TaskWizard(),
+          push: true);
+      await toPlacement(tester, 'Corsa');
+      expect(find.text(_s.codepPlacementHint('Corsa')), findsOneWidget);
+      expect(find.text('Casa'), findsOneWidget);
+      expect(find.text('Mare'), findsOneWidget);
+      expect(find.text('Ufficio'), findsNothing);
+      expect(find.text(_s.placeToCoreCaption), findsNothing);
+
+      await tester.tap(find.text('Mare'));
+      await tester.pump();
+      await create(tester);
+      final d = c.read(appProvider);
+      final id = d.tasks.singleWhere((t) => t.name == 'Doccia').id;
+      expect([for (final p in d.places) if (p.taskIds.contains(id)) p.id],
+          ['Mare']);
+      expect(d.coreIds, isEmpty);
+      await settle(tester);
+    });
+
+    testWidgets('cambiando task check le scelte non piu\' ammesse cadono',
+        (tester) async {
+      final c = await _open(
+          tester,
+          buildEmptyData().copyWith(tasks: [
+            _task('Corsa'),
+            _task('Yoga'),
+          ], coreIds: [
+            'Corsa'
+          ], places: [
+            place('Casa', const [], useCore: true),
+            place('Ufficio', ['Yoga']),
+          ]),
+          const TaskWizard(),
+          push: true);
+      await toPlacement(tester, 'Corsa');
+      // Nel nucleo: il nucleo e gli ambienti che lo includono.
+      expect(find.text('Casa'), findsOneWidget);
+      expect(find.text('Ufficio'), findsNothing);
+      await tester.tap(find.text(_s.placeToCoreCaption));
+      await tester.tap(find.text('Casa'));
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.chevron_left));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.chevron_left));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yoga'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_s.continueLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_s.continueLabel));
+      await tester.pumpAndSettle();
+      expect(find.text('Casa'), findsNothing);
+      await tester.tap(find.text('Ufficio'));
+      await tester.pump();
+      await create(tester);
+
+      final d = c.read(appProvider);
+      final id = d.tasks.singleWhere((t) => t.name == 'Doccia').id;
+      expect(d.coreIds, ['Corsa']);
+      expect([for (final p in d.places) if (p.taskIds.contains(id)) p.id],
+          ['Ufficio']);
+      await settle(tester);
+    });
+
+    testWidgets('vale anche una variante, che resta al suo posto',
+        (tester) async {
+      final c = await _open(
+          tester,
+          buildEmptyData().copyWith(tasks: [
+            _task('Corsa'),
+            _task('Corsa lenta').copyWith(variantOf: 'Corsa'),
+          ], places: [
+            place('Casa', ['Corsa lenta']),
+            place('Mare', const []),
+          ]),
+          const TaskWizard(),
+          push: true);
+      await toPlacement(tester, 'Corsa');
+      expect(find.text('Mare'), findsNothing);
+      await tester.tap(find.text('Casa'));
+      await tester.pump();
+      await create(tester);
+      final d = c.read(appProvider);
+      final id = d.tasks.singleWhere((t) => t.name == 'Doccia').id;
+      expect(d.places.first.taskIds, ['Corsa lenta', id]);
+      await settle(tester);
+    });
+
+    test('task check non ancora collocata: decide la sua, o nessun limite', () {
+      final d = buildEmptyData().copyWith(tasks: [
+        _task('a'),
+        _task('b').copyWith(triggerId: 'a'),
+        _task('x'),
+      ], places: [
+        place('Casa', ['a']),
+        place('Mare', const []),
+      ]);
+      expect(d.triggerSpots('b')?.placeIds, {'Casa'});
+      expect(d.triggerSpots('x'), isNull);
+      expect(d.triggerSpots(null), isNull);
+    });
+  });
 }
