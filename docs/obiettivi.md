@@ -477,6 +477,18 @@ system does not get more opaque. It does not depend on progress along the curve.
 
 ---
 
+### 13.1 Punti dedicati a un obiettivo e varianti
+
+- Un'abitudine collegata compare **una volta sola**, con nome e icona della
+  variante principale. Collegarne una variante collega tutto il gruppo: punti,
+  salute, commento, allineamento e valore automatico contano tutte le varianti.
+- **Totale**: punti delle abitudini collegate dalla creazione dell'obiettivo
+  (dal primo tratto, se esteso) a oggi, o al traguardo se è concluso. È la somma
+  delle righe "Task che contribuiscono" e dei giorni del grafico "Punti nel
+  tempo". Bonus del giorno e Tracking non sono attribuiti a un obiettivo.
+- Ogni giorno vale con livello e requisiti di allora. Per mantenimento e
+  astinenza vale una sola variante al giorno, non la somma.
+
 ## 14. Task efficiency benchmark
 
 *"Are the tree's tasks moving the goal?"*

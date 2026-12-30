@@ -745,6 +745,7 @@ class AppController extends Notifier<AppData> {
           tasks: _promoteVariants(taskId)
               .where((t) => t.id != taskId)
               .toList(),
+          goals: _goalsWithoutTask(taskId),
           coreIds: state.coreIds.where((id) => id != taskId).toList(),
           places: [
             for (final p in state.places)
@@ -774,6 +775,34 @@ class AppController extends Notifier<AppData> {
           t.copyWith(variantOf: heir)
         else
           t,
+    ];
+  }
+
+  /// Gli obiettivi quando sparisce [taskId]: se l'abitudine ha altre varianti
+  /// il collegamento passa a una di loro, invece di perdersi.
+  List<Goal> _goalsWithoutTask(String taskId) {
+    final t = state.taskById(taskId);
+    final rest = t == null
+        ? const <Task>[]
+        : [
+            for (final x in state.variantGroupOf(t))
+              if (x.id != taskId) x,
+          ];
+    if (rest.isEmpty) return state.goals;
+    // Per il valore automatico serve una variante dello stesso tipo.
+    final source = rest.firstWhere((x) => x.kind == t!.kind && !x.archived,
+        orElse: () => rest.first);
+    return [
+      for (final g in state.goals)
+        if (g.taskIds.contains(taskId) || g.sourceTaskId == taskId)
+          g.copyWith(
+            taskIds: {
+              for (final id in g.taskIds) id == taskId ? rest.first.id : id,
+            }.toList(),
+            sourceTaskId: g.sourceTaskId == taskId ? source.id : null,
+          )
+        else
+          g,
     ];
   }
 
@@ -839,10 +868,25 @@ class AppController extends Notifier<AppData> {
   /// principale, la prima variante prende il suo posto.
   void unlinkVariant(Task task) {
     final promoted = _promoteVariants(task.id);
-    _write(state.copyWith(tasks: [
-      for (final t in promoted)
-        if (t.id == task.id) t.copyWith(clearVariant: true) else t,
-    ]));
+    final group = state.variantGroupOf(task);
+    _write(state.copyWith(
+      tasks: [
+        for (final t in promoted)
+          if (t.id == task.id) t.copyWith(clearVariant: true) else t,
+      ],
+      // Contribuivano insieme: restano collegate tutte e due.
+      goals: [
+        for (final g in state.goals)
+          if (group.length > 1 && state.goalHasHabit(g, task))
+            g.copyWith(taskIds: {
+              ...g.taskIds,
+              task.id,
+              group.firstWhere((t) => t.id != task.id).id,
+            }.toList())
+          else
+            g,
+      ],
+    ));
   }
 
   /// Unisce un suggerimento (task gemelle): la prima diventa la principale.
@@ -1257,16 +1301,25 @@ class AppController extends Notifier<AppData> {
 
   void linkTaskToGoal(String goalId, String taskId) {
     final g = state.goalById(goalId);
-    if (g == null || g.taskIds.contains(taskId)) return;
+    if (g == null) return;
+    final t = state.taskById(taskId);
+    if (t == null || state.goalHasHabit(g, t)) return;
     _replaceGoal(g.copyWith(taskIds: [...g.taskIds, taskId]));
   }
 
+  /// Scollega l'abitudine di [taskId], con tutte le sue varianti.
   void unlinkTaskFromGoal(String goalId, String taskId) {
     final g = state.goalById(goalId);
     if (g == null) return;
+    final t = state.taskById(taskId);
+    final ids = {
+      taskId,
+      if (t != null)
+        for (final x in state.variantGroupOf(t)) x.id,
+    };
     _replaceGoal(g.copyWith(
-      taskIds: g.taskIds.where((id) => id != taskId).toList(),
-      clearSource: g.sourceTaskId == taskId,
+      taskIds: g.taskIds.where((id) => !ids.contains(id)).toList(),
+      clearSource: ids.contains(g.sourceTaskId),
     ));
   }
 
@@ -1279,8 +1332,10 @@ class AppController extends Notifier<AppData> {
         ? g.copyWith(clearSource: true)
         : g.copyWith(
             sourceTaskId: taskId,
-            taskIds:
-                g.taskIds.contains(taskId) ? g.taskIds : [...g.taskIds, taskId],
+            taskIds: switch (state.taskById(taskId)) {
+              final t? when !state.goalHasHabit(g, t) => [...g.taskIds, taskId],
+              _ => g.taskIds,
+            },
           ));
   }
 

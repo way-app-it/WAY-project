@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../data/dates.dart';
+import '../data/day_cache.dart';
 import 'app_data.dart';
 import 'goals.dart';
 import 'models.dart';
@@ -27,8 +28,16 @@ enum GoalMood {
   reached,
 }
 
-/// Energia di una task collegata: punti delle ultime 4 settimane.
-typedef TaskEnergy = ({Task task, double points, double share, double health});
+/// Energia di un'abitudine collegata: i punti di TUTTE le sue varianti
+/// dall'inizio dell'obiettivo. [task] e' la principale (nome e icona);
+/// [archived] = nessuna variante ancora in uso.
+typedef TaskEnergy = ({
+  Task task,
+  double points,
+  double share,
+  double health,
+  bool archived
+});
 
 /// Quota del valore giornaliero massimo data dalla task Tracking (domenica).
 /// Si aggiunge al punteggio: non entra nei punti previsti del giorno.
@@ -64,14 +73,28 @@ extension GoalEngine on AppData {
           if (g.status == GoalStatus.reached) g,
       ]..sort((a, b) => (b.reachedOn ?? '').compareTo(a.reachedOn ?? ''));
 
+  /// Le abitudini collegate a [g], una sola volta ciascuna: il gruppo intero
+  /// delle varianti, principale per prima, anche se ne e' collegata una sola.
+  List<List<Task>> goalHabits(Goal g) {
+    final seen = <String>{};
+    return [
+      for (final id in g.taskIds)
+        if (taskById(id) case final t? when seen.add(variantRootId(t)))
+          variantGroupOf(t),
+    ];
+  }
+
+  /// Tutte le task in uso che contribuiscono a [g], varianti comprese.
   List<Task> goalTasks(Goal g) => [
-        for (final id in g.taskIds)
-          if (taskById(id) case final t? when !t.archived) t,
+        for (final group in goalHabits(g))
+          for (final t in group)
+            if (!t.archived) t,
       ];
 
+  /// Gli obiettivi a cui e' collegata [t], o una sua variante.
   List<Goal> goalsOfTask(Task t) => [
         for (final g in goals)
-          if (g.taskIds.contains(t.id)) g
+          if (goalHasHabit(g, t)) g
       ];
 
   /// Giorno ATTIVO dell'obiettivo: giorni dalla creazione, congelamenti esclusi.
@@ -89,21 +112,30 @@ extension GoalEngine on AppData {
     final t = goalSourceTask(g);
     if (t == null) return null;
     final day = Dates.dayOf(at ?? Dates.today());
+    // Le varianti dello stesso tipo valgono come una task sola.
+    final group = [
+      for (final x in variantGroupOf(t))
+        if (x.kind == t.kind) x,
+    ];
     if (t.kind == TaskKind.abstinence || g.unit == GoalUnit.abstinence) {
-      return derivedStreak(t, asOf: day).toDouble();
+      return (t.kind == TaskKind.abstinence && group.length > 1
+              ? _cleanDays(group, day)
+              : derivedStreak(t, asOf: day))
+          .toDouble();
     }
     if (g.unit == GoalUnit.perWeek || t.kind != TaskKind.measure) {
       var n = 0;
       for (var i = 0; i < 7; i++) {
-        final d = Dates.addDays(day, -i);
-        if (taskCounts(t, d)) n++;
+        if (_habitCounts(group, Dates.addDays(day, -i))) n++;
       }
       return n.toDouble();
     }
+    double valueOn(DateTime d) =>
+        group.fold(0.0, (s, x) => s + valueOf(x, d));
     // Misura: il meglio degli ultimi 7 giorni, altrimenti l'ultimo valore.
     double? best;
     for (var i = 0; i < 7; i++) {
-      final v = valueOf(t, Dates.addDays(day, -i));
+      final v = valueOn(Dates.addDays(day, -i));
       if (v <= 0) continue;
       best = best == null
           ? v
@@ -113,10 +145,45 @@ extension GoalEngine on AppData {
     final until = Dates.key(day);
     String? lastKey;
     for (final e in log.entries) {
-      if (e.key.compareTo(until) > 0 || (e.value[t.id] ?? 0) <= 0) continue;
+      if (e.key.compareTo(until) > 0) continue;
+      if (!group.any((x) => (e.value[x.id] ?? 0) > 0)) continue;
       if (lastKey == null || e.key.compareTo(lastKey) > 0) lastKey = e.key;
     }
-    return lastKey == null ? null : log[lastKey]![t.id];
+    return lastKey == null ? null : valueOn(Dates.parse(lastKey));
+  }
+
+  /// L'abitudine [group] e' riuscita in [day]. Mantenimento e astinenza
+  /// riescono anche senza segnare nulla: contano solo le varianti in uso quel
+  /// giorno, e basta infrangerne una.
+  bool _habitCounts(List<Task> group, DateTime day) {
+    if (group.length == 1) return taskCounts(group.first, day);
+    if (_loggedToEarn(group.first)) return group.any((t) => taskCounts(t, day));
+    final live = [
+      for (final t in group)
+        if (existsOn(t, day) && inScopeOn(t, day)) t,
+    ];
+    return live.isNotEmpty && live.every((t) => taskCounts(t, day));
+  }
+
+  /// Giorni puliti di fila di un'astinenza con varianti: la serie passa da una
+  /// all'altra, una ricaduta in una qualsiasi la interrompe.
+  int _cleanDays(List<Task> group, DateTime day) {
+    var n = 0;
+    for (var i = 0; i < 400; i++) {
+      final d = Dates.addDays(day, -i);
+      final alive = [
+        for (final t in group)
+          if (existsOn(t, d) &&
+              (t.streakSince == null ||
+                  !d.isBefore(Dates.dayOf(t.streakSince!))))
+            t,
+      ];
+      if (alive.isEmpty) break;
+      if (!wasPresent(d)) continue;
+      if (alive.any((t) => valueOf(t, d) > 0)) break;
+      if (alive.any((t) => inScopeOn(t, d) && scheduledOn(t, d))) n++;
+    }
+    return n;
   }
 
   GoalReading? goalLastReading(Goal g, [DateTime? at]) {
@@ -241,52 +308,140 @@ extension GoalEngine on AppData {
 
   // ----------------------------------------------------- energia e commento
 
-  double _taskPointsBetween(Task t, DateTime from, DateTime to) {
-    var s = 0.0;
-    var d = Dates.dayOf(from);
-    while (!d.isAfter(to)) {
-      if (wasPresent(d) || Dates.sameDay(d, Dates.today())) {
-        s += taskDayEarned(t, d);
+  /// Check e number danno punti solo se segnate; mantenimento e astinenza
+  /// anche senza far nulla.
+  static bool _loggedToEarn(Task t) =>
+      t.kind == TaskKind.complete || t.kind == TaskKind.measure;
+
+  bool _hadDay(DateTime d) => wasPresent(d) || Dates.sameDay(d, Dates.today());
+
+  /// Punti di [t] in [day] come valevano allora: requisiti e livello di quel
+  /// giorno, cosi' un level up non riscrive il passato. L'allineamento c'e'
+  /// sempre: i punti di un obiettivo non calano quando lo raggiungi.
+  double _taskPointsOn(Task t, DateTime day) =>
+      DayStatCache.taskPoints(this, t.id, day, () {
+        final ups = t.levelHistory.length - t.configIndexOn(day);
+        final then =
+            t.configOn(day).copyWith(level: math.max(0, t.level - ups));
+        // Una task archiviata non ha piu' ruggine: per i suoi giorni passati
+        // si legge quella che aveva da attiva.
+        final live = t.archived ? t.copyWith(archived: false) : t;
+        return taskDayBase(t, day, as: then) *
+            rustWeightOn(live, day) *
+            SabusScoring.alignmentK;
+      });
+
+  /// Punti di un'abitudine in [day], varianti unite. Le varianti di
+  /// mantenimento e astinenza non si sommano: ne vale una, in uso quel giorno,
+  /// altrimenti averne tre varrebbe il triplo senza far nulla.
+  double habitPointsOn(List<Task> group, DateTime day) {
+    if (!_hadDay(day)) return 0;
+    var earned = 0.0, kept = 0.0;
+    for (final t in group) {
+      if (_loggedToEarn(t)) {
+        if (valueOf(t, day) > 0) earned += _taskPointsOn(t, day);
+      } else if (existsOn(t, day) && inScopeOn(t, day)) {
+        kept = math.max(kept, _taskPointsOn(t, day));
       }
-      d = Dates.addDays(d, 1);
+    }
+    return earned + kept;
+  }
+
+  double _habitPointsBetween(List<Task> group, DateTime from, DateTime to) {
+    var s = 0.0;
+    for (var d = Dates.dayOf(from); !d.isAfter(to); d = Dates.addDays(d, 1)) {
+      s += habitPointsOn(group, d);
     }
     return s;
   }
 
-  /// Energia delle task collegate (ultime 4 settimane), dalla piu' alta.
+  /// Da quando [g] raccoglie punti: la creazione (il primo tratto, se esteso).
+  DateTime goalPointsFrom(Goal g) => Dates.parse(g.originDay);
+
+  /// Fino a quando: oggi, o il giorno del traguardo se e' concluso.
+  DateTime goalPointsTo(Goal g) => g.active || g.reachedOn == null
+      ? Dates.today()
+      : Dates.parse(g.reachedOn!);
+
+  /// Punti dedicati a [g] finora: la somma delle righe di [goalEnergy].
+  double goalPoints(Goal g) => goalHabits(g).fold(
+      0.0,
+      (s, group) =>
+          s + _habitPointsBetween(group, goalPointsFrom(g), goalPointsTo(g)));
+
+  /// Punti dedicati a [g] in [day]. null = nessun dato: giorno assente, oppure
+  /// nessuna delle sue abitudini era prevista ne' e' stata fatta.
+  double? goalPointsOn(Goal g, DateTime day) {
+    if (!_hadDay(day)) return null;
+    final habits = goalHabits(g);
+    final pts = habits.fold(0.0, (s, h) => s + habitPointsOn(h, day));
+    return pts > 0 || goalExpectedOn(g, day) ? pts : null;
+  }
+
+  /// Una delle abitudini di [g] era prevista in [day]. Una settimanale lo e'
+  /// solo la domenica della settimana saltata.
+  bool goalExpectedOn(Goal g, DateTime day) => goalHabits(g).any((h) => h.any(
+      (t) =>
+          existsOn(t, day) &&
+          inScopeOn(t, day) &&
+          scheduledOn(t, day) &&
+          (!isWeekly(t) ||
+              (day.weekday == DateTime.sunday &&
+                  !weekCounted(t, Dates.mondayOf(day))))));
+
+  /// Salute di un'abitudine: la media delle varianti in uso.
+  double _habitHealth(List<Task> live) =>
+      live.fold(0.0, (s, t) => s + taskHealth(t)) / live.length;
+
+  /// Le abitudini collegate coi punti dati all'obiettivo, dalla piu' alta. Le
+  /// archiviate restano finche' hanno punti nel totale.
   List<TaskEnergy> goalEnergy(Goal g) {
-    final today = Dates.today();
-    final from = Dates.addDays(today, -27);
+    final from = goalPointsFrom(g), to = goalPointsTo(g);
     final rows = [
-      for (final t in goalTasks(g))
-        (task: t, points: _taskPointsBetween(t, from, today)),
+      for (final h in goalHabits(g))
+        (
+          group: h,
+          live: [
+            for (final t in h)
+              if (!t.archived) t
+          ],
+          points: _habitPointsBetween(h, from, to)
+        ),
     ];
     final total = rows.fold<double>(0, (s, r) => s + r.points);
     return [
       for (final r in rows)
-        (
-          task: r.task,
-          points: r.points,
-          share: total <= 0 ? 0.0 : r.points / total,
-          health: taskHealth(r.task),
-        ),
+        if (r.live.isNotEmpty || r.points > 0)
+          (
+            task: r.group.first,
+            points: r.points,
+            share: total <= 0 ? 0.0 : r.points / total,
+            health: r.live.isEmpty ? 1.0 : _habitHealth(r.live),
+            archived: r.live.isEmpty,
+          ),
     ]..sort((a, b) => b.points.compareTo(a.points));
   }
 
   /// Impegno recente rispetto a prima: punti delle ultime 2 settimane sulle 2
   /// precedenti (null se prima non c'era nulla da confrontare) e salute media.
   ({double? ratio, double health}) goalEffort(Goal g) {
-    final ts = goalTasks(g);
-    if (ts.isEmpty) return (ratio: null, health: 1);
     final today = Dates.today();
     var recent = 0.0, prev = 0.0, h = 0.0;
-    for (final t in ts) {
-      recent += _taskPointsBetween(t, Dates.addDays(today, -13), today);
-      prev += _taskPointsBetween(
-          t, Dates.addDays(today, -27), Dates.addDays(today, -14));
-      h += taskHealth(t);
+    var n = 0;
+    for (final group in goalHabits(g)) {
+      final live = [
+        for (final t in group)
+          if (!t.archived) t
+      ];
+      if (live.isEmpty) continue;
+      n++;
+      recent += _habitPointsBetween(group, Dates.addDays(today, -13), today);
+      prev += _habitPointsBetween(
+          group, Dates.addDays(today, -27), Dates.addDays(today, -14));
+      h += _habitHealth(live);
     }
-    return (ratio: prev <= 0 ? null : recent / prev, health: h / ts.length);
+    if (n == 0) return (ratio: null, health: 1);
+    return (ratio: prev <= 0 ? null : recent / prev, health: h / n);
   }
 
   /// Progressi lenti: nelle ultime 3 settimane meno della meta' di quanto la
@@ -588,7 +743,9 @@ extension GoalEngine on AppData {
   AppData _withArchivedSourcesFrozen() {
     bool stale(Goal g) {
       final t = goalSourceTask(g);
-      return t != null && t.archived && t.kind == TaskKind.abstinence;
+      return t != null &&
+          t.kind == TaskKind.abstinence &&
+          variantGroupOf(t).every((x) => x.archived);
     }
 
     if (!goals.any(stale)) return this;

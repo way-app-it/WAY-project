@@ -4,6 +4,7 @@ import '../data/dates.dart';
 import '../data/packs.dart';
 import 'app_data.dart';
 import 'goal_engine.dart';
+import 'goals.dart';
 import 'models.dart';
 
 /// Logica di punteggio di Sabus, iniettata sul modello di WAY (additiva):
@@ -193,13 +194,20 @@ extension SabusScoring on AppData {
   /// Le number contano al massimo il target: l'eccedenza va nel bonus
   /// ([taskDaySurplus]), cosi' la base del giorno non supera mai il 100%.
   double taskDayEarned(Task t, DateTime day) {
+    final pts = taskDayBase(t, day);
+    return pts <= 0 ? 0 : pts * rustWeightOn(t, day) * alignmentOn(t);
+  }
+
+  /// [taskDayEarned] prima dei pesi di ruggine e allineamento. [as] = la task
+  /// con requisiti e livello di allora, per ricostruire un giorno passato.
+  double taskDayBase(Task t, DateTime day, {Task? as}) {
     if (!appliesOn(t, day)) return 0;
-    if (isWeekly(t) && !taskCounts(t, day)) return 0;
-    var pts = taskPoints(t, day);
-    if (t.kind == TaskKind.measure) {
-      pts = math.min(pts, _numBase * sabusMult(t));
-    }
-    return pts * rustWeightOn(t, day) * alignmentOn(t);
+    final c = as ?? t;
+    if (isWeekly(c) && !taskCounts(t, day)) return 0;
+    final pts = taskPoints(c, day);
+    return c.kind == TaskKind.measure
+        ? math.min(pts, _numBase * sabusMult(c))
+        : pts;
   }
 
   /// Eccedenza di una number sopra il target (punti, pesati dalla ruggine).
@@ -234,9 +242,19 @@ extension SabusScoring on AppData {
 
   double alignmentOn(Task t) {
     for (final g in goals) {
-      if (g.active && g.taskIds.contains(t.id)) return alignmentK;
+      if (g.active && goalHasHabit(g, t)) return alignmentK;
     }
     return 1;
+  }
+
+  /// [t] contribuisce a [g]: e' collegata lei o una sua variante.
+  bool goalHasHabit(Goal g, Task t) {
+    if (g.taskIds.contains(t.id)) return true;
+    final root = variantRootId(t);
+    return g.taskIds.any((id) {
+      final x = taskById(id);
+      return x != null && variantRootId(x) == root;
+    });
   }
 
   /// Peso della ruggine sulla task: 1 = sana, fino a 1 + [rustWeightK] (2x)
@@ -697,7 +715,12 @@ extension SabusScoring on AppData {
   /// ancora aperto: li' la fine la decide il traguardo, non la fase critica.
   bool archiveSuggested(Task t) =>
       abstinenceConcluded(t) &&
-      !goals.any((g) => g.active && g.sourceTaskId == t.id);
+      !goals.any((g) {
+        final src = g.active && g.sourceTaskId != null
+            ? taskById(g.sourceTaskId!)
+            : null;
+        return src != null && variantRootId(src) == variantRootId(t);
+      });
 
   double sabusMult(Task t) => 1 + _levelK * t.level; // livello 0 = base
 

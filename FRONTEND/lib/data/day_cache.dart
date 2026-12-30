@@ -30,6 +30,7 @@ class DayStatCache {
   static int? _sig;
   static String? _todayKey;
   static final Map<String, DayStat?> _past = {};
+  static final Map<(String, String), double> _taskPast = {};
 
   /// Firma dello storico: tutto lo stato tranne cio' che riguarda oggi o
   /// la sola interfaccia.
@@ -61,6 +62,17 @@ class DayStatCache {
     return _past.putIfAbsent(k, () => _compute(d, day));
   }
 
+  /// Punti della task [id] in [day], per gli obiettivi: i giorni passati si
+  /// calcolano con [compute] una volta sola, oggi sempre dal vivo.
+  static double taskPoints(
+      AppData d, String id, DateTime day, double Function() compute) {
+    final today = Dates.key(Dates.today());
+    final k = Dates.key(day);
+    if (k == today) return compute();
+    _validate(d, today);
+    return _taskPast.putIfAbsent((id, k), compute);
+  }
+
   static AppData? _lastData;
 
   static void _validate(AppData d, String today) {
@@ -68,6 +80,7 @@ class DayStatCache {
     final sig = _signature(d, today);
     if (sig != _sig || _todayKey != today) {
       _past.clear();
+      _taskPast.clear();
       _sig = sig;
       _todayKey = today;
     }
@@ -77,6 +90,7 @@ class DayStatCache {
   /// Per i test.
   static void clear() {
     _past.clear();
+    _taskPast.clear();
     _sig = null;
     _todayKey = null;
     _lastData = null;
