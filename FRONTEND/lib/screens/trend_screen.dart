@@ -8,6 +8,8 @@ import '../data/day_cache.dart';
 import '../l10n/strings.dart';
 import '../models/app_data.dart';
 import '../models/day_rating.dart';
+import '../models/goal_priority.dart';
+import '../models/goals.dart';
 import '../models/models.dart';
 import '../models/sabus_scoring.dart';
 import '../models/trend.dart';
@@ -18,10 +20,12 @@ import '../widgets/day_chart.dart';
 import '../widgets/env_marks.dart';
 import '../widgets/rust_bonus_card.dart';
 import '../widgets/trend_parts.dart';
+import 'goals_screen.dart';
 import 'habit_trend_screen.dart';
 
-/// I due grafici: punti con il colore del bonus, o solo il bonus.
-enum _Metric { points, bonus }
+/// I grafici: punti con il colore del bonus, solo il bonus, o come si dividono
+/// i punti fra gli obiettivi.
+enum _Metric { points, bonus, priority }
 
 /// Quante volte si e' usciti da Trend: quando cambia, il suo grafico riparte
 /// da oggi.
@@ -51,6 +55,9 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
   final _tapGroup = Object();
   Object? _ptsKey;
   List<DayPoint> _pts = const [];
+  Object? _prioKey;
+  late GoalPriorities _prio;
+  List<DayPoint> _prioPts = const [];
 
   void _open(Task task) => Navigator.of(context).push(MaterialPageRoute<void>(
       settings: const RouteSettings(name: 'task_trend'),
@@ -114,7 +121,187 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
     return _pts;
   }
 
+  /// Punti del grafico delle priorita', con la stessa cache di [_pointsOf].
+  List<DayPoint> _priorityPoints(
+      BuildContext context, AppData data, DateTime today) {
+    final key = (data, today, context.s.lang);
+    if (key != _prioKey) {
+      _prioKey = key;
+      final prio = _prio = data.goalPriorities(today);
+      final first = prio.firstDay;
+      final shares = <DateTime, List<double>>{};
+      _prioPts = first == null
+          ? const []
+          : [
+              for (final p in buildDayPoints(
+                first: first,
+                last: today,
+                // La scala segue la quota piu' alta.
+                value: (d) {
+                  final q = prio.sharesOn(d);
+                  if (q == null) return null;
+                  shares[d] = q;
+                  return q.reduce(math.max);
+                },
+                env: envOfDay(context, data),
+              ))
+                p.withParts(shares[p.day]!),
+            ];
+    }
+    return _prioPts;
+  }
+
+  Widget _metricPicker(S s) => Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final m in _Metric.values)
+          OutlinePill(
+            label: switch (m) {
+              _Metric.points => s.chartPointsBonus,
+              _Metric.bonus => s.chartBonus,
+              _Metric.priority => s.chartPriority,
+            },
+            selected: _metric == m,
+            onTap: () => setState(() => _metric = m),
+          ),
+      ]);
+
+  /// Le priorita': una curva per ogni obiettivo che ha fatto punti nei giorni
+  /// a schermo. Scorrendo, gli obiettivi mostrati cambiano con i giorni.
+  Widget _priority(BuildContext context, AppData data, DateTime today) {
+    final c = context.c;
+    final s = context.s;
+    final pts = _priorityPoints(context, data, today);
+    if (pts.isEmpty) {
+      return TrendCard(children: [
+        EmptyStateBox(
+          icon: Icons.flag_outlined,
+          title: s.priorityEmptyTitle,
+          body: s.priorityEmptyBody,
+        ),
+        _metricPicker(s),
+      ]);
+    }
+    final (start, end) = _window(pts);
+    final shares = _prio.sharesBetween(pts[start].day, pts[end].day) ??
+        List.filled(_prio.goals.length, 0.0);
+    final pct = apportion(100, shares);
+    final shown = [
+      for (var i = 0; i < shares.length; i++)
+        if (shares[i] > 0) i,
+    ]..sort((a, b) => shares[b].compareTo(shares[a]));
+    String name(int i) => _prio.goals[i]?.name ?? s.priorityOthers;
+    Color color(int i) =>
+        _prio.goals[i] == null ? c.inkFaint : kSeriesColors[i];
+    // Meno dell'1% non e' zero.
+    String label(int i) => pct[i] == 0 ? '<1%' : '${pct[i]}%';
+    return TrendCard(children: [
+      if (shown.isNotEmpty)
+        BigNumber(
+          value: label(shown.first),
+          unit: name(shown.first),
+          below: Text(s.priorityTop,
+              style: WayFonts.ui(size: 14.5, color: c.inkSoft)),
+        ),
+      _chart(
+        context,
+        points: pts,
+        today: today,
+        format: (v) => v > 0 && v < 0.005 ? '<1%' : '${(v * 100).round()}%',
+        layers: [
+          for (var i = 0; i < shares.length; i++)
+            ChartLayer(label: name(i), color: color(i), visible: shares[i] > 0),
+        ],
+        info: s.priorityInfo,
+        guide: const ChartGuide(bonusColors: false, priority: true),
+      ),
+      Column(children: [
+        for (final i in shown)
+          _priorityRow(_prio.goals[i],
+              BarRow(
+                label: name(i),
+                labelWidth: 140,
+                value: label(i),
+                share: shares[i],
+                color: color(i),
+                track: c.surface3,
+              )),
+      ]),
+      _metricPicker(s),
+    ]);
+  }
+
+  /// Toccare un obiettivo apre la sua pagina.
+  Widget _priorityRow(Goal? goal, Widget bar) {
+    final row =
+        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: bar);
+    if (goal == null) return row;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            settings: const RouteSettings(name: 'goal'),
+            builder: (_) => GoalPage(goalId: goal.id))),
+        child: row,
+      ),
+    );
+  }
+
+  /// Giorni a schermo: li comunica il grafico; al primo giro sono gli ultimi.
+  (int, int) _window(List<DayPoint> pts) {
+    final last = pts.length - 1;
+    final end = (_visible?.$2 ?? last).clamp(0, last);
+    final start = (_visible?.$1 ?? pts.length - kChartWindow * _grain.days)
+        .clamp(0, end);
+    return (start, end);
+  }
+
+  /// Il grafico con sotto la legenda e quanto vale un punto.
+  Widget _chart(
+    BuildContext context, {
+    required List<DayPoint> points,
+    required DateTime today,
+    required String Function(double) format,
+    required String info,
+    required Widget guide,
+    Color? color,
+    Color Function(double)? toneColor,
+    List<ChartLayer>? layers,
+  }) {
+    final c = context.c;
+    final s = context.s;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ScrollDayChart(
+        // Ogni visita riparte da oggi.
+        key: ValueKey(ref.watch(trendVisitProvider)),
+        points: points,
+        level: _grain.days,
+        steady: true,
+        tapGroup: _tapGroup,
+        color: color,
+        toneColor: toneColor,
+        layers: layers,
+        // Piu' curve si incrociano: serve piu' spazio per seguirle.
+        height: layers == null ? 140 : 180,
+        dots: false,
+        openLast: Dates.sameDay(points.last.day, today),
+        format: format,
+        onWindowChanged: (a, b) => setState(() => _visible = (a, b)),
+      ),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        // L'icona sta al centro di un'area di tocco da 40: cosi' si allinea
+        // al bordo sinistro del grafico.
+        Transform.translate(
+          offset: const Offset(-11, 0),
+          child: InfoButton(title: s.chartHowTo, body: info, extra: guide),
+        ),
+        Text(s.perPoint(_grain.days),
+            style: WayFonts.mono(size: 11, color: c.inkFaint)),
+      ]),
+    ]);
+  }
+
   Widget _hero(BuildContext context, AppData data, DateTime today) {
+    if (_metric == _Metric.priority) return _priority(context, data, today);
     final c = context.c;
     final s = context.s;
     final points = _metric == _Metric.points;
@@ -129,12 +316,7 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
       );
     }
     String fmt(double v) => points ? '${trendNum(v)} pt' : '+${v.round()}%';
-    // Giorni a schermo: li comunica il grafico; al primo giro sono gli ultimi.
-    final last = pts.length - 1;
-    final end = (_visible?.$2 ?? last).clamp(0, last);
-    final start = (_visible?.$1 ??
-            pts.length - kChartWindow * _grain.days)
-        .clamp(0, end);
+    final (start, end) = _window(pts);
     // Il giorno valutato e' sempre l'ultimo a schermo: oggi, se non si scorre.
     final day = pts[end];
     final isToday = Dates.sameDay(day.day, today);
@@ -163,51 +345,21 @@ class _TrendScreenState extends ConsumerState<TrendScreen> {
           running: isToday && points && (pace?.rest ?? 0) > 0,
         ),
       ),
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ScrollDayChart(
-          // Ogni visita riparte da oggi.
-          key: ValueKey(ref.watch(trendVisitProvider)),
-          points: pts,
-          level: _grain.days,
-          steady: true,
-          tapGroup: _tapGroup,
-          color: points ? null : c.media,
-          toneColor: points ? (b) => chartColor(c, b) : null,
-          dots: false,
-          openLast: Dates.sameDay(pts.last.day, today),
-          format: fmt,
-          onWindowChanged: (a, b) => setState(() => _visible = (a, b)),
-        ),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          // L'icona sta al centro di un'area di tocco da 40: cosi' si allinea
-          // al bordo sinistro del grafico.
-          Transform.translate(
-            offset: const Offset(-11, 0),
-            child: InfoButton(
-              title: s.chartHowTo,
-              body: s.trendInfo,
-              extra: ChartGuide(bonusColors: points),
-            ),
-          ),
-          Text(s.perPoint(_grain.days),
-              style: WayFonts.mono(size: 11, color: c.inkFaint)),
-        ]),
-      ]),
+      _chart(
+        context,
+        points: pts,
+        today: today,
+        color: points ? null : c.media,
+        toneColor: points ? (b) => chartColor(c, b) : null,
+        format: fmt,
+        info: s.trendInfo,
+        guide: ChartGuide(bonusColors: points),
+      ),
       if (envs.length > 1) ...[
         Divider(height: 1, color: c.line),
         EnvAverageBars(averages: envs, format: fmt, color: c.advice),
       ],
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        for (final m in _Metric.values)
-          OutlinePill(
-            label: switch (m) {
-              _Metric.points => s.chartPointsBonus,
-              _Metric.bonus => s.chartBonus,
-            },
-            selected: _metric == m,
-            onTap: () => setState(() => _metric = m),
-          ),
-      ]),
+      _metricPicker(s),
     ]);
   }
 }

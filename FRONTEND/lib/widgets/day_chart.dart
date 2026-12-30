@@ -19,13 +19,16 @@ import '../theme/way_theme.dart';
 ///
 /// [guide] e' il riferimento di quel giorno: i punti che ce l'hanno formano
 /// una linea tratteggiata che si muove con la curva.
+///
+/// [parts]: un valore per ogni curva di [ScrollDayChart.layers].
 class DayPoint {
   const DayPoint(this.day, this.value,
       {this.tone = 0,
       this.cutBefore = 0,
       this.envChange,
       this.envIcon,
-      this.guide});
+      this.guide,
+      this.parts = const []});
   final DateTime day;
   final double value;
   final double tone;
@@ -33,6 +36,16 @@ class DayPoint {
   final String? envChange;
   final IconData? envIcon;
   final double? guide;
+  final List<double> parts;
+
+  DayPoint withParts(List<double> parts) =>
+      DayPoint(day, value,
+          tone: tone,
+          cutBefore: cutBefore,
+          envChange: envChange,
+          envIcon: envIcon,
+          guide: guide,
+          parts: parts);
 
   DayPoint withGuide(double? guide) =>
       DayPoint(day, value,
@@ -40,7 +53,20 @@ class DayPoint {
           cutBefore: cutBefore,
           envChange: envChange,
           envIcon: envIcon,
-          guide: guide);
+          guide: guide,
+          parts: parts);
+}
+
+/// Una curva di un grafico con piu' curve sovrapposte. I valori stanno in
+/// [DayPoint.parts], alla stessa posizione.
+class ChartLayer {
+  const ChartLayer(
+      {required this.label, required this.color, this.visible = true});
+  final String label;
+  final Color color;
+
+  /// Falso = non si disegna e non compare nella nuvola.
+  final bool visible;
 }
 
 /// Costruisce i punti da [first] a [last]: tiene solo i giorni per cui
@@ -99,7 +125,7 @@ const List<int> kAggLevels = [1, 2, 3, 5, 7, 14, 30, 60, 90];
 /// (0 = il piu' recente), cosi' i giorni esclusi non occupano spazio.
 class _Bucket {
   _Bucket(this.start, this.end, this.value, this.tone, this.first, this.last,
-      [this.envChange, this.guide]);
+      [this.envChange, this.guide, this.parts = const []]);
   final int start, end; // offset inclusi (start <= end)
   final double value;
   final double tone;
@@ -110,6 +136,9 @@ class _Bucket {
 
   /// Media dei [DayPoint.guide] dei suoi giorni (null = nessuno).
   final double? guide;
+
+  /// Media dei [DayPoint.parts] dei suoi giorni.
+  final List<double> parts;
   double get center => (start + end) / 2;
 }
 
@@ -143,6 +172,7 @@ class ScrollDayChart extends StatefulWidget {
     this.level,
     this.steady = false,
     this.tapGroup,
+    this.layers,
   });
 
   final List<DayPoint> points;
@@ -185,6 +215,10 @@ class ScrollDayChart extends StatefulWidget {
 
   /// Gruppo dei tocchi che non chiudono la nuvola (il selettore del livello).
   final Object? tapGroup;
+
+  /// Piu' curve sovrapposte al posto di quella dei [DayPoint.value], che
+  /// restano a decidere la scala: devono essere il massimo delle curve.
+  final List<ChartLayer>? layers;
 
   @override
   State<ScrollDayChart> createState() => _ScrollDayChartState();
@@ -378,6 +412,7 @@ class _ScrollDayChartState extends State<ScrollDayChart>
           var tone = 0.0;
           var guide = 0.0;
           var k = 0, g = 0;
+          final parts = List.filled(pts[_n - 1 - start].parts.length, 0.0);
           String? env;
           for (var o = start; o <= end; o++) {
             final p = pts[_n - 1 - o];
@@ -386,6 +421,9 @@ class _ScrollDayChartState extends State<ScrollDayChart>
             // Offset crescente = piu' vecchio: tiene il cambio piu' recente.
             env ??= p.envChange;
             tone += p.tone;
+            for (var i = 0; i < parts.length; i++) {
+              parts[i] += p.parts[i];
+            }
             final pg = p.guide;
             if (pg != null) {
               guide += pg;
@@ -393,7 +431,8 @@ class _ScrollDayChartState extends State<ScrollDayChart>
             }
           }
           out.add(_Bucket(start, end, sum / k, tone / k, pts[_n - 1 - end].day,
-              pts[_n - 1 - start].day, env, g == 0 ? null : guide / g));
+              pts[_n - 1 - start].day, env, g == 0 ? null : guide / g,
+              [for (final v in parts) v / k]));
         }
         return out;
       });
@@ -643,6 +682,7 @@ class _ScrollDayChartState extends State<ScrollDayChart>
                             months: months,
                             line: line,
                             toneColor: widget.toneColor,
+                            layers: widget.layers,
                             dots: widget.dots,
                             openLast: widget.openLast,
                             env: c.advice,
@@ -796,6 +836,7 @@ class _DayChartPainter extends CustomPainter {
     required this.months,
     required this.line,
     required this.toneColor,
+    required this.layers,
     required this.dots,
     required this.openLast,
     required this.env,
@@ -832,6 +873,7 @@ class _DayChartPainter extends CustomPainter {
   final String Function(int) cutLabel;
   final List<String> months;
   final Color Function(double)? toneColor;
+  final List<ChartLayer>? layers;
   final bool dots;
   final bool openLast;
   final Color line, env, grid, guideLine, surface, ink, faint;
@@ -848,10 +890,10 @@ class _DayChartPainter extends CustomPainter {
     // aggregati). A fine passaggio la linea fine coincide con quella
     // aggregata, quindi il cambio di livello non fa scatti; intanto la scala
     // orizzontale si allarga in modo continuo.
-    double coarseAt(double o) {
+    double coarseAt(double o, double Function(_Bucket) of) {
       if (coarse.isEmpty) return 0;
-      if (o <= coarse.first.center) return coarse.first.value;
-      if (o >= coarse.last.center) return coarse.last.value;
+      if (o <= coarse.first.center) return of(coarse.first);
+      if (o >= coarse.last.center) return of(coarse.last);
       var k = (o / l2).floor().clamp(0, coarse.length - 2);
       while (k > 0 && coarse[k].center > o) {
         k--;
@@ -861,7 +903,7 @@ class _DayChartPainter extends CustomPainter {
       }
       final a = coarse[k], b = coarse[k + 1];
       final f = (o - a.center) / (b.center - a.center);
-      return a.value + (b.value - a.value) * f.clamp(0.0, 1.0);
+      return of(a) + (of(b) - of(a)) * f.clamp(0.0, 1.0);
     }
 
     double coarseToneAt(double o) {
@@ -878,7 +920,7 @@ class _DayChartPainter extends CustomPainter {
       }
       pos.add((
         b.center,
-        b.value + (coarseAt(b.center) - b.value) * e,
+        b.value + (coarseAt(b.center, (x) => x.value) - b.value) * e,
         b.tone + (coarseToneAt(b.center) - b.tone) * e,
       ));
     }
@@ -890,6 +932,16 @@ class _DayChartPainter extends CustomPainter {
           bs.fold(0.0, (m, b) => b.value > m ? b.value : m);
       lo = 0;
       hi = top ?? mx(fine) + (mx(coarse) - mx(fine)) * e;
+      if (layers != null) {
+        // Piu' curve: si parte da zero, ma l'altezza segue i giorni a schermo.
+        // Un obiettivo rimasto solo mesi fa (100%) schiaccerebbe tutte le
+        // altre in fondo.
+        final seen = [
+          for (final p in pos)
+            if (xAt(p.$1) >= -40 && xAt(p.$1) <= size.width + 40) p.$2,
+        ];
+        if (seen.isNotEmpty) hi = seen.reduce(math.max);
+      }
     } else {
       for (final p in pos) {
         final x = xAt(p.$1);
@@ -987,7 +1039,47 @@ class _DayChartPainter extends CustomPainter {
       pts.add(Offset(xAt(pos[i].$1), yAt(pos[i].$2)));
       tones.add(pos[i].$3);
     }
-    if (pts.isNotEmpty) {
+    final ls = layers;
+    if (ls != null) {
+      // Curve sovrapposte: solo linee, le aree una sull'altra si
+      // sporcherebbero a vicenda.
+      for (final (i, l) in ls.indexed) {
+        if (!l.visible) continue;
+        double of(_Bucket b) => b.parts[i];
+        final line = [
+          for (final b in fine.reversed)
+            Offset(
+                xAt(b.center),
+                yAt(e <= 0 || identical(fine, coarse)
+                    ? of(b)
+                    : of(b) + (coarseAt(b.center, of) - of(b)) * e)),
+        ];
+        canvas.drawPath(
+            _layerPath(line, yAt(0)),
+            Paint()
+              ..color = l.color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round);
+        // Anello di oggi, o l'unico punto che c'e'.
+        // Scorrendo nel passato oggi e' fuori dal grafico, e l'anello con lui.
+        if ((openLast || line.length == 1) &&
+            of(fine.first) > 0 &&
+            line.last.dx <= size.width + 6) {
+          final at =
+              Offset(math.min(line.last.dx, size.width - 5), line.last.dy);
+          canvas.drawCircle(at, 4, Paint()..color = surface);
+          canvas.drawCircle(
+              at,
+              4,
+              Paint()
+                ..color = l.color
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 2);
+        }
+      }
+    } else if (pts.isNotEmpty) {
       final x0 = pts.first.dx, x1 = pts.last.dx;
       final tint = _ToneRamp(pts, tones, size.width, toneColor, line);
       final path = Path();
@@ -1189,6 +1281,14 @@ class _DayChartPainter extends CustomPainter {
           Paint()
             ..color = faint
             ..strokeWidth = 1);
+      String dm(DateTime d) => '${d.day}/${d.month}';
+      final when =
+          b.first == b.last ? dm(b.last) : '${dm(b.first)}–${dm(b.last)}';
+      final envTxt = b.envChange == null ? '' : '  ▸ ${b.envChange}';
+      if (ls != null) {
+        _layersBubble(canvas, size, ls, b, px, yAt, '$when$envTxt');
+        return;
+      }
       canvas.drawCircle(Offset(px, py), 4, Paint()..color = surface);
       canvas.drawCircle(
           Offset(px, py),
@@ -1197,10 +1297,6 @@ class _DayChartPainter extends CustomPainter {
             ..color = toneColor?.call(b.tone) ?? line
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
-      String dm(DateTime d) => '${d.day}/${d.month}';
-      final when =
-          b.first == b.last ? dm(b.last) : '${dm(b.first)}–${dm(b.last)}';
-      final envTxt = b.envChange == null ? '' : '  ▸ ${b.envChange}';
       final tp = _tp('$when · ${fmt(b.value)}$envTxt', surface, 11,
           FontWeight.w700);
       final bw = tp.width + 12, bh = tp.height + 8;
@@ -1214,7 +1310,80 @@ class _DayChartPainter extends CustomPainter {
     }
   }
 
-  TextPainter _tp(String s, Color col, double size, FontWeight w) =>
+  /// Nuvola con tutte le curve del punto [b], dalla piu' alta. Sta di fianco
+  /// alla linea del punto, per non coprire le curve che descrive.
+  void _layersBubble(Canvas canvas, Size size, List<ChartLayer> ls, _Bucket b,
+      double px, double Function(double) yAt, String title) {
+    final shown = [
+      for (var i = 0; i < ls.length; i++)
+        if (ls[i].visible && b.parts[i] > 0) i,
+    ]..sort((x, y) => b.parts[y].compareTo(b.parts[x]));
+    for (final i in shown.reversed) {
+      final at = Offset(px, yAt(b.parts[i]));
+      canvas.drawCircle(at, 5, Paint()..color = surface);
+      canvas.drawCircle(at, 3.5, Paint()..color = ls[i].color);
+    }
+    const dot = 12.0, pad = 7.0, gap = 14.0;
+    final room = size.width / 2 - gap - 2 * pad;
+    final rows = [
+      _tp(title, surface, 11, FontWeight.w700, maxWidth: room),
+      for (final i in shown)
+        _tp('${fmt(b.parts[i])} ${ls[i].label}', surface, 11, FontWeight.w500,
+            maxWidth: room - dot),
+    ];
+    var bw = rows.first.width, bh = 2 * pad - 4;
+    for (final (k, r) in rows.indexed) {
+      bw = math.max(bw, r.width + (k == 0 ? 0 : dot));
+      bh += r.height;
+    }
+    bw += 2 * pad;
+    final bx = px > size.width / 2 ? px - gap - bw : px + gap;
+    var y = math.max(0.0, (chartH - bh) / 2);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(bx, y, bw, bh), const Radius.circular(6)),
+        Paint()..color = ink);
+    y += pad - 2;
+    for (final (k, r) in rows.indexed) {
+      if (k > 0) {
+        canvas.drawCircle(Offset(bx + pad + 4, y + r.height / 2), 4,
+            Paint()..color = ls[shown[k - 1]].color);
+      }
+      r.paint(canvas, Offset(bx + pad + (k == 0 ? 0 : dot), y));
+      y += r.height;
+    }
+  }
+
+  /// Curva di un [ChartLayer]: non scavalca mai i valori fra cui passa (una
+  /// quota non scende sotto zero) e si interrompe dove resta a zero, cioe' su
+  /// [base].
+  Path _layerPath(List<Offset> pts, double base) {
+    final path = Path();
+    var open = false;
+    for (var i = 0; i < pts.length - 1; i++) {
+      final p1 = pts[i], p2 = pts[i + 1];
+      if (base - p1.dy < 0.01 && base - p2.dy < 0.01) {
+        open = false;
+        continue;
+      }
+      if (!open) path.moveTo(p1.dx, p1.dy);
+      open = true;
+      final p0 = i == 0 ? p1 : pts[i - 1];
+      final p3 = i + 2 < pts.length ? pts[i + 2] : p2;
+      final lo = math.min(p1.dy, p2.dy), hi = math.max(p1.dy, p2.dy);
+      path.cubicTo(
+          p1.dx + (p2.dx - p0.dx) / 6,
+          (p1.dy + (p2.dy - p0.dy) / 6).clamp(lo, hi),
+          p2.dx - (p3.dx - p1.dx) / 6,
+          (p2.dy - (p3.dy - p1.dy) / 6).clamp(lo, hi),
+          p2.dx,
+          p2.dy);
+    }
+    return path;
+  }
+
+  TextPainter _tp(String s, Color col, double size, FontWeight w,
+          {double maxWidth = double.infinity}) =>
       TextPainter(
         text: TextSpan(
             text: s,
@@ -1224,7 +1393,9 @@ class _DayChartPainter extends CustomPainter {
                 fontSize: size,
                 fontWeight: w)),
         textDirection: TextDirection.ltr,
-      )..layout();
+        maxLines: maxWidth.isFinite ? 1 : null,
+        ellipsis: maxWidth.isFinite ? '…' : null,
+      )..layout(maxWidth: maxWidth);
 
   void _smooth(Path path, List<Offset> pts) {
     if (pts.isEmpty) return;

@@ -430,6 +430,21 @@ class AverageLine extends StatelessWidget {
   }
 }
 
+/// Colori delle curve di piu' obiettivi, in ordine fisso. Scelti per restare
+/// distinguibili fra loro sul nero, anche a chi confonde i colori: l'ordine
+/// fa parte della scelta. Quelli delle unita' (unitColor) non bastano: due
+/// obiettivi in kg avrebbero la stessa curva.
+const List<Color> kSeriesColors = [
+  Color(0xFF3987E5),
+  Color(0xFF008300),
+  Color(0xFFD55181),
+  Color(0xFFC98500),
+  Color(0xFF199E70),
+  Color(0xFFD95926),
+  Color(0xFF9085E9),
+  Color(0xFFE66767),
+];
+
 /// Colore del voto della giornata, da [DayReference.score]: corallo sotto,
 /// grigio nella norma, neon sopra, senza stacchi.
 Color scoreColor(WayColors c, double score) => lerpOklab(
@@ -611,9 +626,13 @@ class FactRows extends StatelessWidget {
 /// significato accanto, piu' la scala dei colori se la
 /// curva li prende dal bonus ([bonusColors]).
 class ChartGuide extends StatelessWidget {
-  const ChartGuide({super.key, required this.bonusColors});
+  const ChartGuide(
+      {super.key, required this.bonusColors, this.priority = false});
 
   final bool bonusColors;
+
+  /// Grafico delle priorita': la curva e' una quota e non c'e' la media.
+  final bool priority;
 
   @override
   Widget build(BuildContext context) {
@@ -666,8 +685,8 @@ class ChartGuide extends StatelessWidget {
           ]),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      row(_Sign.curve, s.guideLine),
-      row(_Sign.average, s.guideAverage),
+      row(_Sign.curve, priority ? s.guidePriority : s.guideLine),
+      if (!priority) row(_Sign.average, s.guideAverage),
       row(_Sign.env, s.guideEnv),
       row(_Sign.cut, s.guideCut),
       row(_Sign.week, s.guideWeek),

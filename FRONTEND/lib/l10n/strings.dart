@@ -857,6 +857,31 @@ class S {
   String get chartPointsBonus => _p('Punti + bonus', 'Points + bonus',
       'Puntos + bonus', 'Points + bonus');
   String get chartBonus => 'Bonus';
+  // Priorita' degli obiettivi nel tempo.
+  String get chartPriority =>
+      _p('Priorità', 'Priority', 'Prioridad', 'Priorité');
+  String get priorityTop => _p(
+      'La tua priorità nei giorni a schermo',
+      'Your priority in the days shown',
+      'Tu prioridad en los días en pantalla',
+      'Ta priorité sur les jours affichés');
+  String get priorityOthers =>
+      _p('Altri obiettivi', 'Other goals', 'Otros objetivos', 'Autres objectifs');
+  String get priorityEmptyTitle => _p(
+      'Nessun punto per gli obiettivi',
+      'No points for your goals yet',
+      'Aún no hay puntos para tus objetivos',
+      'Pas encore de points pour tes objectifs');
+  String get priorityEmptyBody => _p(
+      'Collega le task a un obiettivo: qui vedrai a quale dai più peso.',
+      'Link tasks to a goal: here you’ll see which one you put first.',
+      'Vincula tareas a un objetivo: aquí verás a cuál das más peso.',
+      'Relie des tâches à un objectif : tu verras ici lequel passe en premier.');
+  String get priorityInfo => _p(
+      'Le percentuali sotto il grafico dividono i punti dati agli obiettivi nei giorni a schermo. Chi non ne ha ricevuti non compare. Una task collegata a più obiettivi vale per ciascuno.',
+      'The percentages below the chart split the points given to your goals in the days shown. Goals that got none are left out. A task linked to several goals counts for each.',
+      'Los porcentajes bajo el gráfico reparten los puntos dados a tus objetivos en los días en pantalla. Los que no recibieron ninguno no aparecen. Una tarea vinculada a varios objetivos cuenta para cada uno.',
+      'Les pourcentages sous le graphique répartissent les points donnés à tes objectifs sur les jours affichés. Ceux qui n’en ont pas reçu n’apparaissent pas. Une tâche reliée à plusieurs objectifs compte pour chacun.');
   // Legenda "Come si legge": una riga per ogni segno del grafico.
   String get chartHowTo => _p('Come si legge', 'How to read it',
       'Cómo se lee', 'Comment le lire');
@@ -865,6 +890,11 @@ class S {
       'Your points day by day, or averaged every 3 or 7: choose at the top.',
       'Tus puntos día a día, o la media de cada 3 o 7: elige arriba.',
       'Tes points jour par jour, ou en moyenne sur 3 ou 7 : choisis en haut.');
+  String get guidePriority => _p(
+      'Una curva per obiettivo: la sua quota dei punti dati agli obiettivi negli ultimi 7 giorni.',
+      'One curve per goal: its share of the points given to your goals over the last 7 days.',
+      'Una curva por objetivo: su parte de los puntos dados a tus objetivos en los últimos 7 días.',
+      'Une courbe par objectif : sa part des points donnés à tes objectifs sur les 7 derniers jours.');
   String get guideAverage => _p(
       'La media delle 2 settimane prima di ogni giorno.',
       'The average of the 2 weeks before each day.',

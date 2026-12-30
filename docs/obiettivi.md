@@ -488,6 +488,10 @@ system does not get more opaque. It does not depend on progress along the curve.
   tempo". Bonus del giorno e Tracking non sono attribuiti a un obiettivo.
 - Ogni giorno vale con livello e requisiti di allora. Per mantenimento e
   astinenza vale una sola variante al giorno, non la somma.
+- **Priorità** (terzo grafico di Trend): una curva per obiettivo, la sua quota
+  dei punti dati a tutti gli obiettivi negli ultimi 7 giorni. Si vedono solo gli
+  obiettivi con punti nei giorni a schermo. Una task collegata a più obiettivi
+  conta per ciascuno; gli archiviati non contano.
 
 ## 14. Task efficiency benchmark
 
