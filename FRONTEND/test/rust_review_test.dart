@@ -96,10 +96,27 @@ void main() {
       expect(await ready('11000'), isTrue);
     });
 
-    test('giornate alternate: si sblocca al quinto giorno', () async {
+    test('giornate alternate: si sblocca al settimo giorno', () async {
       expect(await ready('110'), isFalse);
       expect(await ready('110101'), isFalse);
-      expect(await ready('1101010'), isTrue);
+      expect(await ready('1101010'), isFalse);
+      expect(await ready('110101010'), isTrue);
+    });
+
+    test('ogni riuscita si vede e i passi sono al massimo 0,2', () async {
+      Future<(double, int)> at(String days) async {
+        final d = (await start(data(mk(), days))).read(appProvider);
+        final t = d.tasks.single;
+        return (d.derivedRust(t), d.rustRepairsLeft(t));
+      }
+
+      // Due mancate: 0,51. Poi 0,41, 0,21, 0,01, pulita.
+      final expected = [0.51, 0.41, 0.21, 0.01, 0.0];
+      for (var i = 0; i < expected.length; i++) {
+        final (rust, left) = await at('1100${'1' * i}');
+        expect(rust, closeTo(expected[i], 1e-9));
+        expect(left, expected.length - 1 - i);
+      }
     });
 
     test('due riuscite di fila riparano: due si e un no non la sblocca',
@@ -168,6 +185,30 @@ void main() {
       expect(back.rustResets, t.rustResets);
       expect(back.rustSince, t.rustSince);
     });
+  });
+
+  testWidgets('la spia scorre fino al nuovo valore a ogni completamento',
+      (tester) async {
+    final c = (await tester.runAsync(() => start(data(mk(), '1100'))))!;
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(
+        theme: WayTheme.build(),
+        home: Scaffold(
+            body: Center(
+                child: RustDot(task: c.read(appProvider).tasks.single))),
+      ),
+    ));
+    expect(find.text('×1.51'), findsOneWidget);
+    c
+        .read(appProvider.notifier)
+        .setValue(c.read(appProvider).tasks.single, 1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('×1.41'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('×1.41'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3)); // timer degli avvisi
   });
 
   testWidgets('la spia dice quando si sblocca la review', (tester) async {

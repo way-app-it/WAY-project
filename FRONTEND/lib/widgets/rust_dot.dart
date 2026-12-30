@@ -32,6 +32,22 @@ class RustDot extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(appProvider);
     final rust = data.derivedRust(task).clamp(0.0, 1.0);
+    // Il valore scorre fino al nuovo invece di scattare: ogni completamento
+    // si vede. Al primo disegno e' gia' fermo.
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(task.id),
+      tween: Tween(end: rust),
+      duration: MediaQuery.of(context).disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
+      builder: (context, shown, _) => _spy(context, data, rust, shown),
+    );
+  }
+
+  /// La spia col valore [shown] in movimento verso [target], la ruggine vera.
+  Widget _spy(BuildContext context, AppData data, double target, double shown) {
+    final rust = shown.clamp(0.0, 1.0);
     final col = colorFor(context, rust);
     final dot = Container(
       width: size,
@@ -48,12 +64,12 @@ class RustDot extends ConsumerWidget {
     final weight = 1 + SabusScoring.rustWeightK * rust;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => _showDetails(context, data, rust),
+      onTap: () => _showDetails(context, data, target),
       child: rust > 0.05
           ? Row(mainAxisSize: MainAxisSize.min, children: [
               dot,
               const SizedBox(width: 4),
-              Text('×${weight.toStringAsFixed(1)}',
+              Text('×${weight.toStringAsFixed(2)}',
                   style: WayFonts.mono(
                       size: 10, weight: FontWeight.w700, color: col)),
             ])
@@ -103,7 +119,7 @@ class RustDot extends ConsumerWidget {
                 rust <= 0.05
                     ? context.s.healthFine
                     : context.s.healthRusty(
-                        (1 + SabusScoring.rustWeightK * rust).toStringAsFixed(1),
+                        (1 + SabusScoring.rustWeightK * rust).toStringAsFixed(2),
                         left),
                 style: WayFonts.mono(size: 11, color: c.inkSoft, height: 1.5),
               ),

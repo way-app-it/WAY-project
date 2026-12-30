@@ -477,8 +477,9 @@ void main() {
       final missed = {for (var i = 1; i <= 30; i += 3) i};
       var r = 0.0;
       for (var i = 30; i >= 1; i--) {
-        // Due riuscite, una mancata: ripara un passo, poi cresce intero.
-        if (i % 3 == 2) r = (r - SabusScoring.rustRepairK).clamp(0.0, 1.0);
+        // Due riuscite, una mancata: ripara due passi, poi cresce intero.
+        if (i % 3 == 0) r = SabusScoring.rustRepair(r, 1, 1);
+        if (i % 3 == 2) r = SabusScoring.rustRepair(r, 2, 1);
         if (i % 3 == 1) r = SabusScoring.rustGrow(r, 1);
       }
       expect(

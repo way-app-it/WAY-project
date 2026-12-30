@@ -102,8 +102,8 @@ class _WeeklyRecapScreenState extends ConsumerState<WeeklyRecapScreen> {
     } else if (rusted.isNotEmpty) {
       tip = tr(
           context,
-          '“${rusted.first.task.name}” si è arrugginita: falla due volte di fila per iniziare a pulirla.',
-          '“${rusted.first.task.name}” got rusty: do it twice in a row to start clearing it.');
+          '“${rusted.first.task.name}” si è arrugginita: ogni volta che la fai si pulisce un po’, di più se di fila.',
+          '“${rusted.first.task.name}” got rusty: each time you do it clears a bit, more if in a row.');
     }
 
     int nextStreak(int s) =>
