@@ -867,6 +867,31 @@ extension AppStats on AppData {
     return !group.any((t) => scope.contains(t.id));
   }
 
+  /// Il gruppo e' spento nella sezione Task: fuori dall'ambiente attivo, o la
+  /// variante mostrata e' archiviata.
+  bool groupOff(List<Task> group) =>
+      variantShown(group).archived || groupOutsidePlace(group);
+
+  /// I gruppi nell'ordine della sezione Task: prima le abitudini del nucleo,
+  /// poi le altre accese nell'ambiente attivo, in fondo quelle spente (anche
+  /// se del nucleo, quando l'ambiente non lo usa). Dentro ogni fascia resta
+  /// l'ordine di [variantGroups].
+  List<List<Task>> taskListGroups() {
+    final core = <List<Task>>[];
+    final here = <List<Task>>[];
+    final off = <List<Task>>[];
+    for (final g in variantGroups()) {
+      if (groupOff(g)) {
+        off.add(g);
+      } else if (isCore(variantShown(g).id)) {
+        core.add(g);
+      } else {
+        here.add(g);
+      }
+    }
+    return [...core, ...here, ...off];
+  }
+
   /// Gli ambienti (per nome) in cui [t] e' presente, nucleo compreso.
   List<Place> placesOf(Task t) => [
         for (final p in places)
