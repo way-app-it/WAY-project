@@ -10,6 +10,7 @@ import '../fx/fx_overlays.dart';
 import '../fx/haptics.dart';
 import '../fx/level_up_unlock.dart';
 import '../fx/progress_alerts.dart';
+import '../fx/reward.dart';
 import '../fx/reward_layer.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../data/dates.dart';
@@ -210,12 +211,36 @@ class ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     ];
     final fx = ref.read(fxProvider);
     for (final a in list) {
+      if (a.card != null) {
+        _celebrateAverage(a);
+        continue;
+      }
       fx.enqueue(a.notification, onShow: switch (a.tone) {
         AlertTone.up => WayHaptics.success,
         AlertTone.down => WayHaptics.warning,
         AlertTone.record => WayHaptics.celebrate,
       });
     }
+  }
+
+  /// La media superata prende il centro solo se e' libero. Aspetta un attimo:
+  /// il cartellino del 100% e la festa del level up nascono dallo stesso
+  /// check-in ma poco dopo, e hanno la precedenza. Allora resta la capsula,
+  /// che si vede anche sopra le altre schermate.
+  void _celebrateAverage(ProgressAlert a) {
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      final fx = ref.read(fxProvider);
+      final free =
+          fx.card == null && (ModalRoute.of(context)?.isCurrent ?? true);
+      if (free) {
+        // L'anello esiste anche a pagina nascosta: da li' niente coriandoli.
+        Reward.averageBeaten(
+            fx, a.card!, _index == 0 ? anchorOf(ringKey) : null);
+      } else {
+        fx.enqueue(a.notification, onShow: WayHaptics.success);
+      }
+    });
   }
 
   @override

@@ -25,10 +25,11 @@ class FxNotification {
   final bool hype;
 }
 
-enum FxCardKind { day, level }
+enum FxCardKind { day, level, average }
 
 /// Il cartellino di riconoscimento. Compare una volta al giorno per il
-/// target, e a ogni passaggio di livello.
+/// target, a ogni passaggio di livello e, in piccolo, quando i punti di
+/// oggi superano la media.
 class FxCard {
   const FxCard({
     required this.kind,
@@ -40,6 +41,8 @@ class FxCard {
     this.toLevel,
     this.stats = const [],
     this.share,
+    this.points = 0,
+    this.average = 0,
   });
 
   final FxCardKind kind;
@@ -52,6 +55,9 @@ class FxCard {
 
   /// Riga di dati sotto il titolo, gia' formattati.
   final List<String> stats;
+
+  /// Solo per [FxCardKind.average]: punti di oggi e media da superare.
+  final double points, average;
 
   /// Se c'e', il cartellino offre di condividere il risultato.
   final ShareMoment? share;

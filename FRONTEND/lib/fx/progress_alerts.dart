@@ -17,9 +17,13 @@ import 'fx_controller.dart';
 enum AlertTone { up, down, record }
 
 class ProgressAlert {
-  const ProgressAlert(this.notification, this.tone);
+  const ProgressAlert(this.notification, this.tone, {this.card});
   final FxNotification notification;
   final AlertTone tone;
+
+  /// Se c'e', l'avviso merita il centro dello schermo: la capsula resta il
+  /// ripiego per quando il centro e' occupato.
+  final FxCard? card;
 }
 
 /// Ultimo stato di ruggine e bonus di cui l'utente e' stato avvisato. Si
@@ -177,13 +181,20 @@ class ProgressAlerts {
     final before = prev.dayTotalPoints(Dates.today());
     if (before == null || before > b.average) return const [];
     _prefs.setString(_averageKey, tk);
+    final sub =
+        s.alertAverageBeatenSub(trendNum(b.points), trendNum(b.average));
     return [
       ProgressAlert(
-        FxNotification(
-          title: s.alertAverageBeaten,
-          sub: s.alertAverageBeatenSub(trendNum(b.points), trendNum(b.average)),
-        ),
+        FxNotification(title: s.alertAverageBeaten, sub: sub),
         AlertTone.up,
+        card: FxCard(
+          kind: FxCardKind.average,
+          eyebrow: '',
+          title: s.alertAverageBeaten,
+          stats: [sub],
+          points: b.points,
+          average: b.average,
+        ),
       ),
     ];
   }
