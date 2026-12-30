@@ -1274,6 +1274,22 @@ class S {
       _p('Nessun limite', 'No limit', 'Sin límite', 'Sans limite');
   String get winNoLimitSub => _p('Fino a fine giornata', 'Until end of day',
       'Hasta el final del día', 'Jusqu’à la fin de la journée');
+  String get winFixedEnd => _p('Entro un orario', 'By a set time',
+      'Antes de una hora', 'Avant une heure');
+  String get winFixedEndSub => _p(
+      'Scade sempre alla stessa ora',
+      'Always ends at the same time',
+      'Termina siempre a la misma hora',
+      'Se termine toujours à la même heure');
+  String get winDeadline =>
+      _p('Scade alle', 'Ends at', 'Termina a las', 'Se termine à');
+  String winDeadlineNote(String trigger, String time) => _p(
+      'Se alle $time non hai ancora fatto «$trigger», anche questa è persa.',
+      'If “$trigger” isn’t done by $time, this one is missed too.',
+      'Si a las $time aún no has hecho «$trigger», esta también se pierde.',
+      'Si « $trigger » n’est pas faite à $time, celle-ci est manquée aussi.');
+  String winUntil(String time) => _p('fino alle $time', 'until $time',
+      'hasta las $time', 'jusqu’à $time');
   String get winUntilEod => _p('fino a fine giornata', 'until end of day',
       'hasta el final del día', 'jusqu’à la fin de la journée');
 

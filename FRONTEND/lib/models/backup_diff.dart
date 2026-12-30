@@ -146,8 +146,8 @@ String _taskConfig(Task t) {
   const keys = [
     'name', 'iconKey', 'description', 'days', 'criteria', 'kind', 'reward', //
     'target', 'startMin', 'endMin', 'period', 'archived', 'level',
-    'triggerId', 'windowMinutes', 'companionOf', 'companionLevel', 'boost',
-    'variantOf',
+    'triggerId', 'windowMinutes', 'windowEndMin', 'companionOf',
+    'companionLevel', 'boost', 'variantOf',
   ];
   final j = t.toJson();
   return jsonEncode([for (final k in keys) j[k]]);

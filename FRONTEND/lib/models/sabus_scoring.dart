@@ -320,8 +320,8 @@ extension SabusScoring on AppData {
     final done = doneMinute(t.id, day);
     final trigDone = trig != null ? doneMinute(trig.id, day) : null;
     if (done == null || trigDone == null) return null;
-    final window = t.configOn(day).windowMinutes;
-    final len = window > 0 ? window : (24 * 60 - trigDone);
+    final close = t.configOn(day).linkedCloseMin(trigDone) ?? dayEndMin;
+    final len = close - trigDone;
     if (len <= 0) return null;
     final f = ((done - trigDone) / len).clamp(0.0, 1.0);
     return 1 - f * f;
@@ -397,7 +397,7 @@ extension SabusScoring on AppData {
   /// La task ha una finestra oraria vera? Codipendente: solo con un limite.
   /// Fissa: sempre (orario di inizio e fine).
   bool _hasWindow(Task t) {
-    if (t.isCodependent) return t.windowMinutes > 0;
+    if (t.isCodependent) return t.hasLinkedLimit;
     return t.endMin > t.startMin;
   }
 
@@ -411,9 +411,10 @@ extension SabusScoring on AppData {
     if (t.isCodependent) {
       final trig = triggerOn(t, day);
       final td = trig == null ? null : doneMinute(trig.id, day);
-      if (td == null || c.windowMinutes <= 0) return null;
+      final close = td == null ? null : c.linkedCloseMin(td);
+      if (td == null || close == null) return null;
       open = td;
-      len = c.windowMinutes;
+      len = close - td;
     } else {
       open = c.startMin;
       len = c.endMin - c.startMin;
@@ -579,7 +580,8 @@ extension SabusScoring on AppData {
   /// La finestra di OGGI e' gia' passata senza che la task sia stata completata?
   /// Vale solo per complete/measure (gli altri tipi falliscono con regole loro).
   /// Codipendente: passata solo se il trigger e' stato fatto e il tempo e'
-  /// scaduto. Timeframe fisso: ora oltre l'orario di fine.
+  /// scaduto; con una scadenza fissa, anche se a quell'ora il trigger non era
+  /// ancora fatto. Timeframe fisso: ora oltre l'orario di fine.
   bool windowPassedToday(Task t, [int depth = 0]) {
     if (t.kind != TaskKind.complete && t.kind != TaskKind.measure) return false;
     final today = Dates.today();
@@ -590,6 +592,12 @@ extension SabusScoring on AppData {
       if (doneMinute(tt?.id ?? t.triggerId!, today) != null &&
           (tt == null || taskCounts(tt, today))) {
         return !windowNow(t).open;
+      }
+      // Scadenza fissa superata: anche facendo il trigger adesso la finestra
+      // sarebbe gia' chiusa.
+      if (tt != null && t.windowEndMin > 0) {
+        final now = DateTime.now();
+        if (now.hour * 60 + now.minute >= t.windowEndMin) return true;
       }
       // Trigger non fatto (o annullato): la finestra non si aprira' piu' quando
       // e' passata la finestra del trigger stesso (se ne ha una). Altrimenti si
@@ -798,7 +806,8 @@ extension SabusScoring on AppData {
 
   /// Stato della finestra di codipendenza ADESSO (solo per oggi, uso live UI).
   /// Non codipendente -> sempre aperta. Trigger non ancora fatto oggi -> chiusa.
-  /// Fatto -> aperta per windowMinutes dal minuto di completamento.
+  /// Fatto -> aperta per windowMinutes dal minuto di completamento, o fino alla
+  /// scadenza fissa (windowEndMin).
   ({bool open, int? closesAt}) windowNow(Task t) {
     final trig = t.triggerId;
     if (trig == null) return (open: true, closesAt: null);
@@ -812,11 +821,14 @@ extension SabusScoring on AppData {
       return (open: false, closesAt: null);
     }
     // Nessun limite: aperta fino a fine giornata (nessuna scadenza mostrata).
-    if (t.windowMinutes <= 0) return (open: true, closesAt: null);
-    final close = m + t.windowMinutes;
+    final close = t.linkedCloseMin(m);
+    if (close == null) return (open: true, closesAt: null);
     final now = DateTime.now();
     final nowMin = now.hour * 60 + now.minute;
-    return (open: nowMin <= close, closesAt: close);
+    // La scadenza fissa e' un orario di fine come gli altri: a quell'ora la
+    // finestra e' gia' chiusa.
+    final open = t.windowEndMin > 0 ? nowMin < close : nowMin <= close;
+    return (open: open, closesAt: close);
   }
 
   /// Il giorno "conta" (streak): complete = fatto; measure = raggiunta la soglia.

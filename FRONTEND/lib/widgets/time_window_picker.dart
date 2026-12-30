@@ -160,6 +160,68 @@ class _TimeWindowEditorState extends State<TimeWindowEditor> {
   }
 }
 
+/// Prima scadenza fissa possibile dopo [trigger]: un passo oltre l'inizio della
+/// sua finestra (prima non lo si puo' completare). Se anche il trigger dipende
+/// da un'altra task il suo inizio non si conosce.
+int minDeadlineAfter(Task? trigger) =>
+    trigger == null || trigger.isCodependent
+        ? windowStepMin
+        : (trigger.startMin + windowStepMin)
+            .clamp(windowStepMin, dayEndMin - windowStepMin);
+
+/// Scadenza proposta quando si sceglie "Entro un orario".
+const int defaultDeadlineMin = 12 * 60;
+
+/// Tiene la scadenza [m] tra la prima possibile e le 23:55 (la mezzanotte e'
+/// gia' "nessun limite").
+int clampDeadline(int m, Task? trigger) =>
+    snapMinute(m).clamp(minDeadlineAfter(trigger), dayEndMin - windowStepMin);
+
+/// Scadenza fissa della finestra di una task collegata: stessa casella e
+/// stessa rotella dell'orario fisso.
+class DeadlineEditor extends StatelessWidget {
+  const DeadlineEditor({
+    super.key,
+    required this.endMin,
+    required this.trigger,
+    required this.onChanged,
+  });
+
+  final int endMin;
+  final Task? trigger;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    void set(int v) => onChanged(clampDeadline(v, trigger));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TimeTile(
+          key: const ValueKey('time-deadline'),
+          label: context.s.winDeadline,
+          minute: endMin,
+          onPick: () async {
+            final v = await showMinuteWheelSheet(context,
+                title: context.s.winDeadline,
+                initial: endMin,
+                min: minDeadlineAfter(trigger),
+                max: dayEndMin - windowStepMin);
+            if (v != null) set(v);
+          },
+          onStep: (d) => set(endMin + d),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.s.winDeadlineNote(trigger?.name ?? '', hhmm(endMin)),
+          style: WayFonts.ui(size: 11, color: c.inkFaint),
+        ),
+      ],
+    );
+  }
+}
+
 class _AllDayButton extends StatelessWidget {
   const _AllDayButton({required this.selected, required this.onTap});
 

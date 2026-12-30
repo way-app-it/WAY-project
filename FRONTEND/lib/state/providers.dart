@@ -362,6 +362,7 @@ class AppController extends Notifier<AppData> {
     bool toNumber = false,
     String? triggerId,
     int? windowMinutes,
+    int? windowEndMin,
     Task? companion,
   }) {
     final nextLevel = t.level + 1;
@@ -390,6 +391,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      windowEndMin: windowEndMin ?? t.windowEndMin,
       clearNextSchedule: true,
     );
     if (newKind == TaskKind.measure) {
@@ -497,6 +499,7 @@ class AppController extends Notifier<AppData> {
     int? tau,
     String? triggerId,
     int? windowMinutes,
+    int? windowEndMin,
   }) {
     final codep = triggerId != null;
     updateTask(t.copyWith(
@@ -512,6 +515,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      windowEndMin: windowEndMin ?? t.windowEndMin,
       clearNextSchedule: true,
     ));
   }
@@ -572,6 +576,7 @@ class AppController extends Notifier<AppData> {
     bool downgrade = false,
     String? triggerId,
     int? windowMinutes,
+    int? windowEndMin,
   }) {
     final newKind = kind ?? t.kind;
     final isAbst = newKind == TaskKind.abstinence;
@@ -592,6 +597,7 @@ class AppController extends Notifier<AppData> {
       triggerId: triggerId,
       clearTrigger: !codep,
       windowMinutes: windowMinutes ?? t.windowMinutes,
+      windowEndMin: windowEndMin ?? t.windowEndMin,
       clearNextSchedule: true,
     );
     if (newKind == TaskKind.measure) {
@@ -812,6 +818,7 @@ class AppController extends Notifier<AppData> {
       level: 0,
       triggerId: trigger,
       windowMinutes: base.windowMinutes,
+      windowEndMin: base.windowEndMin,
       variantOf: root,
     );
     _addTask(variant);

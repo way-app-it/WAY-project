@@ -14,6 +14,7 @@ import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/domain_editor.dart';
+import '../widgets/time_window_picker.dart';
 
 /// Editor unico e compatto di una task (una sola schermata), riusato per
 /// modifica / upgrade / riconfigurazione. La modifica tocca solo i requisiti
@@ -49,6 +50,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
   late bool _codependent;
   String? _triggerId;
   late int _windowMinutes;
+  late int _windowEndMin; // scadenza fissa della finestra, 0 = nessuna
   bool _downgrade = false;
   bool _advanced = false;
   bool _init = false;
@@ -96,6 +98,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     _codependent = t.triggerId != null;
     _triggerId = t.triggerId;
     _windowMinutes = next?.windowMinutes ?? t.windowMinutes;
+    _windowEndMin = next?.windowEndMin ?? t.windowEndMin;
     _fromTarget = t.target;
     if (widget.mode == TaskEditMode.upgrade) _applyHint(t);
     _init = true;
@@ -124,7 +127,11 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
             : raised.toStringAsFixed(1);
       case UpgradeHint.narrowWindow:
         // Prossima finestra piu' stretta tra i preset (libera -> 4 ore).
-        if (_windowMinutes <= 0) {
+        if (_windowEndMin > 0) {
+          // Scadenza fissa: mezz'ora prima.
+          _windowEndMin =
+              clampDeadline(_windowEndMin - 30, data.taskById(t.triggerId!));
+        } else if (_windowMinutes <= 0) {
           _windowMinutes = 240;
         } else {
           final smaller = [for (final w in _presetWindows) if (w > 0 && w < _windowMinutes) w];
@@ -517,6 +524,9 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                   _triggerId = tr.id;
                   _days.removeWhere((d) => !tr.days.contains(d));
                   if (_days.isEmpty) _days.addAll(tr.days);
+                  if (_windowEndMin > 0) {
+                    _windowEndMin = clampDeadline(_windowEndMin, tr);
+                  }
                 });
               }),
           ],
@@ -528,8 +538,27 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
         Wrap(children: [
           for (final w in _presetWindows)
             pill(w == 0 ? context.s.windowFree : (w < 60 ? '${w}m' : '${w ~/ 60}h'),
-                _windowMinutes == w, () => setState(() => _windowMinutes = w)),
+                _windowEndMin <= 0 && _windowMinutes == w,
+                () => setState(() {
+                      _windowMinutes = w;
+                      _windowEndMin = 0;
+                    })),
+          pill(context.s.winFixedEnd, _windowEndMin > 0, () {
+            if (_windowEndMin > 0) return;
+            setState(() {
+              _windowMinutes = 0;
+              _windowEndMin = clampDeadline(defaultDeadlineMin, trig);
+            });
+          }),
         ]),
+        if (_windowEndMin > 0) ...[
+          const SizedBox(height: 4),
+          DeadlineEditor(
+            endMin: _windowEndMin,
+            trigger: trig,
+            onChanged: (v) => setState(() => _windowEndMin = v),
+          ),
+        ],
         const SizedBox(height: 10),
         Text(context.s.codepDaysLabel, style: WayFonts.label(color: c.inkFaint, size: 9)),
         const SizedBox(height: 6),
@@ -859,6 +888,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           period: _period,
           triggerId: trig,
           windowMinutes: _windowMinutes,
+          windowEndMin: _windowEndMin,
         );
         final updated = ref
             .read(appProvider)
@@ -885,6 +915,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
             period: _period,
             triggerId: trig,
             windowMinutes: _windowMinutes,
+            windowEndMin: _windowEndMin,
           );
         }
         break;
@@ -903,6 +934,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           period: _period,
           triggerId: trig,
           windowMinutes: _windowMinutes,
+          windowEndMin: _windowEndMin,
         );
         break;
     }

@@ -120,6 +120,7 @@ class DatedSchedule {
     required this.startMin,
     required this.endMin,
     required this.windowMinutes,
+    this.windowEndMin = 0,
   });
 
   final String day;
@@ -127,12 +128,14 @@ class DatedSchedule {
   final int startMin;
   final int endMin;
   final int windowMinutes;
+  final int windowEndMin;
 
   Map<String, dynamic> toJson() => {
         'day': day,
         'days': days,
         ...windowJson(startMin, endMin),
         'windowMinutes': windowMinutes,
+        if (windowEndMin > 0) 'windowEndMin': windowEndMin,
       };
 
   factory DatedSchedule.fromJson(Map<String, dynamic> j) => DatedSchedule(
@@ -141,6 +144,7 @@ class DatedSchedule {
         startMin: windowMinuteFromJson(j, 'start') ?? defaultStartMin,
         endMin: windowMinuteFromJson(j, 'end') ?? defaultEndMin,
         windowMinutes: (j['windowMinutes'] as num?)?.toInt() ?? 120,
+        windowEndMin: (j['windowEndMin'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -169,6 +173,7 @@ class Task {
     this.peakLevel = 0,
     this.triggerId,
     this.windowMinutes = 120,
+    this.windowEndMin = 0,
     this.packId,
     this.packSeedKey,
     this.levelHistory = const [],
@@ -273,7 +278,22 @@ class Task {
   final String? triggerId;
 
   /// Durata (minuti) della finestra che si apre al completamento del trigger.
+  /// 0 = nessuna durata. Non vale se c'e' una scadenza fissa ([windowEndMin]).
   final int windowMinutes;
+
+  /// Scadenza fissa della finestra (minuto del giorno, escluso come [endMin]):
+  /// si apre comunque al completamento del trigger ma chiude sempre a
+  /// quest'ora. 0 = nessuna scadenza fissa, vale [windowMinutes].
+  final int windowEndMin;
+
+  /// La finestra del trigger ha una fine (durata o scadenza fissa)?
+  bool get hasLinkedLimit => windowEndMin > 0 || windowMinutes > 0;
+
+  /// Minuto in cui chiude la finestra aperta al minuto [opened]; null se resta
+  /// aperta fino a fine giornata.
+  int? linkedCloseMin(int opened) => windowEndMin > 0
+      ? windowEndMin
+      : (windowMinutes > 0 ? opened + windowMinutes : null);
 
   /// Identita' di ancora condivisa tra pack (es. 'wake', 'breakfast'): quando
   /// un pack porta un'ancora che esiste gia', riusa quella task invece di
@@ -339,7 +359,7 @@ class Task {
 
   /// Giorni e orari gia' scelti ma non ancora in vigore, salvati dalle versioni
   /// che li lasciavano cambiare fuori dal margine. [days], [startMin], [endMin] e
-  /// [windowMinutes] restano quelli di oggi. null = nessuna modifica in attesa.
+  /// [windowMinutes] e [windowEndMin] restano quelli di oggi. null = nessuna modifica in attesa.
   final DatedSchedule? nextSchedule;
 
   /// Giorni e orari passati, dal piu' vecchio: tengono fermo lo storico quando
@@ -379,6 +399,7 @@ class Task {
     String? triggerId,
     bool clearTrigger = false,
     int? windowMinutes,
+    int? windowEndMin,
     String? packId,
     String? packSeedKey,
     bool clearPack = false,
@@ -427,6 +448,7 @@ class Task {
           clearTrigger ? null : (triggerAnchorKey ?? this.triggerAnchorKey),
       anchorKey: anchorKey ?? this.anchorKey,
       windowMinutes: windowMinutes ?? this.windowMinutes,
+      windowEndMin: windowEndMin ?? this.windowEndMin,
       packId: clearPack ? null : (packId ?? this.packId),
       packSeedKey: packSeedKey ?? this.packSeedKey,
       levelHistory: levelHistory ?? this.levelHistory,
@@ -467,6 +489,7 @@ class Task {
         'peakLevel': peakLevel,
         'triggerId': triggerId,
         'windowMinutes': windowMinutes,
+        if (windowEndMin > 0) 'windowEndMin': windowEndMin,
         'packId': packId,
         'packSeedKey': packSeedKey,
         'levelHistory': levelHistory,
@@ -531,6 +554,7 @@ class Task {
             0,
         triggerId: j['triggerId'] as String?,
         windowMinutes: (j['windowMinutes'] as num?)?.toInt() ?? 120,
+        windowEndMin: (j['windowEndMin'] as num?)?.toInt() ?? 0,
         packId: j['packId'] as String?,
         packSeedKey: j['packSeedKey'] as String?,
         levelHistory: (j['levelHistory'] as List<dynamic>? ?? const [])
@@ -577,6 +601,7 @@ class Task {
         ...windowJson(startMin, endMin),
         'period': period.name,
         'windowMinutes': windowMinutes,
+        if (windowEndMin > 0) 'windowEndMin': windowEndMin,
         if (until != null) 'until': Dates.key(until),
       };
 
@@ -592,6 +617,7 @@ class Task {
         endMin: windowMinuteFromJson(s, 'end') ?? endMin,
         period: DomainPeriod.values.byName(s['period'] as String),
         windowMinutes: (s['windowMinutes'] as num).toInt(),
+        windowEndMin: (s['windowEndMin'] as num?)?.toInt() ?? 0,
       );
 
   /// Data (chiave) da cui lo snapshot [i] non vale piu'. Gli snapshot salvati
@@ -649,6 +675,7 @@ class Task {
         startMin: s.startMin,
         endMin: s.endMin,
         windowMinutes: s.windowMinutes,
+        windowEndMin: s.windowEndMin,
       );
 
   /// [nextSchedule] entra in vigore se il suo giorno e' arrivato; quello che
@@ -666,6 +693,7 @@ class Task {
           startMin: startMin,
           endMin: endMin,
           windowMinutes: windowMinutes,
+          windowEndMin: windowEndMin,
         ),
       ],
     );
