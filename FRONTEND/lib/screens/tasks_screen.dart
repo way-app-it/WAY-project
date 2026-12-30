@@ -235,15 +235,22 @@ class _VariantRow extends ConsumerWidget {
               const SizedBox(width: 10),
               SizedBox(
                 width: 64,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: data.upgradeProgress(task),
-                    minHeight: 4,
-                    backgroundColor: c.surface3,
-                    valueColor: AlwaysStoppedAnimation(colors.fg),
-                  ),
-                ),
+                child: switch (data.upgradeProgress(task)) {
+                  final p? => ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: p,
+                        minHeight: 4,
+                        backgroundColor: c.surface3,
+                        valueColor: AlwaysStoppedAnimation(colors.fg),
+                      ),
+                    ),
+                  // Upgrade finiti: la streak, allineata a destra.
+                  null => Align(
+                      alignment: Alignment.centerRight,
+                      child: StreakTag(task: task),
+                    ),
+                },
               ),
               if (task.shownLevel case final level?) ...[
                 const SizedBox(width: 10),

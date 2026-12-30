@@ -1208,7 +1208,9 @@ Widget _compressedLine(
 Widget? _upgradeLine(BuildContext context, AppData data, Task task) {
   final c = context.c;
   final upgradeable =
-      task.kind != TaskKind.abstinence && !task.archived && !task.locked;
+      task.kind != TaskKind.abstinence &&
+      !task.archived &&
+      !data.upgradesFinished(task);
   if (!upgradeable || data.upgradeReady(task)) return null;
   final rem = data.upgradeRemaining(task);
   final early = data.earlyUpgradeAvailable(task);
