@@ -62,8 +62,10 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _VariantHintCard(group: hint),
                 ),
-              for (final group in data.variantGroups())
+              for (final group in data.taskListGroups())
                 Padding(
+                  // La lista si riordina: la chiave tiene lo stato della card.
+                  key: ValueKey(group.first.id),
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _TaskGroup(
                     group: group,
@@ -106,7 +108,7 @@ class _TaskGroup extends ConsumerWidget {
     final hasVariants = group.length > 1;
     final open = hasVariants && expanded;
     return Opacity(
-      opacity: shown.archived || outside ? 0.45 : 1.0,
+      opacity: data.groupOff(group) ? 0.45 : 1.0,
       child: GestureDetector(
         onTap: () => outside
             ? showNotInPlaceSheet(context, ref, group)
