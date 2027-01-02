@@ -97,6 +97,22 @@ extension GoalEngine on AppData {
           if (goalHasHabit(g, t)) g
       ];
 
+  /// Gli obiettivi ancora aperti: in corso, o arrivati e in attesa della
+  /// scelta (si possono estendere).
+  List<Goal> get openGoals => [
+        for (final g in goals)
+          if (g.active || g.awaitingChoice) g
+      ];
+
+  /// [t] e' in uso ma ne' lei ne' una sua variante contribuisce a un
+  /// obiettivo aperto. Senza obiettivi aperti e' sempre falso: non c'e'
+  /// niente a cui contribuire.
+  bool taskWithoutGoal(Task t) {
+    if (t.archived) return false;
+    final open = openGoals;
+    return open.isNotEmpty && !open.any((g) => goalHasHabit(g, t));
+  }
+
   /// Giorno ATTIVO dell'obiettivo: giorni dalla creazione, congelamenti esclusi.
   double goalActiveDay(Goal g, [DateTime? at]) => activeDaysBetween(g.createdOn,
       Dates.addDays(Dates.dayOf(at ?? Dates.today()), 1), pausedOn);

@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:way/l10n/strings.dart';
 
 import '../data/glyphs.dart';
+import '../models/goal_engine.dart';
 import '../models/models.dart';
 import '../models/sabus_scoring.dart';
 import '../state/providers.dart';
 import '../theme/way_theme.dart';
 import 'common.dart';
+import 'no_goal_mark.dart';
 import 'rust_dot.dart';
 
 /// Mini-card a striscia: icona, nome, livello, costanza verso il livello
@@ -54,7 +56,8 @@ class TaskStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final difficulty = ref.watch(appProvider).difficultyOf(task);
+    final data = ref.watch(appProvider);
+    final difficulty = data.difficultyOf(task);
     final c = context.c;
     final colors = difficultyColors(context, difficulty);
 
@@ -126,6 +129,8 @@ class TaskStrip extends ConsumerWidget {
                                           const SizedBox(width: 6),
                                           Icon(Icons.auto_awesome, size: 13, color: c.accent),
                                         ],
+                                        if (data.taskWithoutGoal(task))
+                                          NoGoalMark(task: task),
                                       ],
                                     ),
                                     const SizedBox(height: 5),

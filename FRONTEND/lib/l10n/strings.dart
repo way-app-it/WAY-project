@@ -229,6 +229,26 @@ class S {
       'Ex. au moins 45 minutes sans pause');
   String healthPct(int h) =>
       _p('Salute $h%', 'Health $h%', 'Salud $h%', 'Santé $h%');
+  String get noGoalTitle => _p(
+      'Non contribuisce a nessun obiettivo',
+      'Doesn’t contribute to any goal',
+      'No contribuye a ningún objetivo',
+      'Ne contribue à aucun objectif');
+  String noGoalBody(String name) => _p(
+      '«$name» richiede impegno ma non è collegata ai tuoi obiettivi. Se serve a uno di loro, collegala. Altrimenti chiediti se vale la pena tenerla.',
+      '“$name” takes effort but isn’t linked to your goals. If it helps one of them, link it. Otherwise, ask yourself if it’s worth keeping.',
+      '«$name» requiere esfuerzo pero no está vinculada a tus objetivos. Si ayuda a alguno, vincúlala. Si no, pregúntate si vale la pena mantenerla.',
+      '« $name » demande des efforts mais n’est liée à aucun de tes objectifs. Si elle sert à l’un d’eux, associe-la. Sinon, demande-toi si elle vaut la peine d’être gardée.');
+  String linkToGoal(String goal) => _p(
+      'Collega a «$goal»',
+      'Link to “$goal”',
+      'Vincular a «$goal»',
+      'Associer à « $goal »');
+  String linkedToGoal(String goal) => _p(
+      'Collegata a «$goal»',
+      'Linked to “$goal”',
+      'Vinculada a «$goal»',
+      'Associée à « $goal »');
   String get healthFine => _p(
       'Nessuna ruggine: bonus pieno.',
       'No rust: full bonus.',
