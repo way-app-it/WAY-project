@@ -133,9 +133,11 @@ class SheetAction extends StatelessWidget {
               children: [
                 Icon(icon, size: 19, color: danger ? c.hard : c.inkFaint),
                 const SizedBox(width: 11),
-                Text(
-                  label,
-                  style: WayFonts.ui(size: 13.5, weight: FontWeight.w600, color: fg),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: WayFonts.ui(size: 13.5, weight: FontWeight.w600, color: fg),
+                  ),
                 ),
               ],
             ),
